@@ -38,6 +38,11 @@ const pathsSVG={
  music:'<path d="M9 17V5l12-3v12M9 9l12-3"/><ellipse cx="5.5" cy="18" rx="3.5" ry="2.6"/><ellipse cx="17.5" cy="15" rx="3.5" ry="2.6"/>',
  arrow:'<path d="M3 12h18m-7-7 7 7-7 7"/>',
  medal:'<path d="m7 2 3.5 7M17 2l-3.5 7"/><circle cx="12" cy="15" r="6.2" fill="currentColor"/><path d="m12 12 .9 2 2.1.2-1.6 1.4.5 2.1-1.9-1.1-1.9 1.1.5-2.1-1.6-1.4 2.1-.2Z" stroke="#fff9e9" stroke-width="1.1"/>',
+ globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2c6 6 6 14 0 20-6-6-6-14 0-20Z"/>',
+ bus:'<rect x="3" y="4" width="18" height="13.5" rx="2.5"/><path d="M3 11.5h18M9 4v7.5m6-7.5v7.5M6 14.5h1.5m9 0H18"/><circle cx="7.5" cy="19" r="1.8"/><circle cx="16.5" cy="19" r="1.8"/>',
+ pot:'<path d="M7.5 3h9M8.5 3c0 3-4.5 4.2-4.5 9.2C4 17.5 8 21 12 21s8-3.5 8-8.8C20 7.2 15.5 6 15.5 3M12.5 6.5 10.8 10l2.6 1.8-1.7 3.7"/>',
+ lock:'<rect x="5" y="10.5" width="14" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
+ hanger:'<path d="M9.5 6.2A2.5 2.5 0 1 1 12 8.7V11L2.8 17.2A1 1 0 0 0 3.4 19h17.2a1 1 0 0 0 .6-1.8L12 11"/>',
  flag:'<path d="M5 22V3q4-2 8 0t8 0v10q-4 2-8 0t-8 0"/>',
  retry:'<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6M4 3.5v5.1h5.1"/>',
 };

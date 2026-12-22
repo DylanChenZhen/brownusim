@@ -34,7 +34,7 @@ sky.renderOrder=-3;
 scene.fog=new T.FogExp2('#ffe4c5',.004);
 // Fast devices see as far as downtown; from high up the air is clearer still.
 let haze=.0039;
-const clearAir=()=>{scene.fog.density=haze*(detailLevel()==='Low'?1:lerp(.6,.42,clamp(player.y/70,0,1)))};
+const clearAir=()=>{scene.fog.density=haze*(detailLevel()==='Low'?.8:lerp(.4,.3,clamp(player.y/70,0,1)))};
 // Sun offsets through the day: the three art-directed morning, midday and evening
 // angles, low light at dawn and dusk, and a dim moon from the other side at night.
 const moon=[-52,64,-38],sunPath=[[0,moon],[2.5,moon],[6,[60,18,-50]],[8,[68,42,-43]],[10.5,[68,42,-43]],[12,[75,72,31]],[16,[75,72,31]],[17.75,[83,34,13]],[19.5,[84,17,17]],[22.5,moon],[24,moon]];
@@ -116,7 +116,7 @@ function speedKick(dt){
   if(state.kick<.01||!prefs.motion)state.kick=0;
 }
 function updateCamera(){
-  leafGap.value=0;
+  leafGap.value=0;bruno.pivot.visible=true;
   if(albumShot){aimAlbumCamera();return}
   if(state.activity?.i===CLASS_PHOTO){classCamera(state.activity);return}
   if(state.activity?.water){boatCamera(state.activity);return}
@@ -136,6 +136,7 @@ function updateCamera(){
     lift=1.14;
     b+=web.look-clamp(player.y/16,0,1)*.175;
   }
+  if(throughEyes()){eyesCamera(a,b);return}
   const level=elevation(player.x,player.z);
   const anchor=V(player.x,level+player.y+player.lift+dy,player.z);
   // Average the grade over the viewing distance to ease the camera over
@@ -173,6 +174,37 @@ function updateCamera(){
   camera.rotation.order='YXZ';camera.rotation.set(b,a,0);
   if(state.shake){const k=state.shake,t=state.time;camera.position.x+=sin(t*71)*k*.5;camera.position.y+=sin(t*83+1)*k*.4;camera.rotation.z=sin(t*59)*k*.07}
   sky.position.copy(camera.position);clouds.position.copy(camera.position);
+}
+// ---------- Through Bruno's eyes
+// The same look controls, seen from between his ears. Postcards, falls, events and rooms keep their own cameras.
+const throughEyes=()=>prefs.eyes&&!state.activity&&!state.photo&&!player.fall&&!web.wall;
+function eyesCamera(a,b){
+  const m=state.mode,x=player.x,z=player.z,ground=elevation(x,z),look=m===SWING?state.pitch+.1:b;
+  // Look along the hill, as far as his feet are on it.
+  const slope=m<3&&!state.bus?atan2(elevation(x-sin(a)*3,z-cos(a)*3)-elevation(x+sin(a)*3,z+cos(a)*3),6):0;
+  const bob=prefs.motion&&!m&&player.ground&&!state.bus?.035*abs(sin(player.phase))*min(1,player.speed*.3):0;
+  camera.position.set(x,ground+player.y+player.lift+[1.72,2.12,2.02,1.45,1.6][m]+bob,z);
+  camera.rotation.order='YXZ';camera.rotation.set(clamp(look+slope,-1.3,1.3),a,prefs.motion?(m===1||m===3?state.bank*.35:0):0);
+  bruno.pivot.visible=false;avatar.visible=!state.hideBear;
+  if(state.shake){const k=state.shake,t=state.time;camera.position.y+=sin(t*83+1)*k*.25;camera.rotation.z+=sin(t*59)*k*.05}
+  sky.position.copy(camera.position);clouds.position.copy(camera.position);
+}
+function toggleEyes(on=!prefs.eyes){
+  if(state.activity||state.photo||prefs.eyes===on)return;
+  prefs.eyes=on;save();visibilityCache.x=Infinity;pinchPast=0;
+  if(on)state.zoom=1;
+  const back={keyboard:' · X to switch back',gamepad:' · LB to switch back',touch:' · Zoom out to switch back'}[state.input];
+  toast(on?'Through Bruno’s eyes'+back:'Behind Bruno','camera',2300);
+}
+// At the closest view, zooming in once more goes on into his eyes. Zooming out leaves them. It takes a second gesture,
+// so that one long pinch or turn of the wheel stops at the closest view.
+let pinchPast=0,zoomedAt=0,zoomNear=false;
+function zoomEyes(z,from){
+  const now=performance.now();if(now-zoomedAt>250)zoomNear=from<.541;
+  zoomedAt=now;
+  if(state.photo||state.activity||state.panel){pinchPast=0;return}
+  if(prefs.eyes){pinchPast=max(0,pinchPast+z-1);state.zoom=1;if(pinchPast>.22)toggleEyes(false)}
+  else{pinchPast=z<.54&&zoomNear?pinchPast+.54-z:0;if(pinchPast>.4)toggleEyes(true)}
 }
 const daycycle=[
   [0,'#10204a','#413b66','#bea5ed','#495489','#674c68',.43,.94],

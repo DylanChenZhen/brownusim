@@ -112,21 +112,25 @@ function doorBox(set,at,u,v0,v1,half,y0,y1,color){
   f(p(-1,v1,y1),p(1,v1,y1),p(1,v0,y1),p(-1,v0,y1));
 }
 const doorTint=new T.Color(),doorPaint=['#7c2f2b','#2f4a43','#2d3e57','#5b3a28','#1f2428','#8a5a2b','#3f5b3a'];
-function streetDoor(p,kind,bay,trim){
+// The wall that faces a street or walk, and the middle of the bay where its door goes.
+function doorSpot(p,bay,facing){
   let best=null,score=60;
   for(let i=0;i<p.length;i+=2){
     const j=(i+2)%p.length,dx=p[j]-p[i],dz=p[j+1]-p[i+1],l=hypot(dx,dz);if(l<bay*.9)continue;
-    const n=max(1,round(l/bay)),t=(floor(n/2)+.5)/n,x=p[i]+dx*t,z=p[i+1]+dz*t,nx=dz/l,nz=-dx/l;
+    const n=max(1,round(l/bay)),t=(floor(n/2)+.5)/n,x=p[i]+dx*t,z=p[i+1]+dz*t,nx=dz/l,nz=-dx/l;if(facing&&!facing(nx,nz,l,x,z))continue;
     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
       const list=kerbs.get(kerbKey(x+a*24,z+b*24));if(!list)continue;
       for(let q=0;q<list.length;q+=3){
         const ex=list[q]-x,ez=list[q+1]-z,out=ex*nx+ez*nz;if(out<.6)continue;
         const d=hypot(ex,ez),s=d*(1.7-out/d)+list[q+2]-min(l,12)*.35;
-        if(s<score){score=s;best={x,z,ux:dx/l,uz:dz/l,nx,nz}}
+        if(s<score){score=s;best={x,z,ux:dx/l,uz:dz/l,nx,nz,l,mid:l/2-l*t}}
       }
     }
   }
-  if(!best)return;
+  return best;
+}
+function streetDoor(p,kind,bay,trim){
+  const best=doorSpot(p,bay);if(!best)return;
   const {x,z,ux,uz,nx,nz}=best,at=(u,v)=>[x+ux*u+nx*v,z+uz*u+nz*v],set=surface(chunkAt(x,z),'door');
   const y=max(elevation(...at(0,.1)),elevation(...at(0,1)));
   if(kind==='h'){
@@ -149,6 +153,8 @@ const surveyedHalls=new Set(['Perry and Marty Granoff Center for the Creative Ar
 function raiseBlock([kind,h10,packed,name,holePack],index){
   if(surveyedHalls.has(name)&&sites[name])return;
   blockSeed=index*7919%2147483646+1;roll();
+  const look=skylineLooks.get(name); // Landmarks: see skyline.js.
+  if(look)h10=look.h*10;
   const p=unpack(packed),holes=(holePack||[]).map(unpack),n=p.length;
   let l=Infinity,r=-Infinity,t=Infinity,s=-Infinity,low=Infinity,cx=0,cz=0,area=0;
   for(let i=0;i<n;i+=2){
@@ -159,13 +165,18 @@ function raiseBlock([kind,h10,packed,name,holePack],index){
   const wall={x:(l+r)/2,z:(t+s)/2,w:r-l,d:s-t,l,r,n:t,s,h,base:ground,poly:p,map:true,name:name||''};
   barriers.push(wall);addWall(wall);footprints.push(wall);if(name)blocksByName.set(name,wall);
   if(kind==='r')wall.h=.01;
-  const facing=kind==='h'||kind==='g'?(area>240&&roll()<.45?'brick':'clap'):kind==='o'||kind==='p'?(roll()<.42?'brick':'office'):kind==='s'&&roll()<.35?'office':'brick';
+  const plan=hallLooks.get(name); // Buildings with names: see halls.js.
+  if(plan)return raiseHall(plan,p,holes,wall,name,packed);
+  const facing=look?look.wall:kind==='h'||kind==='g'?(area>240&&roll()<.45?'brick':'clap'):kind==='o'||kind==='p'?(roll()<.42?'brick':'office'):kind==='s'&&roll()<.35?'office':'brick';
   const chunk=chunkAt(cx,cz),set=surface(chunk,facing),roofs=surface(chunk,'roof');
   wallTint.set(from(facing==='clap'?paints.h:paints[facing==='brick'?'brick':'office'])).multiplyScalar(roll(.9,1.05));
+  if(look)wallTint.set(look.tint);
   const bay=kind==='h'?2.7:kind==='u'?3.3:3.1,floors=max(1,round(h/(kind==='h'?2.95:3.5)));
   const edge=(q,flip)=>{
     for(let i=0;i<q.length;i+=2){
-      const j=(i+2)%q.length,a=flip?[q[j],q[j+1]]:[q[i],q[i+1]],b=flip?[q[i],q[i+1]]:[q[j],q[j+1]],len=hypot(b[0]-a[0],b[1]-a[1]);
+      const j=(i+2)%q.length,a=flip?[q[j],q[j+1]]:[q[i],q[i+1]],b=flip?[q[i],q[i+1]]:[q[j],q[j+1]];
+      if(look?.only&&!look.only(a,b)){roofFace(roofs,[[a[0],low-.5,a[1]],[b[0],low-.5,b[1]],[b[0],top,b[1]],[a[0],top,a[1]]],wallTint);continue}
+      const len=hypot(b[0]-a[0],b[1]-a[1]);
       const bays=round(len/bay),shift=floor(roll(0,4))/4;
       wallQuad(set,a,b,low-.5,top,bays?shift:plainU,bays?shift+bays/4:plainU+.01,(low-.5-ground)/h*floors/4,floors/4,wallTint);
     }
@@ -174,8 +185,9 @@ function raiseBlock([kind,h10,packed,name,holePack],index){
   if(area>34&&kind!=='r'&&kind!=='g'&&!ownEntrance.has(name)&&!campusData.shops.some(s=>s[2]>1900&&s[2]<2900&&s[2]/10>l-14&&s[2]/10<r+14&&s[3]/10>wall.n-14&&s[3]/10<wall.s+14))
     streetDoor(p,kind==='s'?'u':kind,bay,facing==='clap'?'#f3ecdc':'#e6dac3');
   // ---------- Roof
-  const pitched=kind==='h'||kind==='g'||kind==='c'||kind==='a'&&area<420,box=pitched&&!holes.length?fitBox(p):null;
+  const pitched=!look?.flat&&(kind==='h'||kind==='g'||kind==='c'||kind==='a'&&area<420),box=pitched&&!holes.length?fitBox(p):null;
   roofTint.set(from(kind==='h'||kind==='g'?paints.shingle:kind==='u'||kind==='c'||kind==='a'?paints.slate:paints.flat));
+  if(look)roofTint.set('#a9a49a');
   if(box&&area/box.size>.7){
     let {a,b,c,d,cx:ux,cz:uz}=box;
     if(b-a<d-c){[a,b,c,d]=[c,d,-b,-a];[ux,uz]=[-uz,ux]}
@@ -203,7 +215,7 @@ function raiseBlock([kind,h10,packed,name,holePack],index){
     wall.roof={x:along*ux-mid*uz-wall.x,z:along*uz+mid*ux-wall.z,ux,uz,half,span:(b-a)*.5,hipped,h,rise};
     return;
   }
-  const slope=kind==='u'&&h<22||kind==='a'||kind==='h'||kind==='c',ring=slope&&!holes.length?inset(p,kind==='u'?3.1:2)??inset(p,1.1):null;
+  const slope=!look?.flat&&(kind==='u'&&h<22||kind==='a'||kind==='h'||kind==='c'),ring=slope&&!holes.length?inset(p,kind==='u'?3.1:2)??inset(p,1.1):null;
   let cap=p,y=top;
   if(ring){
     y=top+(kind==='u'?2.3:1.5);
@@ -216,7 +228,7 @@ function raiseBlock([kind,h10,packed,name,holePack],index){
       roofFace(roofs,[[p[i],top+.02,p[i+1]],[p[j],top+.02,p[j+1]],[rim[j],top+.02,rim[j+1]],[rim[i],top+.02,rim[i+1]]],wallTint);
     }
     y=top-.25;
-    if(area>500){
+    if(area>500&&!look?.noPlant){
       // Plant room.
       const w=clamp(sqrt(area)*.16,2,7);roofTint.multiplyScalar(.86);
       if(insidePolygon(p,cx-w,cz-w)&&insidePolygon(p,cx+w,cz+w)&&insidePolygon(p,cx+w,cz-w)&&insidePolygon(p,cx-w,cz+w)){
@@ -278,10 +290,10 @@ function raiseLines(){
   for(const [k,packed,h10] of campusData.lines){
     // The game's own Van Wickle Gates stand where the map has low walls; those would close the side arches.
     if(k==='w'&&unpack(packed).every((v,i)=>i&1?abs(v-gateZ)<13:abs(v-gateX)<4))continue;
-    const p=unpack(packed),h=h10/10||{w:1.3,r:1,f:1.25,h:1.3}[k],t={w:.36,r:.4,f:.07,h:.9}[k];
+    const p=doorGates(unpack(packed)),h=h10/10||{w:1.3,r:1,f:1.25,h:1.3}[k],t={w:.36,r:.4,f:.07,h:.9}[k];
     roofTint.set({w:'#a78f7c',r:'#a39a8d',f:'#3c4246',h:'#5d8740'}[k]);
     for(let i=0;i<p.length-2;i+=2){
-      const x=p[i],z=p[i+1],X=p[i+2],Z=p[i+3],l=hypot(X-x,Z-z);if(l<.3)continue;
+      const x=p[i],z=p[i+1],X=p[i+2],Z=p[i+3],l=hypot(X-x,Z-z);if(!(l>=.3))continue;
       const t0=t,nx=(Z-z)/l*t/2,nz=-(X-x)/l*t/2,steps=max(1,Math.ceil(l/groundCell)),roofs=surface(chunkAt((x+X)/2,(z+Z)/2),'roof');
       for(let j=0;j<steps;j++){
         const a=[lerp(x,X,j/steps),lerp(z,Z,j/steps)],b=[lerp(x,X,(j+1)/steps),lerp(z,Z,(j+1)/steps)],ga=elevation(...a),gb=elevation(...b);

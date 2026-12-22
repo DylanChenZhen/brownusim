@@ -15,7 +15,7 @@ function roundRect(c,x,y,w,h,r){
   c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();
 }
 const V = (x,y,z)=>new T.Vector3(x,y,z);
-const scene = new T.Scene(), camera = new T.PerspectiveCamera(54,1,.32,1400);
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(54,1,.32,2400);
 let renderer;
 try {
   renderer = new T.WebGLRenderer({canvas:$('scene'),antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -27,26 +27,32 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints>0;
-const defaults = {sound:false, volume:.8, motion:!matchMedia('(prefers-reduced-motion: reduce)').matches, labels:true, goals:true, quality:'Auto', lookSpeed:1, invertY:false, stamps:[], bears:[], visited:[], best:{}, outfit:0, drops:[], order:-1, cap:false, courses:[], courseBadge:false, flight:0, webRun:0, epoch:0};
+const defaults = {sound:false, volume:.8, motion:!matchMedia('(prefers-reduced-motion: reduce)').matches, labels:true, goals:true, quality:'Auto', lookSpeed:1, invertY:false, stamps:[], bears:[], visited:[], best:{}, outfit:0, drops:[], order:-1, cap:false, courses:[], courseBadge:false, flight:0, webRun:0, eyes:false, pots:[], honors:[], look:',,,', epoch:0};
+const rideModes=[0,1,2,3,4];
 const saveKey = 'brunos-brown-v1';
 // Rebuild saved progress from known fields only. With ids, also drop unknown places, bears, courses and records.
 function sanitize(raw,ids){
   const o=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{}, p={...defaults};
   const list=(v,ok)=>Array.isArray(v)?[...new Set(v.filter(ok))]:[];
   const real=v=>typeof v==='number'&&Number.isFinite(v);
-  for(const k of ['sound','motion','labels','goals','invertY','courseBadge'])if(typeof o[k]==='boolean')p[k]=o[k];
+  for(const k of ['sound','motion','labels','goals','invertY','eyes','courseBadge'])if(typeof o[k]==='boolean')p[k]=o[k];
   if(['Auto','High','Low'].includes(o.quality))p.quality=o.quality;
   if(real(o.lookSpeed))p.lookSpeed=clamp(o.lookSpeed,.4,2.5);
   if(real(o.volume))p.volume=clamp(o.volume,0,1);
   if(real(o.webRun))p.webRun=round(clamp(o.webRun,0,999999));
   if(real(o.flight))p.flight=round(clamp(o.flight,0,999));
   p.stamps=list(o.stamps,x=>Number.isInteger(x)&&x>=0&&x<=5);
-  for(const k of ['bears','visited','courses'])p[k]=list(o[k],x=>typeof x==='string'&&(!ids||ids[k].includes(x)));
+  for(const k of ['bears','visited','courses','pots','honors'])p[k]=list(o[k],x=>typeof x==='string'&&(!ids||ids[k].includes(x)));
   p.best=o.best&&typeof o.best==='object'&&!Array.isArray(o.best)?Object.fromEntries(Object.entries(o.best).filter(([k,v])=>real(v)&&v>=0&&(!ids?.best||ids.best.includes(k)))):{};
   p.drops=list(o.drops,i=>Number.isInteger(i)&&i>=0&&i<3);
   p.order=[0,1,2].includes(o.order)?o.order:-1;
   if([0,1].includes(o.outfit)||o.outfit===2&&p.bears.length===4||o.outfit===3&&p.drops.length===3)p.outfit=o.outfit;
   p.cap=p.stamps.includes(5)&&o.cap===true;
+  if(typeof o.look==='string')p.look=ids?ids.look(o.look,p):o.look;
+  // The record book: metres and top speeds (m/s) by travel mode, seconds played and a few counts.
+  const s=o.stats&&typeof o.stats==='object'?o.stats:{},count=(v,most)=>real(v)?clamp(v,0,most):0;
+  p.stats={m:rideModes.map(i=>count(s.m?.[i],1e9)),top:rideModes.map(i=>count(s.top?.[i],60))};
+  for(const k of ['time','falls','dips','buses','cards'])p.stats[k]=count(s[k],1e9);
   // A reset stamps Date.now(). Allow a day of clock skew between tabs, but nothing absurd.
   if(Number.isSafeInteger(o.epoch)&&o.epoch>=0&&o.epoch<=Date.now()+864e5)p.epoch=o.epoch;
   return p;
@@ -56,26 +62,27 @@ try {prefs = sanitize(JSON.parse(localStorage.getItem(saveKey)))} catch {prefs=s
 // Another tab may have saved since. Progress merges: lists unite, the better record and an earned badge stay.
 // Resetting raises the epoch, so older progress is not revived.
 function absorb(o){
-  if(o.epoch>prefs.epoch){for(const k of ['stamps','bears','visited','courses','drops','order','best','courseBadge','flight','webRun','outfit','cap','epoch'])prefs[k]=o[k];return}
+  if(o.epoch>prefs.epoch){for(const k of ['stamps','bears','visited','courses','drops','order','best','courseBadge','flight','webRun','outfit','cap','pots','honors','look','stats','epoch'])prefs[k]=o[k];return}
   if(o.epoch<prefs.epoch)return;
-  for(const k of ['stamps','bears','visited','courses','drops'])prefs[k]=[...new Set([...prefs[k],...o[k]])];
+  for(const k of ['stamps','bears','visited','courses','drops','pots','honors'])prefs[k]=[...new Set([...prefs[k],...o[k]])];
   for(const [k,v] of Object.entries(o.best)){
     const high=records.find(r=>r[0]===k)?.[1],old=prefs.best[k];
     if(old===undefined||(high?v>old:v<old))prefs.best[k]=v;
   }
   prefs.courseBadge||=o.courseBadge;prefs.flight=max(prefs.flight,o.flight);prefs.webRun=max(prefs.webRun,o.webRun);
+  for(const [k,v] of Object.entries(o.stats))prefs.stats[k]=Array.isArray(v)?v.map((n,i)=>max(n,prefs.stats[k][i])):max(v,prefs.stats[k]);
 }
 function stored(){try{const raw=localStorage.getItem(saveKey);return raw?sanitize(JSON.parse(raw),known):null}catch{return null}}
 // Settings and the outfit follow the tab that changed them last. A save writes the ones changed in this tab
 // since it last saved or synced (the dirty ones) and keeps the stored values of the rest, which this tab adopts.
-const settingKeys=['sound','volume','motion','labels','goals','quality','lookSpeed','invertY','outfit','cap','order'], synced={};
+const settingKeys=['sound','volume','motion','labels','goals','quality','lookSpeed','invertY','eyes','outfit','cap','look','order'], synced={};
 const settle=()=>settingKeys.forEach(k=>synced[k]=prefs[k]);
 const dirty=()=>new Set(settingKeys.filter(k=>prefs[k]!==synced[k]));
 settle();
 // Merge a stored save into this tab. Returns the settings that changed here; a save from before a reset brings none.
 function sync(o){
   const mine=dirty(),stale=o.epoch<prefs.epoch,was=settingKeys.map(k=>prefs[k]);
-  if(o.epoch>prefs.epoch){mine.delete('outfit');mine.delete('cap');mine.delete('order')}
+  if(o.epoch>prefs.epoch){mine.delete('outfit');mine.delete('cap');mine.delete('look');mine.delete('order')}
   absorb(o);
   if(!stale)for(const k of settingKeys)if(!mine.has(k))prefs[k]=synced[k]=o[k];
   return settingKeys.filter((k,i)=>prefs[k]!==was[i]);
@@ -391,9 +398,10 @@ function updateDetail(){
   wideCamera.updateMatrixWorld();
   viewProjection.multiplyMatrices(wideCamera.projectionMatrix,wideCamera.matrixWorldInverse);
   viewCheck.setFromProjectionMatrix(viewProjection);
-  const factor=quality==='Low'?.69:quality==='High'?1.56:1;
+  // Only what is in view is drawn, so the ranges can reach far ahead: nothing pops up close by.
+  const factor=quality==='Low'?1:quality==='High'?4:2.6;
   const fx=-sin(v.yaw),fz=-cos(v.yaw),worldY=v.y+elevation(v.x,v.z);
-  clearAir();showChunks(v.x,v.z,treeReach(),quality==='Low'?420:1150,v.y);packForest();
+  clearAir();showChunks(v.x,v.z,treeReach(),quality==='Low'?650:2100,v.y);packForest();
   for(const o of detail){
     const {spots,spans,source,colors}=o.userData.visibility;
     const out=(spans?o.geometry.index:o.instanceMatrix).array,tint=o.instanceColor?.array;

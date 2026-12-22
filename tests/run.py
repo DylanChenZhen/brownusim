@@ -13,12 +13,13 @@ def main():
     if index.read_text(encoding='utf-8') != fresh:
         build.write(fresh, index)  # Atomically, for a page or server reading it now.
         print('Rebuilt index.html from src/')
-    import album, astronomy, band, browser, budget, campus_life, campus_map, check, classmates, controls, crowd, csp, friends, graduation, hill, layout, navigation, pacing, postcards, relay, server, stage, tour, traffic, visits, waterfire
+    import album, astronomy, band, browser, budget, bus, campus_life, campus_map, check, classmates, collect, controls, crowd, csp, friends, graduation, halls, hill, layout, navigation, online_play, pacing, postcards, relay, runs, server, skyline, stage, tour, traffic, view, visits, waterfire
     from preview import sync_playwright
     from sim import test_page
     from serve import Campus
     friends.check(Campus())
     relay.check()
+    online_play.check()
     csp.check(fresh)
     server.run()
     with sync_playwright() as p:
@@ -37,8 +38,18 @@ def main():
         fresh_browser(lambda b: classmates.run(*test_page(b,csp=True)))
         fresh_browser(lambda b: crowd.run(*test_page(b,csp=True)))
         fresh_browser(lambda b: traffic.run(*test_page(b,csp=True)))
+        fresh_browser(lambda b: view.run(*test_page(b)))
+        fresh_browser(online_play.run)
+        fresh_browser(lambda b: bus.run(*test_page(b,csp=True)))
         fresh_browser(lambda b: navigation.run(*test_page(b)))
+        fresh_browser(lambda b: runs.run(*test_page(b,csp=True)))
+        fresh_browser(runs.phone)
+        fresh_browser(lambda b: collect.run(*test_page(b,csp=True)))
+        fresh_browser(lambda b: collect.eyes(*test_page(b,csp=True)))
+        fresh_browser(collect.phone)
         fresh_browser(lambda b: hill.run(*test_page(b,csp=True)))
+        fresh_browser(lambda b: skyline.run(*test_page(b)))
+        fresh_browser(lambda b: halls.run(*test_page(b)))
         fresh_browser(lambda b: campus_map.run(*test_page(b,csp=True)))
         fresh_browser(campus_map.phone)
         fresh_browser(layout.reach)

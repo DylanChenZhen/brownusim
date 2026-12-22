@@ -322,7 +322,7 @@ def interface(page,js,press):
     press('1')
     press('m')
     legend=js("[...document.querySelectorAll('.mapLegend li')].map(l=>l.textContent)")
-    assert legend==['Landmark','Visited','Bear statue','Bear found','Waypoint','You'],legend
+    assert legend==['Landmark','Visited','Bear statue','Bear found','Cracked pot','Waypoint','You'],legend
     press('Escape')
     js("window.locMut=0;new MutationObserver(m=>locMut+=m.length).observe(document.getElementById('location'),{childList:true,subtree:true,characterData:true})")
     js("sim.updateLocation();sim.updateLocation()")

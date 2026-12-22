@@ -25,11 +25,13 @@ You arrive on the Main Green facing the red-brick façade of University Hall. Lo
 | Move or steer | W A S D, arrows | Left stick |
 | Look | Drag, left and right arrows, Page Up and Page Down | Right stick |
 | Zoom | Scroll, + or − | Use the mouse or pinch |
+| See through Bruno’s eyes | X, or zoom in fully and then once more | LB on foot, bike or cart |
 | Run or boost | Shift | Hold A or a trigger |
 | Jump | Space | A |
 | Change travel mode | 1 Bruno, 2 bike, 3 cart, 4 glider | D-pad up, right, down, left |
 | Climb or descend while flying | Space or Q | RB or LB |
 | Explore, enter or use a room | F | X |
+| Catch a bus or get off | F | X |
 | Wave, ring the bell or honk | R to wave, B for the vehicle | Press the left stick |
 | Follow the next suggestion | G | Press the right stick |
 | Map, journal, settings | M, J, H | Y, Back, Start |
@@ -37,7 +39,7 @@ You arrive on the Main Green facing the red-brick façade of University Hall. Lo
 | Leave or clear a waypoint | Esc | B |
 | Move and zoom the campus map | Arrows, + and −, 0 for the whole map | Right stick, LB and RB |
 
-**Touch.** Move with the stick, drag anywhere on the scenery to look, and pinch to zoom. The action by the stick changes with the travel mode. Tap the prompt beside a landmark to explore it. During the tour, use the arrow and pause buttons.
+**Touch.** Move with the stick, drag anywhere on the scenery to look, and pinch to zoom. The action by the stick changes with the travel mode. Tap the prompt beside a landmark to explore it. During the tour, use the arrow and pause buttons. Zoom in fully, lift your fingers and zoom in once more to see through Bruno’s eyes. Zoom out to leave.
 
 **Comfort.** Settings includes camera sensitivity, vertical inversion, motion, location labels, goal tips, volume and graphics quality. With motion off, the tour starts paused and the stage changes instantly. In a busy scene, try Low graphics quality. To reset your position, choose *Main Green* in Settings.
 
@@ -54,6 +56,26 @@ Open **Events** to start any tradition. Sound is optional. The first six activit
 | [Campus Dance](https://250.brown.edu/story/traditions-old-new/campus-dance.html) | Fly through the six glowing lanterns. Altitude is automatic. Watch the lights spread across the Green and look for the class year above Sayles. |
 | [Commencement](https://www.brown.edu/news/2025-05-25/college) | Follow the procession downhill through the outward-opening gates. Graduating earns Bruno a wearable mortarboard. |
 | [WaterFire](https://www.brown.edu/waterfire) | This bonus ride follows the Providence River during Family Weekend. Choose a side with the screen buttons, A and D, the arrow keys or a controller. Reach all six rings to pose for a souvenir. The boat waits if you miss a turn. |
+
+## Campus runs
+
+Choose **Events → Campus runs**, or the **Runs** filter on the map, for seven timed trips. Pass through the gold rings as fast as you can. The bar at the top shows the way to the next ring, your time and the medal still in reach. Runs take place on the campus as it is: hills slow you down, and cars and passers-by don’t make way. Press **Esc** or tap the cross to leave a run.
+
+| Run | How | Where |
+| --- | --- | --- |
+| Nine O’Clock Lecture | On foot | From Pembroke to the Salomon Center |
+| Spicy With Run | On foot | From the Main Green to Jo’s and back |
+| College Hill Climb | Bike | From the Riverwalk up to the Van Wickle Gates |
+| Overdue Books | Bike | From the Rock to the Hay, the SciLi and the John Carter Brown Library |
+| Campus Mail | Cart | From the Ratty to the Lindemann, Pembroke and the Nelson Fitness Center |
+| Up the SciLi | Swing | From Pembroke over the Main Green to the roof of the Sciences Library |
+| Flight to Ladd | Glider | From the Main Green to Ladd Observatory |
+
+Your best times are kept. Finishing all seven unlocks a cape.
+
+## Catch a bus
+
+On foot, step up to the curb as a bus or the Brown shuttle comes along. Press **F** or tap **Catch the bus** to flag it down. Bruno rides on the roof. Look around freely, and press **F** or **Space** to get off at the next safe spot. Set a waypoint and the driver turns toward it where the streets allow, then stops close by. Buses show on the small map. They need ambient motion, which you can switch on in Settings.
 
 ## Lead the Brown Band
 
@@ -109,11 +131,21 @@ After six pictures, select **Make my campus poster → Save poster**. The 1840 �
 
 **Journal → The bear hunt** gives directions to [four campus sculptures](https://www.brown.edu/news/2023-07-24/bruno). Approach each on the ground, then use its prompt. The fourth discovery unlocks the gold jersey. On the Main Green, wave near the two students passing a disc to join a throw.
 
+**Journal → Carberry’s cracked pots** is a hunt for 24 pots mislaid by Josiah Carberry, Brown’s fictional professor of psychoceramics. Eighteen are on the ground and six are on roofs, which you can reach by swinging or gliding. Walk into a pot to pick it up. Choose a clue to set a waypoint, and look for brown dots on the map when you are close. The professor sends round spectacles after six pots, a bow tie after 14 and his bowler hat after all 24.
+
+**Journal → Dressing room** has jerseys, hats, glasses, scarves and things for Bruno’s back. Drag the mirror or use its slider to turn him around. A beanie, a straw boater, sunglasses, a scarf and a backpack are there from the start. The rest name what unlocks them. Friends in a group see the graduation cap and patch, but not the other clothes.
+
+**Journal → Record book** adds up how far Bruno has gone by each means of travel and lists 25 honors, from walking a first kilometer to standing on the roof of the SciLi.
+
 **Postcards.** Press **P** outdoors or inside a building. Frame the shot by dragging or using the arrows. Scroll, pinch or press **+** and **−** to zoom. On foot, choose **Pose** or press **R** to have Bruno turn and wave. Choose **Bruno** or press **B** to hide or show him. Save the view as a PNG. Closing the camera restores your previous view.
 
 On a controller, open **Settings → Make a postcard**. Use the right stick to look, LB and RB to zoom, X for the pose, Y to show or hide Bruno, A to save and B to return.
 
 **Yearbook.** All six tradition stamps unlock a 1200 × 1500 yearbook page in the journal. An optional name appears on the exported page. The game keeps it out of saved progress and multiplayer updates.
+
+## Meet other players online
+
+Choose **Play online** on the campus, or press **T**. The group button then counts the bears on your campus, up to eight. Open it to see who is there, and choose **Meet up** to travel to one. Wave with **R**. Everybody wears the colour of their place in the group, with their own hat and other finds from the dressing room. Choose **Go offline** in the same panel to leave.
 
 ## Play a Bear Relay with friends
 

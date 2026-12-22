@@ -29,6 +29,7 @@ MARGIN = .01
 FIELDS = {"x": (-730 - MARGIN, 610 + MARGIN), "y": (0, 76 + MARGIN), "z": (-1440 - MARGIN, 610 + MARGIN),
           "a": (-math.pi - MARGIN, math.pi + MARGIN), "speed": (0, 45 + MARGIN)}
 MODES = 5  # On foot, bike, cart, glider and web swing.
+LOOKS = 256  # What a bear wears, as one number. See lookNumber() in wardrobe.js.
 # Loopback, private (RFC 1918, IPv6 unique local), link-local and carrier-grade NAT, which Tailscale uses.
 NEARBY = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
                                              "169.254.0.0/16", "100.64.0.0/10", "::1/128", "fc00::/7", "fe80::/10")]
@@ -58,6 +59,26 @@ def accepts_gzip(header):
         if name == "gzip":
             return not re.fullmatch(r"q=0(\.0*)?", params)
     return False
+
+
+def avatar(data):
+    """What others see of a bear, checked field by field. online.py uses it too."""
+    fields = {}
+    for k, (low, high) in FIELDS.items():
+        val = data.get(k)
+        # The range test comes first: it rejects NaN, and huge ints never reach isfinite's float conversion.
+        if type(val) not in (int, float) or not low <= val <= high or not math.isfinite(val):
+            raise ValueError("Invalid position.")
+        fields[k] = round(val, 3)
+    mode = data.get("mode")
+    if type(mode) is not int or not 0 <= mode < MODES:
+        raise ValueError("Invalid travel mode.")
+    look = data.get("look", 0)
+    if type(look) is not int or not 0 <= look < LOOKS:
+        raise ValueError("Invalid look.")
+    fields.update(mode=mode, look=look, wave=bool(data.get("wave")), busy=bool(data.get("busy")),
+                  cap=data.get("cap") is True, patch=data.get("patch") is True)
+    return fields
 
 
 class Crowded(ValueError):
@@ -143,20 +164,10 @@ class Campus:
                 raise ValueError("All eight spots are taken.")
             if uid not in self.peers and capped and sum(v[2] == device for v in self.peers.values()) >= DEVICE_LIMIT:
                 raise Crowded("This device already has three bears.")
-            fields = {}
-            for k, (low, high) in FIELDS.items():
-                val = data.get(k)
-                # The range test comes first: it rejects NaN, and huge ints never reach isfinite's float conversion.
-                if type(val) not in (int, float) or not low <= val <= high or not math.isfinite(val):
-                    raise ValueError("Invalid position.")
-                fields[k] = round(val, 3)
-            mode = data.get("mode")
-            if type(mode) is not int or not 0 <= mode < MODES:
-                raise ValueError("Invalid travel mode.")
+            fields = avatar(data)
             used = {f["slot"] for _, f, _ in self.peers.values()}
             slot = self.peers[uid][1]["slot"] if uid in self.peers else next(i for i in range(ROOM_LIMIT) if i not in used)
-            fields.update(mode=mode, slot=slot, wave=bool(data.get("wave")), busy=bool(data.get("busy")),
-                          cap=data.get("cap") is True, patch=data.get("patch") is True)
+            fields["slot"] = slot
             self.peers[uid] = (now, fields, device)
             result = {"slot": slot, "peers": [f for k, (_, f, _) in self.peers.items() if k != uid]}
             relay = self.relay.sync(self.peers, uid, data, now)

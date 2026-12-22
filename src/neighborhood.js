@@ -95,7 +95,12 @@ function hallDoors(){
       const half=modernStyle&&!i?4.5:2.3,t=clamp(f.t,min(half,f.l/2),max(f.l-half,f.l/2)),x=f.x+f.ux*t,z=f.z+f.uz*t,a=atan2(f.nx,f.nz);
       const base=max(elevation(x+f.nx*2.4,z+f.nz*2.4),elevation(x,z)-.6);
       if(modernStyle&&!i&&f.l>8.5)modernDoors(x+f.nx*.1,z+f.nz*.1,a,short.toUpperCase()).userData.base=base;
-      else{const g=group(campus,x,0,z,a);g.userData.base=base;entry(g,.02,1.05,2)}
+      else{
+        const g=group(campus,x,0,z,a),hall=hallPlans.get(name);g.userData.base=base;
+        // Stone and Gothic halls have an arch instead of the white porch.
+        if(hall?.door?.kind==='arch'){const y=max(elevation(x,z),elevation(x+f.nx,z+f.nz));openDoor(hall,{x,z,ux:f.ux,uz:f.uz,nx:f.nx,nz:f.nz,y,floor:clamp(hall.floor,y+.15,y+1.5)});markDoor(g,hall.door.w||3.4,2.2)}
+        else entry(g,.02,1.05,2);
+      }
       kept.push([x+f.nx*3,z+f.nz*3,3.4]);
       if(i)return;
       // The name board stands beside the way in, where it is clear of walks.

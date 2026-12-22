@@ -6,7 +6,7 @@ import math
 from preview import browser, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from serve import Campus, FIELDS, MARGIN, MODES, ROOM_LIMIT, shared_page
+from serve import Campus, FIELDS, MARGIN, LOOKS, MODES, ROOM_LIMIT, shared_page
 
 def state(c, i=0, **kwargs):
     return dict(dict(id="%024x" % i,room=c.key,x=1,y=0,z=0,a=0,speed=0,mode=0), **kwargs)
@@ -19,7 +19,7 @@ def check(c):
             return
         raise AssertionError("Accepted malformed peer state")
     for data in [None, {}, state(c,x=float("nan")), state(c,x=-731), state(c,mode=MODES),
-                 state(c,id="invalid"),state(c,room="bad"),state(c,mode=2.7)]:
+                 state(c,id="invalid"),state(c,look=LOOKS),state(c,look=True),state(c,room="bad"),state(c,mode=2.7)]:
         reject(data)
     for i in range(8):
         result=c.update(state(c,i),now=1)
@@ -127,6 +127,16 @@ def limits(b):
     w,cap,modes=js("[sim.world,sim.speedCap,sim.rides.length]")
     assert FIELDS=={"x":(w["minX"]-MARGIN,w["maxX"]+MARGIN),"y":(0,w["glideMax"]+MARGIN),"z":(w["minZ"]-MARGIN,w["maxZ"]+MARGIN),
                     "a":(-math.pi-MARGIN,math.pi+MARGIN),"speed":(0,cap+MARGIN)},(FIELDS,w,cap)
+    # Another bear shows in the first-person view, and in its own clothes rather than Bruno's.
+    js("()=>{sim.prefs.eyes=true;sim.prefs.look='boater,,scarf,';sim.render()}")
+    mine=js("sim.myState()")
+    seen="""p=>{sim.party.joined=true;sim.syncPeers({slot:0,peers:[{slot:1,x:3,y:0,z:4,a:0,speed:0,mode:0,...p}]});sim.peerMotion(.1);
+        const {body,cap}=sim.party.others.get(1),on=[];body.traverse(o=>{if(o.name.startsWith('wear-')&&o.visible)on.push(o.name.slice(5))});
+        return [body.visible,cap.visible,on.sort().join()]}"""
+    assert mine["look"]==2+16 and mine["look"]<LOOKS,mine
+    assert js(seen,dict(look=0))==[True,False,""] and js(seen,dict(look=1+4+128))==[True,False,"beanie,cape,shades"],js(seen,dict(look=133))
+    assert js(seen,dict(look=133,cap=True))==[True,True,"cape,shades"] and js(seen,dict(look="x"))==[True,False,""]
+    js("()=>{sim.syncPeers({slot:0,peers:[]});sim.party.joined=false;sim.prefs.eyes=false;sim.prefs.look=',,,';sim.render()}")
     assert modes==MODES and js("[7,8].map(s=>sim.cleanPeers({slot:s,peers:[]}).slot)")==[ROOM_LIMIT-1,None]
     # Nothing passes the edges, and a glider climbs no higher than the relay accepts.
     assert js("w=>[[w.maxX+.05,0],[w.minX-.05,0],[0,w.maxZ+.05],[0,w.minZ-.05]].every(([x,z])=>sim.isBlocked(x,z))",w)

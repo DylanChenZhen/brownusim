@@ -84,7 +84,7 @@ def landscape(b):
     panels = [('beginEvent', click % '#events' + click % ('[data-event="%d"]' % i)) for i in range(6)]
     panels += [('takeHelm', click % '#events' + click % '#waterFire'), ('callBand', click % '#events' + click % '#bandShow'),
                ('enjoy', click % '#weather'), ('framePlate', 'sim.journalPanel();' + click % '#photoWalk'),
-               ('playSolo', click % '#options' + click % '#friends'),
+               ('goOnline', click % '#options' + click % '#friends'),
                ('viewJournal', 'sim.state.near=sim.bears[1];sim.interact();')]
     panels += [('placeDone', "sim.travel(sim.locations.find(p=>p.id==='%s'));sim.state.near=sim.locations.find(p=>p.id==='%s');sim.interact();" % (i, i))
                for i in ('memorial', 'ladd', 'gates', 'meeting')]

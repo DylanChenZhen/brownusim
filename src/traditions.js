@@ -51,10 +51,11 @@ function eventsPanel(){
     <div class="sideTrips">
       <button id="waterFire" class="courseLink">${icon('flame',24)}<span>WaterFire<small>Take the helm</small></span></button>
       <button id="bandShow" class="courseLink">${icon('music',24)}<span>Brown Band<small>Direct halftime</small></span></button>
+      <button id="campusRuns" class="courseLink">${icon('flag',24)}<span>Campus runs<small>Beat the clock · ${runs.filter(r=>runBest(r)!==undefined).length} / ${runs.length}</small></span></button>
     </div>`);
   offerTour();
   $('waterFire').onclick=riverBrief;
-  $('bandShow').onclick=bandBrief;
+  $('bandShow').onclick=bandBrief;$('campusRuns').onclick=runsPanel;
   document.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>eventDetail(+b.dataset.event));
 }
 function eventDetail(i){
@@ -78,6 +79,7 @@ function briefing(button,how){
 }
 // A retry passes on the first attempt's starting point, so leaving always returns you to where you were.
 function beginEvent(i,initial,roomId){
+  leaveTrips();
   closePanel();clearTimeout(toastTimeout);$('notice').classList.remove('show');
   const e=i===TOUR?state:i===CLASS_PHOTO?classPhoto:i===BAND?bandShow:i===WATERFIRE?riverRide:roomId?{...interiors[roomId],hour:state.hour,season:state.season}:events[i];
   const act=state.activity={i,name:i===TOUR?'Campus tour':e.name,t:0,score:0,group:group(scene),temp:group(dynamic),initial:initial||{season:state.season,hour:state.hour,x:player.x,y:player.y,z:player.z,facing:player.facing,yaw:state.yaw,pitch:state.pitch,zoom:state.zoom,mode:state.mode,target:state.target},done:false};

@@ -145,7 +145,7 @@ buildRides();
 rides.push(null); // Swing uses Bruno’s paws, with no vehicle to detach.
 function pose(){
   const m=state.mode, t=state.time;
-  graduationCap.visible=state.activity?.i===5||prefs.cap;
+  graduationCap.visible=state.activity?.i===5||prefs.cap;wearLook();
   bruno.pivot.position.set(0,[0,.62,.425,0,0][m],m===1?.15:m===2?.19:0);
   // A quick squash on landing, then back to shape over 120 ms.
   const squash=prefs.motion&&(!m||m===SWING)?.15*max(0,1-(t-state.landAt)/.12):0;
@@ -247,6 +247,7 @@ function populate(){
     students.push({...actor,voice:classmates[students.length],x,z,X,Z,ox:0,oz:0,progress:rnd(.09,.92),len:hypot(X-x,Z-z),pace:rnd(.88,1.51)});
   }
 }
+const classmateReach=130;
 function walkStudents(dt){
   noticeWave();
   for(let s of students){
@@ -254,7 +255,7 @@ function walkStudents(dt){
     s.progress=(s.progress+dt*s.pace/s.len)%2;
     const pct=1-abs(s.progress-1);
     const at=s.g.position;at.set(lerp(s.x,s.X,pct)+s.ox,0,lerp(s.z,s.Z,pct)+s.oz);at.y=elevation(at.x,at.z);
-    s.g.visible=distance(s.g.position,player)<63;
+    s.g.visible=distance(s.g.position,player)<classmateReach;
     if(!s.g.visible)continue;
     s.g.rotation.y=atan2(s.X-s.x,s.Z-s.z)+(s.progress>=1?PI:0);
     studentPose(s,prefs.motion?sin(s.progress*s.len*4.9)*.46:0,false);

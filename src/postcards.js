@@ -94,7 +94,7 @@ function savePostcard(){
   if(!state.activity)updateDetail();
   try{
     const card=makePostcard(playScene(),camera,w,h,'Brown University',spot,'Providence, Rhode Island',state.season+'  ·  '+timeText());
-    downloadCanvas(card,'Brown-'+spot);fx('stamp');toast('Postcard captured','camera');
+    downloadCanvas(card,'Brown-'+spot);fx('stamp');toast('Postcard captured','camera');prefs.stats.cards++;save();
   }finally{
     renderer.render(playScene(),camera);
   }

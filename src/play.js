@@ -9,7 +9,7 @@ const touches=new Map();
 const tabbed=new WeakSet();
 let tabbing=false;
 const pressed=(...codes)=>codes.some(k=>keys.has(k));
-const pitchTo=p=>state.pitch=clamp(p,-1.18,.48), zoomTo=z=>state.zoom=clamp(z,.54,1.83);
+const pitchTo=p=>state.pitch=clamp(p,-1.18,.48), zoomTo=z=>{const from=state.zoom;state.zoom=clamp(z,.54,1.83);zoomEyes(z,from)};
 function clearInput(){
   keys.clear();web.mouse=null;web.tap=false;drag=null;stickId=null;joystick={x:0,y:0};pinch=null;touches.clear();padLook={x:0,y:0};
   if($('thumb'))$('thumb').style.transform='';
@@ -22,6 +22,8 @@ const markMode=i=>document.querySelectorAll('[data-mode]').forEach(b=>b.setAttri
 function setMode(i,quiet=false){
   if(state.activity&&!quiet)return;
   if(state.mode===i&&!quiet)return;
+  if(state.run&&!quiet){toast('This run is '+runMode(state.run.r).toLowerCase()+'. Leave it to change.','flag');return}
+  if(state.bus)leaveBus();
   if(player.fall){if(!quiet)return;endFall()}
   // Letting go of the glider up high is a long way down.
   if(!quiet&&i!==SWING&&state.mode===3&&(player.y>5||inRiver(player.x,player.z))&&prefs.motion&&!crowd.off){
@@ -67,6 +69,7 @@ function setMode(i,quiet=false){
   if(!quiet){fx('switch');moving()}
 }
 function jump(){
+  if(state.bus){askOff();return}
   if(state.mode===SWING&&!state.panel&&!player.fall)web.tap=true;
   if(state.mode===0&&player.ground&&!state.panel&&!player.fall){
     player.vY=7.1+(streetHeight(player.x+player.vx*.1,player.z+player.vz*.1)-streetHeight(player.x,player.z))*8;player.ground=false;fx('jump');moving();
@@ -148,6 +151,7 @@ function aim(dt){
 function walk(dt){
   aim(dt);
   if(player.fall){tumble(dt);return}
+  if(state.bus){state.yaw+=(pressed('ArrowLeft','KeyA')-pressed('ArrowRight','KeyD')-joystick.x)*dt*1.8;return}
   let f=+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')-joystick.y;
   let side=+pressed('KeyD')-pressed('KeyA')+joystick.x;
   let spin=+pressed('ArrowLeft')-pressed('ArrowRight');
@@ -390,6 +394,7 @@ function listeners(){
     if(k==='KeyV')toggleSound();
     if(k==='KeyB')emote(false);
     if(k==='KeyR')emote(true);
+    if(k==='KeyX')toggleEyes();
     if(k==='KeyF')interact();
     if(k==='KeyG'&&!state.activity)followGoal();
     if(k==='KeyP')photoMode();
@@ -471,6 +476,7 @@ function pollPad(){
   if(hit(0)){if(!state.activity||!activityKey('Space'))jump()}
   if(hit(2))interact();
   if(hit(10))emote();
+  if(hit(4)&&!state.activity&&state.mode<3)toggleEyes();
   if(hit(11))state.activity?activityKey('KeyG'):followGoal();
   // The D-pad plays the organ, takes a photo in a room and steers the other activities.
   const act=state.activity?.i;
@@ -518,8 +524,8 @@ function watchContext(){
   });
 }
 function start(){
-  layout();known={bears:bears.map(b=>b.id),visited:locations.map(p=>p.id),courses:courses.map(c=>c.id),best:records.map(r=>r[0])};Object.assign(prefs,sanitize(prefs,known));checkStorage();
-  updateOrders=prepareOrders();colorJersey();dynamic.traverse(o=>o.castShadow=false);makeClouds();atmosphere();refreshSun();resize();setupHUD();listeners();bindUI();
+  layout();known={bears:bears.map(b=>b.id),visited:locations.map(p=>p.id),courses:courses.map(c=>c.id),best:[...records.map(r=>r[0]),...runs.map(runKey)],pots:pots.map(p=>p.id),honors:honors.map(h=>h.id),look:cleanLook};Object.assign(prefs,sanitize(prefs,known));checkStorage();
+  placePots();updateOrders=prepareOrders();colorJersey();dynamic.traverse(o=>o.castShadow=false);makeClouds();atmosphere();refreshSun();resize();setupHUD();listeners();bindUI();
   // Queue every outdoor shader before the first frame, so the driver compiles them side by side rather than one
   // by one as that frame meets them: the campus shows about 30 ms sooner.
   watchContext();drawMini();renderer.compile(scene,camera);requestAnimationFrame(frame);
@@ -626,6 +632,7 @@ function tick(time){
       for(let j=0;j<n;j++)walk(dt/n);
     }
     walkStudents(prefs.motion?dt:0);moveTraffic(prefs.motion?dt:0);moveCrowd(prefs.motion?dt:0);
+    tickBus(dt);runTick(dt);tickPots();tickHonors(dt);
     if(state.activity)updateActivity(dt);else freeSounds(dt);
   }else if(state.photo)aim(dt);
   speedKick(dt);
@@ -635,8 +642,8 @@ function tick(time){
   if(!state.activity?.room){airMotion();updateDetail()}
   if(state.photo)framePhoto();
   if(!state.panel&&(state.time-mapTime>.09||mapTime<0))showSpeed();
-  if(!state.panel&&!state.activity&&(state.time-mapTime>.09||mapTime<0)){updateLocation();worldLabel();updateGoal();drawMini();mapTime=state.time}
+  if(!state.panel&&!state.activity&&(state.time-mapTime>.09||mapTime<0)){updateLocation();worldLabel();updateGoal();if(state.run)runBar();drawMini();mapTime=state.time}
   renderer.render(playScene(),camera);
-  if(!$('loading').hidden){$('loading').hidden=true;warmShaders()}
+  if(!$('loading').hidden){$('loading').hidden=true;warmShaders();if(onlinePath&&location.hash==='#online'){history.replaceState(null,'',location.pathname);goOnline()}}
 }
 start();

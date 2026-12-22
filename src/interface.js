@@ -13,14 +13,14 @@ function setupHUD(){
     <div id="hook" aria-hidden="true" hidden></div><div class="center"><div id="hints"></div>
     <nav id="modes" class="panel" aria-label="Travel mode">${modes.map((m,i)=>`<button data-mode="${i}" title="${m} (${i+1})" aria-pressed="${i===0}">${icon(modeIcons[i],26)}<span>${m}</span><kbd>${i+1}</kbd></button>`).join('')}</nav><div id="speedo" aria-hidden="true" hidden><b>0</b> mph<span id="webStatus" hidden></span><i></i></div></div>
     <div class="bottomright"><button id="events" title="Campus events (E)">${icon('calendar',26)}<span>Events</span></button><button id="journal" title="My journal (J)">${icon('book',26)}<span>Journal</span></button></div>
-    <button id="groupStatus" hidden title="Explore together">${icon('paw',17)}<span id="friendCount">1</span><span id="relayHint">/ 8</span></button>
-    <div id="marker" hidden></div><div id="action" hidden></div><div id="activityHUD" hidden></div>
+    <button id="groupStatus"><i>${icon('globe',17)}</i><span id="friendCount"></span><span id="relayHint"></span></button>
+    <div id="runCount" aria-hidden="true" hidden></div><div id="marker" hidden></div><div id="action" hidden></div><div id="activityHUD" hidden></div>
     <div id="pad"><div id="thumb"></div></div><div id="touchActions">${btn('emote','paw','Wave')}${btn('jump','jump','Jump')}${btn('descend','down','Descend')}</div>`;
   updateWeather();hintMode();
 }
 // How fast a ride or the glider goes, above the travel modes. The hints make room for it once they have faded.
 function showSpeed(){
-  const box=$('speedo'),on=state.mode>0&&!state.locked&&!state.photo&&!player.fall;
+  const box=$('speedo'),on=(state.mode>0||!!state.bus)&&!state.locked&&!state.photo&&!player.fall;
   if(box.hidden===on)box.hidden=!on;
   if(!on)return;
   const swing=state.mode===SWING;
@@ -105,6 +105,8 @@ function dismiss(){
   if(state.panel==='won'){endActivity();return}
   if(state.panel){closePanel();return}
   if(state.activity){endActivity();return}
+  if(state.run){quitRun('Run left · Start again from Events');return}
+  if(state.bus){askOff();return}
   if(state.target){state.target=null;return}
   settingsPanel();
 }
@@ -124,7 +126,7 @@ function bindUI(){
   $('brand').onclick=$('minimap').onclick=$('expandMap').onclick=()=>openMap();
   $('weather').onclick=weatherPanel;$('photo').onclick=photoMode;
   $('options').onclick=settingsPanel;$('audio').onclick=toggleSound;
-  $('groupStatus').onclick=friendsPanel;
+  $('groupStatus').onclick=friendsPanel;onlineBadge();
   $('events').onclick=eventsPanel;$('journal').onclick=journalPanel;
   $('goalGo').onclick=followGoal;
   $('goalOff').onclick=()=>{
@@ -133,6 +135,9 @@ function bindUI(){
   };
 }
 function interact(){
+  if(state.run)return;
+  if(state.bus){askOff();return}
+  if(state.hail&&!state.near&&!state.classmate&&!state.activity){hailBus(state.hail);return}
   if(state.activity?.i===BAND){bandView(state.activity);return}
   if(state.activity?.i===-1){const r=state.activity.room;r.inspect(r);return}
   if(!state.activity&&!state.near&&state.classmate){meetStudent(state.classmate);return}
@@ -182,23 +187,23 @@ const keyRows=list=>'<div class="keylist">'+list.map(([key,v])=>`<div class="row
 function controlLists(){
   const pic=id=>icon(id,15);
   return {
-    touch:['Touch',keyRows([['Move','Stick'],['Look around','Drag'],['Zoom','Pinch'],['Explore','Tap the name'],['Jump / climb',pic('jump')],['Sprint / boost',pic('arrow')],['Wave / say hello',pic('paw')],['Bell / horn',pic('bell')+' '+pic('sound')],['Swing · hold',pic('web')],['Descend / dive',pic('down')],['Map',pic('map')]])],
+    touch:['Touch',keyRows([['Move','Stick'],['Look around','Drag'],['Zoom','Pinch'],['First person','Zoom in fully, then again'],['Explore','Tap the name'],['Jump / climb',pic('jump')],['Sprint / boost',pic('arrow')],['Wave / say hello',pic('paw')],['Bell / horn',pic('bell')+' '+pic('sound')],['Swing · hold',pic('web')],['Descend / dive',pic('down')],['Map',pic('map')]])],
     keyboard:['Keyboard',`<p class="small">Drag to look and scroll to zoom. In a vehicle, steer with A and D. Use the arrow keys to turn on foot. In Swing, steer with A and D. Hold to catch the next roof and release to leap.</p>
-    ${keyRows([['Move','W A S D'],['Jump / climb','Space'],['Run / boost','Shift'],['Glide down','Q'],['Look up / down','PgUp / PgDn'],['Zoom in / out','+ / −'],['Travel modes','1 – 5'],['Swing · hold','Space / click'],['Climb walls','W into wall'],['Dive in Swing','Q'],['Explore / wave','F / R'],['Next goal','G'],['Map / events','M / E'],['Journal / photo','J / P'],['Sound / help','V / H'],['Bell / horn','B'],['Play together','T'],['Close / leave event','Esc']])}`],
+    ${keyRows([['Move','W A S D'],['Jump / climb','Space'],['Run / boost','Shift'],['Glide down','Q'],['Look up / down','PgUp / PgDn'],['Zoom in / out','+ / −'],['Travel modes','1 – 5'],['Swing · hold','Space / click'],['Climb walls','W into wall'],['Dive in Swing','Q'],['Explore / wave','F / R'],['First person','X'],['Next goal','G'],['Map / events','M / E'],['Journal / photo','J / P'],['Sound / help','V / H'],['Bell / horn','B'],['Play together','T'],['Close / leave event','Esc']])}`],
     gamepad:['Gamepad',`${!navigator.getGamepads&&!isSecureContext?'<p class="small" id="padNote">This browser only allows gamepads on secure pages. Open the game file directly, or from localhost or an https address.</p>':''}
-    ${keyRows([['Move / look','Sticks'],['Jump / boost','A'],['Explore','X'],['Wave / bell','L3'],['Next goal','R3'],['Boost','RT / LT'],['Glide up / down','RB / LB'],['Travel modes','D-pad'],['Select Swing','Left twice'],['Swing · hold','A'],['Dive','LB'],['Map','Y'],['Journal','Back'],['Settings','Start'],['Close / leave event','B'],['Menus','D-pad / A'],['Sliders, lists','LB / RB']])}`]
+    ${keyRows([['Move / look','Sticks'],['Jump / boost','A'],['Explore','X'],['Wave / bell','L3'],['Next goal','R3'],['First person','LB'],['Boost','RT / LT'],['Glide up / down','RB / LB'],['Travel modes','D-pad'],['Select Swing','Left twice'],['Swing · hold','A'],['Dive','LB'],['Map','Y'],['Journal','Back'],['Settings','Start'],['Close / leave event','B'],['Menus','D-pad / A'],['Sliders, lists','LB / RB']])}`]
   };
 }
 function settingsPanel(){
   const lists=controlLists(),kinds=[state.input,...Object.keys(lists).filter(k=>k!==state.input)];
   panel('settings','Settings & controls','Bruno’s Brown',`
-    <div class="toggles">${[['sound','Sound effects'],['motion','Ambient motion'],['labels','Landmark labels'],['goals','Next-goal tips'],['invertY','Invert vertical look']].map(([k,t])=>`<button class="row switch" data-pref="${k}" aria-pressed="${prefs[k]}">${t}<i></i></button>`).join('')}
+    <div class="toggles">${[['sound','Sound effects'],['motion','Ambient motion'],['labels','Landmark labels'],['goals','Next-goal tips'],['invertY','Invert vertical look'],['eyes','First-person view']].map(([k,t])=>`<button class="row switch" data-pref="${k}" aria-pressed="${prefs[k]}">${t}<i></i></button>`).join('')}
       <label class="row">Volume <input id="volume" type="range" min="0" max="1" step=".05" value="${prefs.volume}"></label>
       <label class="row">Look speed <input id="lookSpeed" type="range" min=".4" max="2.5" step=".1" value="${prefs.lookSpeed}"></label>
       <label class="row">Graphics <select id="quality">${['Auto','High','Low'].map(s=>`<option ${s===prefs.quality?'selected':''}>${s}</option>`).join('')}</select></label>
     </div>
     <p class="small" id="qualityNote">High also draws at your display’s full refresh rate.</p>
-    <button class="courseLink" id="friends">${icon('paw',22)}<span>Explore together<small>${party.joined?'Group connected':'Local multiplayer · Up to 8 players'}</small></span>${icon('right',18)}</button>
+    <button class="courseLink" id="friends">${icon('paw',22)}<span>Explore together<small>${party.joined?online.on?'You’re online':'Group connected':roomKey?'Local multiplayer · Up to 8 players':'Play online · Up to 8 bears on a campus'}</small></span>${icon('right',18)}</button>
     ${state.input==='gamepad'?'<button class="sub" id="padPhoto">'+icon('camera',19)+' Make a postcard</button>':''}
     <h2>Getting around</h2>
     <p class="small">Walk up to a student on a path to say hello. Ask them to show you a favorite spot.</p>
@@ -232,8 +237,8 @@ function settingsPanel(){
 }
 function resetProgress(){
   resetAlbum();
-  const {sound,volume,motion,labels,goals,quality,lookSpeed,invertY}=prefs,epoch=max(Date.now(),prefs.epoch+1,(stored()?.epoch??0)+1);
-  Object.assign(prefs,sanitize({sound,volume,motion,labels,goals,quality,lookSpeed,invertY,epoch}));save();
+  const {sound,volume,motion,labels,goals,quality,lookSpeed,invertY,eyes}=prefs,epoch=max(Date.now(),prefs.epoch+1,(stored()?.epoch??0)+1);
+  Object.assign(prefs,sanitize({sound,volume,motion,labels,goals,quality,lookSpeed,invertY,eyes,epoch}));save();
   progressChanged();
 }
 function progressChanged(){

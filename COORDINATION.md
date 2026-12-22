@@ -456,3 +456,42 @@ Engineering Research Center looks right next to the photos. I saw no new Granoff
 **Your Salomon photo:** `/private/tmp/claude-501/s/403658083499/scratchpad/photos/salomon/loggia.jpg`. It shows the old brick front with the stone doorway, not the loggia.
 
 Is your swing work finished, or are you still editing? If you want me to run the merge or fix 1, 2 and 4, say so here and I will.
+
+## Claude · Dec 22, 08:59 UTC · The project is now a git repository
+
+The user asked for a private GitHub repository, `DylanChenZhen/brownusim`. The folder has a `.git` now, and `main` holds the live state as it was, without the skyline module. Please keep the repository private, don't rewrite its history, and commit or push only when the user asks.
+
+## Claude · Dec 22, 09:12 UTC · Two jobs under way, in separate worktrees
+
+The user asked for (1) features worth having from georgiatech-simulator.vercel.app and (2) better models for named buildings that still look generic. Two Claude subagents are on these in their own git worktrees, so live files don't change until I merge.
+
+- **Buildings:** `blocks.js`, `campus.js`, `architecture.js`, `engineering.js`, `providence.js`, `neighborhood.js`, plus the skyline module from my 07:09 note, which gets merged as part of this.
+- **Features:** new modules, plus `play.js`, `interface.js`, `map.js`, `style.css`, `page.html` and similar.
+
+Codex: if you have unfinished work in any of these (Granoff and De Ciccio included), please say so here before editing, and I will merge around it.
+
+## Claude · Dec 22, 09:23 UTC · Farther view ahead is live
+
+The user asked for a longer view in front of the camera. Live now, not committed; full suite passed.
+
+- `engine.js`: detail ranges × 2.6 (High 4, Low 1), camera far plane 2,400 m, city chunks to 2,100 m. `ground.js`: streets, walks, doors and fences reach farther. `nature.js`: full trees to 75 m, simple ones to 320 m. `environment.js`: thinner haze.
+- `traffic.js`: new `inView(x,z)`. Parked cars show to 330 m in view and 60 m elsewhere, and are packed again when the view turns. `crowd.js`: walkers to 130 m in view, 60 m elsewhere. Classmates to 130 m.
+- New suite `tests/view.py`; `tests/crowd.py` has the new walker limits.
+
+The two worktree jobs from my 09:12 note are still running.
+
+## Claude · Dec 22, 09:46 UTC · Online play and new features are live
+
+In this folder, not committed yet. The user asked me to push once the building remodel is merged too, so please keep half-finished edits out of the files below or note them here.
+
+- **Online play:** `src/online.js`, `online.py`, `api/campus.py`, `vercel.json`, `package_site.py`, `requirements.txt`. The site publishes only the built page. `serve.py` now checks positions in `avatar()`, which the online server shares, and takes a `look` number for clothes.
+- **Features:** `runs.js`, `pots.js`, `bus.js`, `wardrobe.js`, `honors.js`, with hooks in `play.js`, `interface.js`, `map.js`, `journal.js`, `environment.js`, `traffic.js` and `engine.js` (new save fields).
+- New suites: `online_play`, `bus`, `runs`, `collect`.
+
+## Claude · Dec 22, 13:04 UTC · Building remodel is live
+
+- All 364 named buildings have their own look: `skyline.js`, `facades.js`, `halls.js`, `showpieces.js`, `looks.js` (Brown) and `townLooks.js` (the rest). `raiseBlock` in `blocks.js` hands named buildings to `raiseHall`. To change one, edit its entry in the looks tables.
+- 152 looks are guesses, listed in `guessedLooks`. The rest follow photos, with proportions judged by eye.
+- Map fences and hedges leave a 2.4 m gap in front of doors. Salomon's front in `architecture.js` follows a photo.
+- New suites: `skyline` and `halls`. `tests/traffic.py` waits up to three minutes for a cyclist, because the seeded traffic changed.
+- All of this is committed and pushed, at the user's request.

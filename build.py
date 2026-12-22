@@ -23,7 +23,7 @@ def bundle():
     # A string for JSON.parse loads much faster than the same data as code.
     data = 'const campusData=JSON.parse(' + json.dumps(read('src/campus.json'), ensure_ascii=False).replace('</', '<\\/') + ');\n'
     source = data + '\n'.join(read('src/' + file + '.js') for file in
-                       'engine terrain campus architecture engineering ground blocks nature actors neighborhood providence studentLife classmates crowd traffic environment icons places atlas map celebration graduation interiors commons lindemann ladd eyepiece astronomy traditions waterfire stadium band tour navigation culture journal yearbook friends relay audio postcards album interface swing play'.split())
+                       'engine terrain campus architecture engineering ground blocks skyline facades halls showpieces looks townLooks nature actors neighborhood providence studentLife classmates crowd traffic environment icons places atlas map celebration graduation interiors commons lindemann ladd eyepiece astronomy traditions waterfire stadium band tour navigation culture journal yearbook friends online relay audio postcards album runs pots bus wardrobe honors interface swing play'.split())
     # Let the loading screen paint before the heavy synchronous setup, and
     # replace it with a recovery option if startup or the first frame throws.
     failed = ("{const failed=()=>{const l=document.getElementById('loading');"

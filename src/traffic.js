@@ -282,7 +282,8 @@ function parkLot(a){
     if([[2.3,1],[2.3,-1],[-2.3,1],[-2.3,-1]].every(([i,j])=>insidePolygon(a.p,x+dx*i-dz*j,z+dz*i+dx*j)))parkCar(odds()<.55?CAR:WAGON,x,z,dx,dz,.8);
   }
 }
-const parkReach=()=>({Low:130,High:250})[detailLevel()]??205;
+// How far ahead they show. Behind the camera a few are enough: they are packed again whenever the view turns.
+const parkReach=()=>({Low:150,High:420})[detailLevel()]??330, parkBehind=60;
 function putOutParked(all){
   const reach=parkReach()+30,t=traffic,kept=trafficSeed;let left=all?Infinity:2;
   for(let i=floor((player.x-reach)/16);i<=floor((player.x+reach)/16)&&left;i++)for(let j=floor((player.z-reach)/16);j<=floor((player.z+reach)/16)&&left;j++){
@@ -294,10 +295,10 @@ function putOutParked(all){
 }
 // Put the parked cars near Bruno first in each mesh. Moving ones follow them every frame.
 function packParked(){
-  const t=traffic,reach=parkReach();t.packX=player.x;t.packZ=player.z;let n=0;
+  const t=traffic,reach=parkReach();t.packX=player.x;t.packZ=player.z;t.packYaw=state.yaw;let n=0;
   for(const k of fleet)k.still=0;
   for(const c of t.parked){
-    c.slot=-1;if(hypot(c.x-player.x,c.z-player.z)>reach||c.k.still>=c.k.room-24)continue;
+    const d=hypot(c.x-player.x,c.z-player.z);c.slot=-1;if(d>reach||d>parkBehind&&!inView(c.x,c.z)||c.k.still>=c.k.room-24)continue;
     c.slot=c.k.still++;c.m.toArray(c.k.mesh.instanceMatrix.array,c.slot*16);tint.set(c.paint).toArray(c.k.mesh.instanceColor.array,c.slot*3);
     setShade(c,n++);
   }
@@ -350,10 +351,16 @@ function flatOn(c,w,l,h,x,y,z,stand=false){
 const setShade=(c,n)=>flatOn(c,c.k.w*1.5,c.k.len*1.3,1,0,.02,0).toArray(traffic.shades.instanceMatrix.array,n*16);
 
 // ---------- Coming and going
+// Is this spot in front of the camera, within the picture and a margin beside it? Looking down from high up shows
+// more to the sides. It goes by Bruno, 16 m ahead of it at most: after a jump the camera itself follows a frame later.
+function inView(x,z){
+  const dx=x-player.x-sin(state.yaw)*16,dz=z-player.z-cos(state.yaw)*16,front=-dx*sin(state.yaw)-dz*cos(state.yaw),side=abs(dx*cos(state.yaw)-dz*sin(state.yaw)),high=max(0,player.y);
+  return front>=-8-high&&side<=(front+high)*max(.75,camera.aspect*.72)+9;
+}
 // Could the player see this spot? Buildings in between hide it, unless Bruno is up in the air.
 function inSight(x,z){
-  const X=camera.position.x,Z=camera.position.z,dx=x-X,dz=z-Z,d=hypot(dx,dz),front=-dx*sin(state.yaw)-dz*cos(state.yaw),side=abs(dx*cos(state.yaw)-dz*sin(state.yaw));
-  if(front<-8||side>front*max(.75,camera.aspect*.72)+9)return false;
+  if(!inView(x,z))return false;
+  const X=camera.position.x,Z=camera.position.z,dx=x-X,dz=z-Z,d=hypot(dx,dz);
   if(player.y>6)return true;
   for(let s=5;s<d-4;s+=5){
     const a=X+dx*s/d,b=Z+dz*s/d;for(const w of wallsAt(a,b))if(w.map&&w.h>5&&touching(w,a,b,.1))return false;
@@ -390,6 +397,7 @@ function placeCar(kind,first){
   return c;
 }
 function dismissCar(c){
+  if(state.bus?.c===c)leaveBus();
   const t=traffic;t.cars.splice(t.cars.indexOf(c),1);
   for(const n of c.claims)n.node.claims=n.node.claims.filter(q=>q.car!==c);
   stopWaiting(c);liftWall(c);if(c.rider)releaseRider(c);
@@ -432,7 +440,7 @@ function route(c){
   while(left<62){
     const last=c.segs.at(-1),wide=c.kind===BUS||c.kind===VAN?last.next.filter(q=>(q.to.wide||c.kind===VAN)&&fits(c.kind,q)):last.next;let sum=0,to;
     for(const q of wide.length?wide:last.next){
-      const m=q.to.n*2,w=(abs(q.turn)<.6?3:1)*(q.to.rank+1)*(hypot(q.to.pts[m]-player.x,q.to.pts[m+1]-player.z)<150?2:1)*(q.to.len<8?.3:1);
+      const m=q.to.n*2,w=(abs(q.turn)<.6?3:1)*(q.to.rank+1)*(hypot(q.to.pts[m]-player.x,q.to.pts[m+1]-player.z)<150?2:1)*(q.to.len<8?.3:1)*(state.bus?.c===c?busPull(q):1);
       sum+=w;if(odds(0,sum)<=w)to=q;
     }
     c.segs.push(to,to.to);left+=to.len+to.to.len;
@@ -590,7 +598,7 @@ function carInWay(x,z,vx,vz,r){
 // ---------- Bruno and moving vehicles
 function meetTraffic(){
   const t=traffic,r=radii[state.mode];
-  if(player.fall&&player.fall.phase!==1)return;
+  if(player.fall&&player.fall.phase!==1||state.bus)return;
   for(const c of t.cars){
     const x=player.x-c.x,z=player.z-c.z,far=c.len/2+3;if(abs(x)>far||abs(z)>far||c.kind===BIKE)continue;
     // Bruno in the axes of the vehicle, and the nearest side of its box.
@@ -633,7 +641,7 @@ function moveTraffic(dt){
   // After an event or a jump across the map the streets around Bruno fill at once.
   if(fresh)for(const c of [...t.cars])if(distance(c,player)>streetReach)dismissCar(c);
   putOutParked(fresh);
-  if(hypot(player.x-t.packX,player.z-t.packZ)>14)packParked();
+  if(hypot(player.x-t.packX,player.z-t.packZ)>14||abs(sin((state.yaw-t.packYaw)/2))>.05)packParked();
   const moved=dt&&!(hypot(player.x-t.px,player.z-t.pz)>8);
   player.velX=moved?(player.x-t.px)/dt:0;player.velZ=moved?(player.z-t.pz)/dt:0;
   // With motion off the streets hold parked cars only.

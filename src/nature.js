@@ -74,11 +74,12 @@ function treeParts(sculpt,sparse){
   });
   return sets.map(set=>mergeShapes([...set],tinted).geometry);
 }
-const treeNear=48, treeReach=()=>({Low:90,High:260})[detailLevel()]??170;
+const treeNear=()=>detailLevel()==='Low'?48:75, treeReach=()=>({Low:120,High:420})[detailLevel()]??320;
+const nearTrees=160;
 function growForest(){
   for(const sparse of [false,false,true]){
     const near=treeParts(sculptTree,sparse),far=treeParts(plainTree,sparse),kind=[];
-    for(const [parts,count,close] of [[near,90,true],[far,1500,false]])for(const [i,geo] of parts.entries()){
+    for(const [parts,count,close] of [[near,nearTrees,true],[far,1500,false]])for(const [i,geo] of parts.entries()){
       const m=new T.InstancedMesh(geo,i?crownMat:woodMat,count);
       m.count=0;m.frustumCulled=false;m.castShadow=close;m.receiveShadow=close;m.instanceMatrix.setUsage(T.DynamicDrawUsage);
       m.setColorAt(0,new T.Color('#fff'));m.instanceColor.array.fill(1);m.instanceColor.setUsage(T.DynamicDrawUsage);
@@ -116,13 +117,13 @@ function tintGroves(){
 const treeSpot=new T.Matrix4(),treeTint=new T.Color();let seasonLeaves=leafColors.Fall.map(c=>new T.Color(c));
 function packForest(){
   if(!treeKinds.length)return;
-  const counts=treeKinds.map(()=>[0,0]),X=player.x,Z=player.z,near=treeReach();
+  const counts=treeKinds.map(()=>[0,0]),X=player.x,Z=player.z,near=treeReach(),full=treeNear();
   for(const t of forest){
     if(t.chunk.far>=near)continue;
     const d=hypot(t.x-X,t.z-Z);
-    visibleSphere.center.set(t.x,t.y+7*t.size,t.z);visibleSphere.radius=8*t.size+(d<treeNear?9:0);
+    visibleSphere.center.set(t.x,t.y+7*t.size,t.z);visibleSphere.radius=8*t.size+(d<full?9:0);
     if(!viewCheck.intersectsSphere(visibleSphere))continue;
-    const far=d<treeNear&&counts[t.kind][0]<90?0:1,n=counts[t.kind][far],[wood,crown]=treeKinds[t.kind].slice(far*2,far*2+2);
+    const far=d<full&&counts[t.kind][0]<nearTrees?0:1,n=counts[t.kind][far],[wood,crown]=treeKinds[t.kind].slice(far*2,far*2+2);
     if(n>=wood.instanceMatrix.count)continue;
     counts[t.kind][far]++;
     treeSpot.makeRotationY(t.turn).scale(slopeV.setScalar(t.size)).setPosition(t.x,t.y,t.z);

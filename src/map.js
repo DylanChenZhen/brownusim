@@ -1,7 +1,7 @@
 // ---------- Markers, shared by the minimap and the campus map
 // Hues and lightness stay apart for common colour-blindness, and bears (diamonds) and the waypoint (ring) differ in
 // shape too.
-const markColors={place:'#d55e00',visited:'#8c8178',bear:'#f2b01e',found:'#7c4fa6',waypoint:'#d4148a',you:'#1b5787'};
+const markColors={pot:'#54301c',place:'#d55e00',visited:'#8c8178',bear:'#f2b01e',found:'#7c4fa6',waypoint:'#d4148a',you:'#1b5787'};
 const pinIcons={main:'Summer',quiet:'Summer',amphi:'Summer',wriston:'Summer',pembroke:'Summer',ittleson:'Summer',jcb:'book',hay:'book',rock:'book',scili:'book',bookstore:'book',thayer:'cup',faunce:'cup',ratty:'cup',jos:'cup',
   gates:'flag',carrie:'bell',ladd:'scope',lindemann:'music',sayles:'music',riverwalk:'flame'};
 const inkedIcons=new Map();
@@ -70,6 +70,8 @@ function drawMini(){
     const seen=prefs.visited.includes(p.id);drawMark(c,...q,seen?9:10.5,seen?markColors.visited:markColors.place);
   }
   for(const p of bears){const q=at(p);if(inside(q,182))drawMark(c,...q,12,prefs.bears.includes(p.id)?markColors.found:markColors.bear,'diamond')}
+  for(const p of potsNear(70)){const q=at(p);if(inside(q))drawMark(c,...q,7.5,markColors.pot)}
+  drawBuses(c,at,inside);
   // Friends and the waypoint wait at the rim while they are farther off.
   const rim=(p,r)=>{const [x,y]=at(p),d=hypot(x-m,y-m);return d<r?[x,y]:[m+(x-m)/d*r,m+(y-m)/d*r]};
   for(const a of party.others.values())if(a.target&&!a.target.busy)drawMark(c,...rim(a.target,168),11,jerseys[a.slot],'square');
@@ -113,7 +115,7 @@ function miniNames(c,s,at){
 // Legend rows: [label, swatch, shape]. Bear rows stay separate so they can be dropped with the bear dots.
 const bearLegend=[['Bear statue',markColors.bear,'diamond'],['Bear found',markColors.found,'diamond']];
 function mapLegend(){
-  const rows=[['Landmark',markColors.place],['Visited',markColors.visited,'small'],...bearLegend,['Waypoint',markColors.waypoint,'ring']];
+  const rows=[['Landmark',markColors.place],['Visited',markColors.visited,'small'],...bearLegend,['Cracked pot',markColors.pot],['Waypoint',markColors.waypoint,'ring']];
   if(party.joined)rows.push(['Friends','conic-gradient('+jerseys.join(',')+')','square']);
   return '<ul class="mapLegend" aria-label="Map legend">'+rows.map(([t,c,s])=>`<li><i ${s?`class="${s}" `:''}data-swatch="${c}"></i>${t}</li>`).join('')+`<li><i class="you" data-swatch="${markColors.you}"></i>You</li></ul>`;
 }
@@ -147,8 +149,9 @@ function updateLocation(){
   if(state.near!==focus||state.doorway!==doorway||state.classmate!==classmate){
     state.near=focus;state.doorway=doorway;state.classmate=classmate;exploreHint();
   }
+  offerBus();
   const marker=$('marker');
-  let dest=state.target,guide=updateRouteGuide();
+  let dest=state.run?null:state.target,guide=updateRouteGuide();
   if(dest){
     marker.hidden=false;
     let a=atan2(player.x-guide.next.x,player.z-guide.next.z);
@@ -158,7 +161,7 @@ function updateLocation(){
     }
     $('stopNav').firstChild.style.transform='rotate('+(state.yaw-a)+'rad)';
     $('stopNav').querySelector('span').textContent=dest.name+' · '+round(guide.distance)+' m';
-  }else marker.hidden=true;
+  }else if(!state.run)marker.hidden=true;
 }
 // Explore prompts name the key for the input in use: keyboard, gamepad or touch.
 function inputKind(kind){
@@ -167,11 +170,12 @@ function inputKind(kind){
   if(state.photo)photoHint();
   // A sound left on from an earlier visit cannot start from a gamepad press; startAudio says so.
   if(kind==='gamepad')startAudio();
-  if((state.near||state.classmate)&&!state.activity)exploreHint();
+  if((state.near||state.classmate)&&!state.activity)exploreHint();else if($('busStop'))offerBus();
   if($('goal')){delete $('goal').dataset.key;updateGoal()}
 }
 function exploreHint(){
   const focus=state.near,key={keyboard:'F',gamepad:'X'}[state.input];
+  if(state.run){$('action').hidden=true;return}
   if(!focus&&state.classmate){
     const text='Meet '+state.classmate.voice.name;
     $('action').hidden=false;say('announce',text+' ('+(key||'tap the button')+')');
@@ -203,7 +207,7 @@ function nextGoal(){
 // A bear or tradition you are already standing at is explored or started directly.
 const goalHere=g=>distance(g.target,player)<g.target.radius&&(g.event!==undefined||!!g.target.clue&&player.y<5);
 function updateGoal(){
-  const g=prefs.goals&&!state.target&&!state.activity&&!state.photo&&!state.classmate&&!awaiting(state.near)?nextGoal():null,chip=$('goal');
+  const g=prefs.goals&&!state.run&&!state.bus&&!state.target&&!state.activity&&!state.photo&&!state.classmate&&!awaiting(state.near)?nextGoal():null,chip=$('goal');
   chip.hidden=!g;
   if(!g)return;
   const verb=g.tour?'':goalHere(g)?g.event!==undefined?'Start':'Explore':'Next';
@@ -218,7 +222,7 @@ function updateGoal(){
 }
 function followGoal(){
   const g=prefs.goals&&nextGoal();
-  if(!g||state.panel)return;
+  if(!g||state.panel||state.run)return;
   if(g.tour){beginEvent(TOUR);return}
   if(goalHere(g)){
     if(g.event!==undefined)eventDetail(g.event);else{state.near=g.target;interact()}
@@ -227,7 +231,7 @@ function followGoal(){
   state.target=g.target;state.first=false;fx('switch');updateLocation();updateGoal();
 }
 function teleport(x,z,yaw,mode=0){
-  clearInput();setMode(mode,true);
+  leaveTrips();clearInput();setMode(mode,true);
   Object.assign(player,{x,z,y:mode===3?16:0,facing:yaw,vY:0,ground:mode!==3,lift:0});
   if(!mode)resolveLanding();
   state.yaw=yaw;state.pitch=mode===3?-.41:.005;
@@ -252,6 +256,7 @@ function mapOpportunities(p){
   events.forEach((e,i)=>{
     if(e.loc===p.id)out.push({type:'events',name:e.name,words:e.short+' '+e.date,icon:e.icon,open:()=>eventDetail(i)});
   });
+  runs.forEach((r,i)=>{if(r.from===p.id)out.push({type:'runs',name:r.name,words:'campus run race timed '+runMode(r),icon:r.icon,open:()=>runBrief(i)})});
   if(course)out.push({type:'studies',name:course.title,words:course.blurb,icon:course.icon,open:()=>{travel(p);fieldwork(course)}});
   return out;
 }
@@ -305,7 +310,7 @@ function openMap(id){
       <div class="mapList">
         <input type="search" id="search" placeholder="Find a place, street or activity…" aria-label="Find a place, street or activity" autocomplete="off" enterkeyhint="search">
         <div class="mapFilters" role="group" aria-label="Show places">
-          ${['All','Inside','Events','Studies'].map((text,i)=>`<button data-filter="${text.toLowerCase()}" aria-pressed="${!i}">${text}</button>`).join('')}
+          ${['All','Inside','Events','Studies','Runs'].map((text,i)=>`<button data-filter="${text.toLowerCase()}" aria-pressed="${!i}">${text}</button>`).join('')}
         </div>
         <div id="places" role="group" aria-label="Matching places"></div>
       </div>
@@ -419,6 +424,7 @@ function openMap(id){
     };
     for(const p of pins)if(p!==active)stamp(p,prefs.visited.includes(p.id)?markColors.visited:markColors.place,'',prefs.visited.includes(p.id)?'check':pinIcons[p.id]??'hall');
     if(!visible)for(const p of bears)stamp(p,prefs.bears.includes(p.id)?markColors.found:markColors.bear,'diamond','paw');
+    if(!visible&&v.s>.7)for(const p of potsNear(160))stamp(p,markColors.pot);
     for(const a of party.others.values())if(a.target&&!a.target.busy){
       const q=place(a.target);if(out(q))continue;
       drawMark(c,...q,7,jerseys[a.slot],'square');
@@ -560,7 +566,7 @@ function openMap(id){
       const offerings=choices.get(p).filter(o=>filter==='all'||o.type===filter);
       if(filter!=='all'&&!offerings.length)continue;
       const name=normalizeSearch(p.name);
-      const rank=!q?0:name===q||q===p.id?1:name.includes(q)?2:offerings.some(matches)?3:
+      const rank=!q?0:name===q||q===p.id?1:name.includes(q)?2:offerings.some(o=>o.type!=='runs'&&matches(o))?3:offerings.some(matches)?3.2:
         normalizeSearch(mapSynonyms[p.id]||'').includes(q)||normalizeSearch(hallOf[p.id]||'').includes(q)?4:normalizeSearch(p.area+' '+p.fact).includes(q)?6:0;
       if(!q||rank)results.push({p,rank});
     }
@@ -643,7 +649,7 @@ function visitSpot(p){
   closePanel();teleport(p.x,p.z,p.yaw);updateLocation();fx('switch');
 }
 function worldLabel(){
-  if(!prefs.labels||state.first||state.target||state.activity||state.near||state.classmate||state.photo)return;
+  if(!prefs.labels||state.run||state.first||state.target||state.activity||state.near||state.classmate||state.photo)return;
   let best=1,choice;
   for(const p of locations){
     const d=distance(player,p);

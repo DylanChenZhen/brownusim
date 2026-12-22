@@ -576,7 +576,7 @@ function layout(){
   groundWalls();
   buildLand();buildShore();layStreets();layWater();
   pavedSpots();sportsField();layQuays();
-  markKerbs();campusData.buildings.forEach(raiseBlock);
+  markKerbs();campusData.buildings.forEach(raiseBlock);raiseSkyline();
   let known=barriers.length;raiseLines();for(;known<barriers.length;known++)barriers[known].placed=true;
   quadDetails();addBears();groundWalls();
   signposts();hallDoors();bookstore();shopfronts();mural();brownShuttle(228.4,-168,0);athleticCenter();josiahs();cafes();groundWalls();

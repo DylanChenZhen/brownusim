@@ -524,6 +524,8 @@ function poseFall(){
 }
 
 // ---------- Walking about
+// The crowd reaches far ahead of the camera and only a little way behind it, where nobody would see it.
+const crowdAhead=130, crowdBehind=60, crowdEdge=(x,z)=>inView(x,z)?crowdAhead:crowdBehind;
 // Where it is busy: the centre and half the size of a box, how far the crowd reaches beyond it, and how thick it is.
 const hotspots=[[235,-190,12,210,55,1],[0,0,60,70,50,.95],[165,0,55,45,45,.85],[100,140,60,60,45,.8],[100,-400,55,50,45,.75],[150,-150,90,60,50,.75],[430,-490,90,90,60,.6],[-70,-10,30,60,40,.75],[-440,20,40,120,60,.6]];
 const bustle=(x,z)=>hotspots.reduce((n,[a,b,w,d,r,k])=>max(n,k*clamp(1-hypot(max(0,abs(x-a)-w),max(0,abs(z-b)-d))/r,0,1)),0);
@@ -533,7 +535,7 @@ function findWays(){
     // The nearest point of the path decides.
     const l=hypot(X-x,Z-z);if(l<(w.cross?2.5:5))return;
     const q=clamp(((player.x-x)*(X-x)+(player.z-z)*(Z-z))/(l*l),0,1);
-    if(hypot(lerp(x,X,q)-player.x,lerp(z,Z,q)-player.z)<82)crowd.ways.push({x,z,X,Z,w:w.w,l,cross:w.cross,quiet:w.k==='s'||w.k==='x'});
+    if(hypot(lerp(x,X,q)-player.x,lerp(z,Z,q)-player.z)<crowdAhead)crowd.ways.push({x,z,X,Z,w:w.w,l,cross:w.cross,quiet:w.k==='s'||w.k==='x'});
   };
   for(const w of walks){
     const p=w.p,n=p.length;
@@ -591,7 +593,7 @@ function placeWalker(p,fresh,spare=()=>null){
     if(!crowd.ways.length)return false;
     const w=choose(crowd.ways);if(w.cross||chance()>w.l/45||chance()>.3+bustle((w.x+w.X)/2,(w.z+w.Z)/2))continue;
     const q=chance(),x=lerp(w.x,w.X,q),z=lerp(w.z,w.Z,q),d=hypot(x-player.x,z-player.z);
-    if(d>78||d<(fresh?7:24)||isBlocked(x,z,.5,.38)||!fresh&&d<64&&inSight(x,z))continue;
+    if(d>crowdEdge(x,z)-8||d<(fresh?7:24)||isBlocked(x,z,.5,.38)||!fresh&&d<crowdAhead-28&&inSight(x,z))continue;
     Object.assign(p,{x,z,y:0,fall:null,shown:true,push:0,dodge:0,born:fresh?-9:state.time});headFor(p,w,chance()<.5);
     p.yaw=atan2(p.to.x-x,p.to.z-z);castRole(p,w,spare);return true;
   }
@@ -602,7 +604,7 @@ function walkerCount(){
   return round(walkers.length*busy*({Low:.45,High:1}[detailLevel()]??.85)*(state.season==='Winter'?.8:state.season==='Summer'?.75:1)*lerp(.32,1,crowd.bustle??1));
 }
 const walkers=[];
-function hireWalkers(n=70){
+function hireWalkers(n=84){
   for(let i=0;i<n;i++)walkers.push(addPerson(0,0,0,studentLook(0,chance),true));
   for(let i=0;i<6;i++){const p=addPerson(0,0,0,studentLook(0,chance),true);p.role='cycle';p.look.hat=true;crowd.riders.push(p)}
 }
@@ -639,14 +641,14 @@ function moveCrowd(dt){
     if(near.length&&state.time-crowd.last<14)speak(near.reduce((a,b)=>distance(a,player)<distance(b,player)?a:b),'sorry',.35);
   }
   const fresh=jumped>60,spare=()=>walkers.find((p,i)=>i<out&&!p.shown);
-  if(fresh)for(const p of walkers)if(distance(p,player)>88){p.shown=false;p.fall=null;leaveRole(p)}
+  if(fresh)for(const p of walkers)if(distance(p,player)>crowdEdge(p.x,p.z)){p.shown=false;p.fall=null;leaveRole(p)}
   people.forEach((p,i)=>{
     if(p.role==='cycle'){if(p.cycle&&!p.shown)p.shown=true}
     else if(p.walks){
       const wanted=i-walkerFrom()<out,d=distance(p,player);
-      if(!wanted&&p.shown&&(d>52&&!inSight(p.x,p.z)||d>80||state.activity||crowd.off)){p.shown=false;p.fall=null;leaveRole(p)}
-      else if(wanted&&(!p.shown||d>88)){if(p.shown)leaveRole(p);p.shown=placeWalker(p,fresh,spare)}
-    }else p.shown=distance(p,player)<78;
+      if(!wanted&&p.shown&&(d>52&&!inSight(p.x,p.z)||d>crowdAhead||state.activity||crowd.off)){p.shown=false;p.fall=null;leaveRole(p)}
+      else if(wanted&&(!p.shown||d>crowdEdge(p.x,p.z)+6)){if(p.shown)leaveRole(p);p.shown=placeWalker(p,fresh,spare)}
+    }else p.shown=distance(p,player)<(inView(p.x,p.z)?170:crowdBehind);
     if(p.shown)movePerson(p,dt,fast,heading);
     drawPerson(p,i);
   });

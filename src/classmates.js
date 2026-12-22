@@ -81,7 +81,7 @@ function walkWithBruno(s,dt){
   showGuide(s,false);
   if(!trip&&!(s.hi>state.time&&d<12))return false;
   if(state.activity){s.g.visible=false;return true}
-  s.g.visible=d<63;
+  s.g.visible=d<classmateReach;
   let move=0,face=atan2(player.x-pos.x,player.z-pos.z);
   if(trip){
     if(!prefs.motion){s.trip=null;return false}

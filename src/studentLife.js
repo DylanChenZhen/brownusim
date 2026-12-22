@@ -16,7 +16,7 @@ function makeCatchGame(){
   const active=()=>!state.activity&&state.hour>=8&&state.hour<19.5&&state.season!=='Winter';
   function tick(){
     const dt=clamp(state.time-now,0,.18);now=state.time;
-    const visible=active()&&distance(court,player)<62,near=visible&&distance(court,player)<10&&!state.mode;
+    const visible=active()&&distance(court,player)<classmateReach,near=visible&&distance(court,player)<10&&!state.mode;
     disc.visible=shadow.visible=visible;
     for(const p of players)p.g.visible=visible;
     if(!visible||!near&&max(from,to)===2){

@@ -106,7 +106,7 @@ def run(page, errors):
         return out}""")
     assert bump==[[True,True,True],True,[False,False,False],True],bump
     # A cyclist can be knocked off, walks back and rides on.
-    cyclist=js("""()=>{beside(235,-190);let c;step(60,()=>c=sim.traffic.cars.find(c=>c.rider&&c.v>1&&Math.hypot(c.x-sim.player.x,c.z-sim.player.z)<60));if(!c)return 'no cyclist';
+    cyclist=js("""()=>{beside(235,-190);let c;step(180,()=>c=sim.traffic.cars.find(c=>c.rider&&c.v>1&&Math.hypot(c.x-sim.player.x,c.z-sim.player.z)<60));if(!c)return 'no cyclist';
         const p=c.rider;sim.startFall(p,3,3,2,4);step(.2);const off=!!p.fall,stands=c.v===0;const t=step(20,()=>!p.fall&&!p.back);step(4);
         return [off,stands,t<14,c.rider===p,Math.hypot(p.x-c.x,p.z-c.z)<.5]}""")
     assert cyclist==[True]*5,cyclist

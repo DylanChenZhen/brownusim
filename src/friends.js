@@ -1,4 +1,4 @@
-// This feature is opt-in. The standalone file has no network dependency.
+// This feature is opt-in. The standalone file has no network dependency. online.js plays with everybody instead.
 const roomKey=document.querySelector('meta[name="campus-room"]')?.content;
 const party={joined:false,slot:null,sending:false,last:0,errors:0,others:new Map(),id:null};
 const jerseys=['#ad222b','#2b6892','#35643d','#c67525','#66396f','#2c7477','#b53b79','#51413d'];
@@ -7,6 +7,7 @@ const speedCap=45;  // The fastest speed shared with friends. serve.py's FIELDS 
 const nameTagMaterials=[];
 function peerModel(slot){
   const model=group(dynamic), body=bruno.pivot.clone(true);
+  body.visible=true;  // Bruno himself hides in the first-person view.
   const coat=persistent(jerseys[slot]);
   body.traverse(o=>{if(o.material===jerseyMat)o.material=coat});
   model.add(body);
@@ -32,7 +33,8 @@ function cleanPeers(data){
   for(const p of ok&&Array.isArray(data.peers)?data.peers.slice(0,seats-1):[]){
     if(!p||typeof p!=='object'||!seat(p.slot)||taken.has(p.slot)||!Number.isInteger(p.mode)||p.mode<0||p.mode>=rides.length)continue;
     const q={slot:p.slot,mode:p.mode,x:num(p.x,world.minX,world.maxX),y:num(p.y,0,world.glideMax),z:num(p.z,world.minZ,world.maxZ),
-      a:num(p.a,-PI,PI),speed:num(p.speed,0,speedCap),wave:p.wave===true,busy:p.busy===true,cap:p.cap===true,patch:p.patch===true};
+      a:num(p.a,-PI,PI),speed:num(p.speed,0,speedCap),wave:p.wave===true,busy:p.busy===true,cap:p.cap===true,patch:p.patch===true,
+      look:Number.isInteger(p.look)&&p.look>=0&&p.look<256?p.look:0};
     if([q.x,q.y,q.z,q.a,q.speed].some(Number.isNaN))continue;
     taken.add(q.slot);peers.push(q);
   }
@@ -78,7 +80,7 @@ function peerMotion(dt){
     roadPose(model,shadow,x,z,actor.heading,p.mode);
     if(!model.visible)continue;
     for(let i=1;i<4;i++)vehicles[i].visible=p.mode===i;
-    actor.cap.visible=!!p.cap;actor.patch.visible=!!p.patch;
+    actor.cap.visible=!!p.cap;actor.patch.visible=!!p.patch;dressPeer(actor,p);
     tag.position.y=[2.87,3.59,3.48,4.17,3.1][p.mode];tag.visible=!state.photo;
     body.position.y=[0,.62,.425,0,0][p.mode];
     body.rotation.x=[0,-.12,0,-.2,p.y>.5?-.24:0][p.mode];
@@ -95,9 +97,9 @@ function peerMotion(dt){
 }
 // What the others see of this bear. In the river he is below the ground, where the host takes no position.
 const myState=()=>({x:clamp(player.x,world.minX,world.maxX),y:clamp(player.y,0,world.glideMax),z:clamp(player.z,world.minZ,world.maxZ),a:atan2(sin(player.facing),cos(player.facing)),
-  mode:state.mode,speed:min(speedCap,player.speed),wave:state.wave>state.time,cap:prefs.cap,patch:prefs.courseBadge,busy:!!state.activity});
+  mode:state.mode,speed:min(speedCap,player.speed),wave:state.wave>state.time,cap:prefs.cap,patch:prefs.courseBadge,look:lookNumber(),busy:!!state.activity});
 async function exchange(leave=false){
-  if(!roomKey||!party.id||(!leave&&(!party.joined||party.sending)))return;
+  if(online.on||!roomKey||!party.id||(!leave&&(!party.joined||party.sending)))return;
   const id=party.id,version=relay.version;
   const extra=relay.enabled&&!leave?{relay:true,again:relay.restart}:{};
   const body=JSON.stringify({room:roomKey,id,leave,...extra,...myState()});
@@ -121,22 +123,25 @@ async function exchange(leave=false){
 function partyTick(now,dt){
   if(!party.joined)return;
   if(now-party.last>135){
-    party.last=now;exchange();
+    party.last=now;if(online.on)onlineTick(now);else exchange();
   }
   peerMotion(dt);
 }
-function joinParty(){
-  if(!roomKey||party.joined)return;
+function startParty(){
   party.id=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');
   party.joined=true;party.last=0;party.errors=0;
-  $('groupStatus').hidden=false;exchange();friendsPanel();
+  onlineBadge();say('friendCount','1');drawRelay();
+}
+function joinParty(){
+  if(!roomKey||party.joined)return;
+  startParty();exchange();friendsPanel();
 }
 function leaveParty(){
   if(!party.joined)return;
-  exchange(true);
+  exchange(true);endOnline();
   party.joined=false;party.id=null;party.sending=false;setRelay(false);
   syncPeers({slot:null,peers:[]});
-  $('groupStatus').hidden=true;
+  onlineBadge();
   if(state.panel==='friends')friendsPanel();
 }
 function renderRoster(){
@@ -167,20 +172,22 @@ function renderRoster(){
 function friendsPanel(){
   // A relay notification can still be on screen when a player opens the group.
   clearTimeout(toastTimeout);$('notice').classList.remove('show');
+  const site=!onlinePath?' This opens the game’s site, where your progress starts fresh.':'';
   const instructions=roomKey?
     '<p>Open this game from the same host and choose Join campus on each device. Explore together, find friends on the map or team up for a Bear Relay.</p>':
-    '<p>To play on a trusted local network, start the included server from the project folder.</p><code>python3 serve.py --lan</code><p>Open the host’s local address on each device, then choose Explore together in Settings. Up to eight bears can roam together.</p>';
-  panel('friends','Explore together','Local multiplayer',party.joined?`
-    <h2 id="identity" aria-live="polite">Connecting…</h2><p id="relaySay" class="sr" role="status"></p><div id="bearRelay"></div><div id="roster"></div>
-    <p class="small">Friends can join from Settings on the same local server. Your field studies and journal stay personal.</p>
-    <button id="wave" class="primary">Wave to friends</button><button class="sub" id="leave">Leave group</button>`:`
+    '<p>Meet whoever is on campus right now, anywhere in the world. Up to eight bears share a campus, and you can wave, race and explore together.'+site+'</p><p class="small">Others see your bear, its outfit, where it is and its wave. There are no names, accounts or chat.</p>'+
+    (onlinePath?'':'<h2>On your own network</h2><p>Or start the included server from the project folder.</p><code>python3 serve.py --lan</code><p>Open the host’s local address on each device, then choose Explore together in Settings.</p>')+
+    '<button id="goOnline" class="primary">'+icon('globe',19)+' Play online</button>';
+  panel('friends','Explore together',online.on?online.campus?'Online · Campus '+online.campus:'Online':roomKey?'Local multiplayer':'Multiplayer',party.joined?`
+    <h2 id="identity" aria-live="polite">Connecting…</h2>${online.on?'':'<p id="relaySay" class="sr" role="status"></p><div id="bearRelay"></div>'}<div id="roster"></div>
+    <p class="small">${online.on?'Anybody who plays online can turn up here.':'Friends can join from Settings on the same local server.'} Your field studies and journal stay personal.</p>
+    <button id="wave" class="primary">Wave to friends</button><button class="sub" id="leave">${online.on?'Go offline':'Leave group'}</button>`:`
     ${instructions}
-    <p class="small">While connected, the host relays your in-game position, travel mode and wave. The group is temporary and anyone with access to the host can join.</p>
-    ${roomKey?'<button id="join" class="primary">Join campus</button>':'<button id="playSolo" class="primary">Back to campus</button>'}`);
+    ${roomKey?'<p class="small">While connected, the host relays your in-game position, travel mode and wave. The group is temporary and anyone with access to the host can join.</p><button id="join" class="primary">Join campus</button>':''}`);
   if(party.joined){
-    renderRoster();drawRelay();$('leave').onclick=leaveParty;
+    renderRoster();if(!online.on)drawRelay();$('leave').onclick=leaveParty;
     $('wave').onclick=()=>{closePanel();state.wave=state.time+2.4};
   }else if(roomKey)$('join').onclick=joinParty;
-  else $('playSolo').onclick=closePanel;
+  else $('goOnline').onclick=goOnline;
 }
 addEventListener('pagehide',leaveParty);

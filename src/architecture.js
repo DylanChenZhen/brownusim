@@ -177,21 +177,20 @@ function salomonCenter(){
   const front=group(g,0,0,3.66);
   facade(front,21.62,10.12,9.69);
   box(front,'#b59882',0,.61,0,21.85,1.22,9.85);
-  box(front,trim,0,4.87,0,22.02,.25,10);
   hip(front,23.1,11.22,10.37,3.19,.52,slateRoof());
   const rear=group(auditorium,0,0,0,PI);entry(rear,15.83,1,4);
   for(const side of [-1,1]){
     const face=group(front,0,0,0,side*PI/2);
     for(let j=-1;j<=1;j++)for(const y of [2.83,7.14])sash(face,j*3.04,y,10.83,1.43,y<4?2.05:2.8,1,trim);
     for(let k=1;k<=3;k++)for(const y of [3.04,7.34])sash(rear,side*k*3.7,y,15.82,1.48,2.61,0,trim);
-    for(let j=0;j<3;j++)box(g,trim,side*10.7,2.54+j*2.84,8.58,.41,2.8,.32);
   }
   const f=group(g,0,0,8.53);
   for(let j=-2;j<=2;j++){
     const x=j*4.21;
     if(j){
-      sash(f,x,2.99,0,1.94,2.28,2,trim);
-      box(f,trim,x,4.31,.12,2.58,.31,.39);
+      sash(f,x,2.62,0,1.9,1.7,0,trim);
+      box(f,trim,x,2.62,.17,.07,1.7,.05);box(f,trim,x,2.5,.17,1.9,.07,.05);box(f,trim,x,1.68,.18,2.5,.2,.4);
+      fanlight(f,x,3.46,.05,.95,trim,4);arch(f,trim,x,3.46,.02,.95,.26,.24);
     }
     box(f,trim,x,6.62,.071,2.54,2.63,.21);
     box(f,glassMat,x,6.69,.185,2.13,2.53,.03);
@@ -208,16 +207,16 @@ function salomonCenter(){
   }
   for(let j=-11;j<=11;j++)box(f,dark,j*.95,9.8,.26,.26,.56,.69);
   box(front,dark,0,10.09,0,22.64,.25,10.73);
-  box(front,trim,0,10.3,0,23,.18,11.19);
+  box(front,dark,0,10.3,0,23,.18,11.19);
   const h=landing(f,5.64,.95,5);
-  paneledDoor(f,0,h,.06,2.39,2.73,'#50342b');
+  // Round-headed doors in a stone frame under a flat hood.
+  paneledDoor(f,0,h,.06,2.1,2.16,'#50342b');fanlight(f,0,h+2.2,.06,1,trim,4);arch(f,trim,0,h+2.2,.02,1,.3,.3);
+  box(f,trim,0,4.38,.22,4.1,.34,.5);box(f,trim,0,4.63,.36,4.5,.18,.84);
   for(const side of [-1,1]){
-    column(group(f,0,h),side*1.52,.44,3.25,.218,trim);
+    box(f,trim,side*1.6,h+1.63,.2,.56,3.26,.46);box(f,trim,side*1.6,h+.14,.24,.66,.28,.56);
     rod(f,dark,[side*2.56,1.51,.24],[side*2.56,.92,2.49],.044);
     for(let k=0;k<3;k++)cyl(f,dark,side*2.56,1.01-.18*k,.43+k,.043,1.08);
   }
-  pediment(f,0,4.07,.45,4.97,1.36,.91,trim,dark);
-  plane(f,label('SALOMON',white,dark,74),0,3.77,.941,3.98,.58);
 }
 function slaterHall(){
   const g=building(-42,42,23.2,17,17.32,-PI/2),terracotta='#c27450',tan='#d9ad82',burgundy='#702f28';

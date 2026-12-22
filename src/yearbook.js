@@ -10,7 +10,7 @@ function seniorPortrait(team=null,side=1){
     model.getObjectByName('leg'+i).rotation.set(waving?-.19:.3,0,0);
   }
   model.getObjectByName('head').rotation.set(.032,-.185*side,-.05*side);
-  model.getObjectByName('mortarboard').visible=!team;
+  model.getObjectByName('mortarboard').visible=!team;undress(model,!!team);
   if(team)model.getObjectByName('coursePatch').visible=false;
   return portraitCanvas(model,640);
 }
@@ -19,6 +19,7 @@ function portraitCanvas(model,size){
   const sky=new T.HemisphereLight('#fff7df','#eea888',1.96);
   const key=new T.DirectionalLight('#fff7ee',2.24);
   key.position.set(-5,9,8);
+  model.visible=true; // Hidden while the player looks through Bruno's eyes.
   lens.position.set(0,3.21,8);lens.lookAt(0,1.15,0);studio.add(model,sky,key);
   const frame=new T.WebGLRenderTarget(size,size,{colorSpace:T.SRGBColorSpace,samples:2});
   const old=renderer.getRenderTarget(),alpha=renderer.getClearAlpha(),color=renderer.getClearColor(new T.Color());

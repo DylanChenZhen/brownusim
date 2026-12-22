@@ -5,10 +5,12 @@
 Start on the Main Green as Bruno. Choose **Tour Brown** or press **G** when you first arrive to see a year on College Hill. You can also open the **Brown University** panel, then **Take a tour**. Pick **Go inside**, **Explore here** or **Play event** at a stop to take over. On a small phone, use **Tour**.
 
 - Walk, bike, drive a cart or glide between 29 campus and Providence landmarks. Open the map with **M** to explore College Hill street by street, or search it for a hall, street, shop or activity.
+- Race the clock on seven campus runs, on foot, by bike, cart and glider or swinging. Catch a bus and ride on its roof, or press **X** to see campus through Bruno’s eyes.
 - Meet eight fictional students on campus paths. Wave, hear their tips and follow them to their favorite spots.
 - Walk into Sayles Hall, the Blue Room, the John Hay Library, the Lindemann or Ladd Observatory. Change a stage layout, zoom in on Saturn or set a clock by the stars.
 - Play six traditions from Convocation to Commencement. Steer a WaterFire boat on the Providence River or draw a halftime formation for the Brown Band.
 - Find four bear sculptures, try five Open Curriculum field studies, deliver café orders and save postcards or a personalized yearbook page.
+- Hunt for Professor Carberry’s 24 cracked pots on lawns and rooftops. Dress Bruno up in the dressing room and earn 25 honors in the record book.
 - Open **Journal → A walk through time** and photograph six landmarks from University Hall to the Lindemann. Choose the lighting and the angle of each shot, then print your own illustrated history of College Hill.
 
 See the **[play guide](GUIDE.md)** for controls, a first walk, the rewards and the Brown sources behind the scenes. This is an unofficial interpretation of campus at true scale, with stylized buildings, fictional students and original games. Use Brown’s [campus map](https://admission.brown.edu/sites/default/files/2023-12/ADM_Campus%20Map.pdf) for campus directions.
@@ -36,6 +38,18 @@ The hills follow 3DEP elevation data courtesy of the U.S. Geological Survey, rea
 Use a recent browser with WebGL 2 and hardware acceleration. The test suite runs in Chromium. Additional Playwright WebKit checks covered the 16-stop tour, formation editor, six-photo album and poster export. The tests simulate touch and controller input. Physical phones, controllers, the Safari app and Firefox remain unverified.
 
 For gamepads, open `index.html` directly or use `localhost` or HTTPS. Many browsers block gamepad access on a plain HTTP network address.
+
+## Play online
+
+On [brownusim.vercel.app](https://brownusim.vercel.app/), choose **Play online** on the campus or press **T**. You join whoever is there. A campus holds eight bears, and the next one opens when it is full. A downloaded copy opens the site first, where progress starts fresh.
+
+- Other players see a coloured bear, its outfit, position, travel mode and wave. There are no names, accounts or chat.
+- The server keeps positions in memory only. It uses the network address to limit connections, and forgets it when the last one closes.
+- Building visits, events and the journal stay personal. Bear Relay is for local groups only.
+
+A push to `main` deploys the site. `vercel.json` publishes the page made by `package_site.py`, without the rest of the repository. `api/campus.py` runs the online campus, with its rules in `online.py`. Vercel ends each connection after five minutes at most, and the game reconnects by itself.
+
+Vercel may start a second copy of the server when it is busy. To let players on different copies meet, add a Redis database from the Vercel Marketplace to the project, so that `REDIS_URL` is set, and redeploy.
 
 ## Play together on a local network
 
@@ -70,7 +84,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python tests/run.py
 ```
 
-The runner refreshes a stale build, then checks the simulation, routes, student walks, doors, camera, controls, saves, recovery, souvenirs, room activities, the performance hall, Ladd’s telescope and time service, postcards, photo walks and poster exports, the 16-stop tour, WaterFire, Brown Band, phone layouts, multiplayer, Bear Relay, content policy, frame pacing and shader warm-up.
+The runner refreshes a stale build, then checks the simulation, routes, student walks, doors, camera, controls, saves, recovery, souvenirs, room activities, the performance hall, Ladd’s telescope and time service, postcards, photo walks and poster exports, the 16-stop tour, WaterFire, Brown Band, campus runs, bus rides, cracked pots, honors, the dressing room, the first-person view, phone layouts, multiplayer, online play, Bear Relay, content policy, frame pacing and shader warm-up.
 
 Run a suite separately with `.venv/bin/python tests/tour.py`, for example. Build first when running individual suites. The HTTP checks in `tests/server.py` use the standard library. If the environment forbids binding a loopback port, they exercise the HTTP client and handler through in-memory streams and print a notice. The two-player test uses two browser pages and the relay's actual state logic with intercepted requests.
 
