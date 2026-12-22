@@ -1,0 +1,36 @@
+// The journal: places, stamps and medals, the bear hunt and Bruno's wardrobe.
+function journalPanel(){
+  const complete=prefs.stamps.length,found=prefs.bears.length;
+  panel('journal','My journal','Brown University · Class of Bruno',`
+    <div class="stats">${[['pin',prefs.visited.length,locations.length,'Places'],['calendar',complete,events.length,'Traditions'],['paw',found,4,'Bears']].map(([i,n,m,s])=>`<div>${icon(i)}<b>${n} / ${m}</b>${s}</div>`).join('')}</div>
+    ${complete===events.length?'<button class="primary" id="yearbook">'+icon('star',18)+' Make my yearbook page</button>':''}
+    ${prefs.stamps.includes(5)?classPhotoButton():''}
+    <button class="courseLink" id="study">${icon('hall',22)}<span>Open Curriculum<small>${prefs.courses.length} / ${courses.length} field studies completed</small></span>${icon('right',18)}</button>
+    <button class="courseLink" id="photoWalk">${icon('camera',22)}<span>A walk through time<small>${albumCount()} / ${photoWalk.length} photos · Make a campus poster</small></span>${icon('right',18)}</button>
+    <h2>Campus traditions</h2>
+    <div class="stamps">${events.map((e,i)=>`<button data-event="${i}" class="${prefs.stamps.includes(i)?'earned':''}"${medal(i)<0?'':` aria-label="${e.short}, ${medals[medal(i)]} medal"`}>${icon(e.icon,27)}<span>${e.short}</span>${medalIcon(medal(i),18)}</button>`).join('')}</div>
+    ${complete<events.length?'<p class="small">Collect all six stamps to unlock your yearbook portrait.</p>':''}
+    <h2>The bear hunt</h2><p class="small">Find four outdoor sculptures to unlock the golden jersey. Get close, then select the bear’s name.</p>
+    <div class="bearList">${bears.map((p,i)=>`<button data-bear="${i}">${icon(prefs.bears.includes(p.id)?'check':'paw',22)}<span>${p.name}<small>${p.clue}</small></span>${icon('flag',17)}</button>`).join('')}</div>
+    <button class="courseLink" id="cafeRun">${icon('cup',22)}<span>Blue Room run<small>${activeOrder()?'Meet '+activeOrder().name+' · '+placeById(activeOrder().loc).name:prefs.drops.length+' / 3 classmates met · Unlock the blue jersey'}</small></span>${icon('right',17)}</button>
+    ${prefs.webRun?'<p class="small">Longest web run · '+prefs.webRun+' m without touching down</p>':''}
+    <h2>Bruno’s wardrobe</h2>
+    <div class="outfits">${['Cardinal','Espresso','Gold','Blue'].map((name,i)=>`<button class="sub" data-outfit="${i}" aria-pressed="${prefs.outfit===i}" ${i===2&&found<4||i===3&&prefs.drops.length<3?'disabled':''}>${icon('paw',17)}${name}</button>`).join('')}</div>
+    ${prefs.stamps.includes(5)?'<button class="row sub switch" id="wearCap" aria-pressed="'+prefs.cap+'">Graduation cap<i></i></button>':'<p class="small">Finish Commencement to keep the graduation cap.</p>'}
+    <button class="primary" id="toMap">${icon('map',19)} Explore landmarks</button>`);
+  document.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>eventDetail(+b.dataset.event));
+  document.querySelectorAll('[data-bear]').forEach(b=>b.onclick=()=>{closePanel();state.target=bears[b.dataset.bear];updateLocation()});
+  document.querySelectorAll('[data-outfit]').forEach(b=>b.onclick=()=>{
+    prefs.outfit=+b.dataset.outfit;save();colorJersey();closePanel();toast('Jersey changed','paw');
+  });
+  if($('wearCap'))$('wearCap').onclick=()=>{
+    prefs.cap=prefs.stamps.includes(5)&&!prefs.cap;save();$('wearCap').setAttribute('aria-pressed',prefs.cap);
+  };
+  if($('yearbook'))$('yearbook').onclick=yearbookPanel;
+  if($('takeClassPhoto'))$('takeClassPhoto').onclick=openClassPhoto;
+  $('cafeRun').onclick=orderPanel;
+  $('study').onclick=coursePanel;
+  $('photoWalk').onclick=()=>albumPanel();
+  $('toMap').onclick=()=>openMap();
+}
+function colorJersey(){jerseyMat.color.set([maroon,'#4d342c','#e2a01c','#225b78'][prefs.outfit]||maroon)}
