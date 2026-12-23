@@ -1,0 +1,318 @@
+// What lies between the buildings: granite kerbs along the streets, real steps where the map has stairs, coursed walls,
+// clipped hedges, beds of shrubs before the halls, evergreens, courts and parking bays. Everything here goes into the
+// surfaces that the city already draws (see surface() in ground.js), so it costs no draw calls of its own.
+// The random numbers are this file's own: nothing here moves a tree, a shop or a car that was there before.
+
+// ---------- Snow lies on roofs, sills, hedges and steps in winter: on whatever faces up.
+const snowCover={value:0};
+const snowLook=`{float lies=inverseTransformDirection(normal,viewMatrix).y;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.92,.95),snowCover*smoothstep(.52,.8,lies)*.92);}`;
+for(const m of [roofMat,doorMat])m.onBeforeCompile=s=>{
+  s.uniforms.snowCover=snowCover;
+  s.fragmentShader='uniform float snowCover;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+snowLook);
+};
+
+// ---------- Which streets and walks are near a point: pieces [x, z, X, Z, half width, kind], by squares of 16 m.
+const wayGrid=new Map();
+function gridWays(){
+  const put=(p,half,kind)=>{
+    for(let i=0;i<p.length-2;i+=2){
+      const s=[p[i],p[i+1],p[i+2],p[i+3],half,kind],pad=half+4;
+      for(let a=floor((min(s[0],s[2])-pad)/16);a<=floor((max(s[0],s[2])+pad)/16);a++)for(let b=floor((min(s[1],s[3])-pad)/16);b<=floor((max(s[1],s[3])+pad)/16);b++){
+        const k=a*4096+b;if(!wayGrid.has(k))wayGrid.set(k,[]);wayGrid.get(k).push(s);
+      }
+    }
+  };
+  for(const r of roads)if(!/Tunnel/.test(r.name))put(r.p,r.w/2,r.k==='v'?'v':r);
+  for(const w of walks)put(w.p,w.w/2,w.k);
+}
+// The gap between a point and the nearest of these ways, up to 4 m.
+function wayGap(x,z,counts=null){
+  let best=4;for(const s of wayGrid.get(floor(x/16)*4096+floor(z/16))??noWalls)if(!counts||counts(s[5]))best=min(best,segmentGap(x,z,s));
+  return best;
+}
+
+// ---------- Kerbs
+const graniteTones=['#cbc4b8','#bfb8ad','#d3ccc0'],quadTint=new T.Color();
+function layKerbs(){
+  gridWays();
+  const high=.14,wide=.2;
+  for(const r of roads){
+    if(!'pstru'.includes(r.k)||r.bridge||/Tunnel/.test(r.name))continue;
+    const [mx,mz]=[r.p[0],r.p[1]];if(mx<-500||mx>640||mz<-700||mz>560)continue;
+    for(const side of [-1,1]){
+      const p=offsetLine(r.p,side*(r.w/2+wide/2));
+      for(let i=0;i<p.length-2;i+=2){
+        const x=p[i],z=p[i+1],dx=p[i+2]-x,dz=p[i+3]-z,l=hypot(dx,dz);if(l<.4)continue;
+        const n=max(1,round(l/1.6)),open=[];
+        for(let k=0;k<n;k++){
+          const X=x+dx*(k+.5)/n,Z=z+dz*(k+.5)/n;let ok=true;
+          for(const s of wayGrid.get(floor(X/16)*4096+floor(Z/16))??noWalls){
+            if(s[5]===r)continue;
+            // Streets and drives run through; at a crossing the kerb is let down.
+            const gap=s[5]==='x'?segmentGap(X,Z,s)-(s[4]<1.5?1.75-s[4]:.2):typeof s[5]==='object'||s[5]==='v'?segmentGap(X,Z,s)-.25:1;
+            if(gap<0){ok=false;break}
+          }
+          open.push(ok);
+        }
+        const nx=-dz/l*side,nz=dx/l*side,set=surface(chunkAt(x+dx/2,z+dz/2),'door');
+        for(let k=0;k<n;){
+          if(!open[k]){k++;continue}
+          let e=k;while(e<n&&open[e]&&e-k<3)e++;
+          const a=k/n,b=e/n,ax=x+dx*a,az=z+dz*a,bx=x+dx*b,bz=z+dz*b,ya=elevation(ax,az),yb=elevation(bx,bz),h=wide/2;
+          quadTint.set(graniteTones[(k+i+(side>0?1:0))%3]);
+          const P=(X,Z,y,v)=>[X+nx*v,y,Z+nz*v];
+          roofFace(set,[P(ax,az,ya,-h),P(bx,bz,yb,-h),P(bx,bz,yb+high,-h),P(ax,az,ya+high,-h)],quadTint);
+          roofFace(set,[P(ax,az,ya+high,-h),P(bx,bz,yb+high,-h),P(bx,bz,yb+high,h),P(ax,az,ya+high,h)],quadTint);
+          roofFace(set,[P(bx,bz,yb,h),P(ax,az,ya,h),P(ax,az,ya+high,h),P(bx,bz,yb+high,h)],quadTint);
+          k=e;
+        }
+      }
+    }
+  }
+}
+
+// ---------- Steps. Bruno walks on the ground itself, so each tread is level where the slope passes through its middle.
+function layStairs(){
+  for(const w of walks){
+    if(w.k!=='s')continue;
+    const l=pathLength(w.p);if(l<.8)continue;
+    const at=d=>alongLine(w.p,clamp(d,0,l)),half=w.w/2,G=d=>{const [x,z]=at(d);return elevation(x,z)},total=abs(G(l)-G(0)),grade=total/l;
+    if(wetCell(...at(l/2)))continue;
+    // On level ground the map's stairs are a step or two at a door that is drawn already: only their joints show.
+    if(total<.3){for(let d=.3;d<l;d+=.62)ribbon(slice(w.p,d,d+.1),w.w,'street','#8f8371',.06);continue}
+    const deep=clamp(grade>.02?.15/grade:9,.34,1.5),n=max(2,round(l/deep)),set=surface(chunkAt(...at(l/2)),'roof');
+    const spot=(d,v,y)=>{const [x,z,dx,dz]=at(d);return [x-dz*v,y,z+dx*v]};
+    for(let i=0;i<n;i++){
+      const a=i*l/n,b=(i+1)*l/n,y=G((a+b)/2)+.06,under=min(G(a),G(b))-.12;quadTint.set(i%2?'#cfc5b4':'#c2b8a7');
+      roofFace(set,[spot(a,-half,y),spot(b,-half,y),spot(b,half,y),spot(a,half,y)],quadTint);
+      const dark=quadTint.multiplyScalar(.86);
+      roofFace(set,[spot(a,-half,under),spot(a,half,under),spot(a,half,y),spot(a,-half,y)],dark);
+      roofFace(set,[spot(b,half,under),spot(b,-half,under),spot(b,-half,y),spot(b,half,y)],dark);
+      for(const s of [-1,1])roofFace(set,[spot(a,s*half,under),spot(b,s*half,under),spot(b,s*half,y),spot(a,s*half,y)],dark);
+    }
+    if(total<.75||l>26)continue;
+    // A stone kerb and an iron rail on either side.
+    const m=max(1,round(l/2.2)),iron_='#2b2f33';
+    for(const s of [-1,1]){
+      const v=s*(half+.14);if([.1,.5,.9].some(t=>{const [x,,z]=spot(l*t,v+s*.3,0);return wallsAt(x,z).some(b=>touching(b,x,z,.1))}))continue;
+      for(let i=0;i<m;i++){
+        const a=i*l/m,b=(i+1)*l/m,ya=G(a),yb=G(b),f=(u,k,h)=>spot(u,v+k*.13,h);quadTint.set('#b7ad9d');
+        roofFace(set,[f(a,-1,ya+.22),f(b,-1,yb+.22),f(b,1,yb+.22),f(a,1,ya+.22)],quadTint);
+        for(const k of [-1,1])roofFace(set,[f(a,k,ya-.3),f(b,k,yb-.3),f(b,k,yb+.22),f(a,k,ya+.22)],quadTint);
+        quadTint.set(iron_);const e=.028;
+        roofFace(set,[f(a,-.2,ya+1.05),f(b,-.2,yb+1.05),f(b,.2,yb+1.05),f(a,.2,ya+1.05)],quadTint);
+        for(const k of [-.2,.2])roofFace(set,[f(a,k,ya+.99),f(b,k,yb+.99),f(b,k,yb+1.05),f(a,k,ya+1.05)],quadTint);
+      }
+      for(const [d,k] of [[0,1],[l,-1]]){quadTint.set('#b7ad9d');roofFace(set,[spot(d,v-.13,G(d)-.3),spot(d,v+.13,G(d)-.3),spot(d,v+.13,G(d)+.22),spot(d,v-.13,G(d)+.22)],quadTint)}
+      for(let i=0;i<=m;i++){const d=clamp(i*l/m,.06,l-.06),[x,y,z]=spot(d,v,G(d));prism(set,ringOf(x,z,.045,4,PI/4),y,y+1.02,iron_,false)}
+    }
+  }
+}
+
+// ---------- Low walls and hedges of the map, one straight piece at a time.
+const wallStuff={brick:['#9a4f3f','brick','#cfc4b2'],stone:['#a59c90','rubble','#c9c0b1'],pale:['#b9ae9f','concrete','#d2c8b8']};
+// Brown's quads have brick walls with a stone cap; the science blocks concrete; the old streets rough stone.
+const stuffAt=(x,z)=>x>245&&x<345&&z>-110&&z<-15||x>395&&z<-390||x<-420?'pale':onCampus(x,z)&&!(x<30&&z>90)?'brick':'stone';
+function gardenWall(a,b,h,half,roofs){
+  const l=hypot(b[0]-a[0],b[1]-a[1]);if(l<.05)return;
+  const [color,skin,cap]=wallStuff[stuffAt(a[0],a[1])],set=hallSurface(a[0],a[1]),ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,ga=elevation(...a),gb=elevation(...b);
+  const P=(p,v,y)=>[p[0]-uz*v,y,p[1]+ux*v];
+  // hallFace takes [x, y, z, along, up]: the courses follow the slope of the street.
+  const side=s=>{const q=[[...P(a,s*half,ga-.3),0,-.3],[...P(b,s*half,gb-.3),l,-.3],[...P(b,s*half,gb+h-.1),l,h-.1],[...P(a,s*half,ga+h-.1),0,h-.1]];hallFace(set,s>0?q:q.reverse(),color,wallKinds[skin])};
+  side(1);side(-1);
+  for(const [p,g] of [[a,ga],[b,gb]])hallFace(set,[[...P(p,-half,g-.3),0,0],[...P(p,half,g-.3),half*2,0],[...P(p,half,g+h-.1),half*2,h],[...P(p,-half,g+h-.1),0,h]],color,wallKinds[skin]);
+  quadTint.set(cap);const w=half+.06;
+  roofFace(roofs,[P(a,-w,ga+h),P(b,-w,gb+h),P(b,w,gb+h),P(a,w,ga+h)],quadTint);
+  for(const s of [-1,1])roofFace(roofs,[P(a,s*w,ga+h-.12),P(b,s*w,gb+h-.12),P(b,s*w,gb+h),P(a,s*w,ga+h)],quadTint);
+  for(const [p,g] of [[a,ga],[b,gb]])roofFace(roofs,[P(p,-w,g+h-.12),P(p,w,g+h-.12),P(p,w,g+h),P(p,-w,g+h)],quadTint);
+}
+// A clipped hedge, never quite even.
+const hedgeTones=['#4f7436','#587d3b','#4a6d35','#5f8440'],bedRandom=penRandom(4711);
+function clippedHedge(set,a,b,h,half,r=bedRandom){
+  const l=hypot(b[0]-a[0],b[1]-a[1]);if(l<.2)return;
+  const ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,n=max(1,round(l/1.3)),ring=t=>{
+    const x=a[0]+ux*l*t,z=a[1]+uz*l*t,y=elevation(x,z),k=1+(r()-.5)*.16,t2=h+(r()-.5)*.14,w=half*k;
+    return [[-w,-.1],[-w*1.04,t2*.72],[-w*.62,t2],[w*.62,t2],[w*1.04,t2*.72],[w,-.1]].map(([v,q])=>[x-uz*v,y+q,z+ux*v]);
+  };
+  let last=ring(0);const end=q=>{quadTint.set(hedgeTones[2]);roofFace(set,q,quadTint)};end(last);
+  for(let i=1;i<=n;i++){
+    const next=ring(i/n);
+    for(let k=0;k<5;k++){quadTint.set(hedgeTones[floor(r()*4)]);if(k===2)quadTint.multiplyScalar(1.18);roofFace(set,[last[k],next[k],next[k+1],last[k+1]],quadTint)}
+    last=next;
+  }
+  end(last);
+}
+
+// ---------- Shrubs, in beds of bark along the walls of the halls
+// Lumpy domes: for the halls three of two staggered rings with a cap, for the gardens of the houses three simpler ones.
+// There are thousands of them, so each has as few faces as its outline allows.
+const domes=[0,1,2,3,4,5].map(v=>{
+  const r=penRandom(90+v),n=v<3?6:5,rows=v<3?[[-.72,.8],[.22,1.04],[.84,.56]]:[[-.72,.86],[.5,.86]],list=[];
+  const rings=rows.map(([y,w],i)=>Array.from({length:n},(_,k)=>{const a=(k+i/2)*TAU/n,q=w*(.88+r()*.24);return [cos(a)*q,y+(i?(r()-.5)*.2:0),sin(a)*q]})),top=[(r()-.5)*.2,1.04,(r()-.5)*.2];
+  for(let i=0;i<rings.length;i++)for(let k=0;k<n;k++){
+    const a=rings[i][k],b=rings[i][(k+1)%n],up=rings[i+1];
+    if(up)list.push([a,up[k],b],[b,up[k],up[(k+1)%n]]);else list.push([a,top,b]);
+  }
+  return list;
+});
+function bush(set,x,z,w,h,color,r=bedRandom,plain=0){
+  const y=elevation(x,z)+h*.42,a=r()*TAU,c=cos(a),s=sin(a);quadTint.set(color).multiplyScalar(.9+r()*.2);
+  const {r:R,g:G,b:B}=quadTint;
+  for(const t of domes[plain+floor(r()*3)])for(const [u,v,q] of t){
+    set.pos.push(x+(u*c-q*s)*w,y+v*h*.58,z+(u*s+q*c)*w);const k=v>.45?1.2:v<0?.74:1;set.col.push(R*k,G*k,B*k);
+  }
+}
+// Tall grass that nods.
+function tussock(set,x,z,h,color,r=bedRandom){
+  const y=elevation(x,z)-.03;
+  for(let i=0;i<9;i++){
+    const a=r()*TAU,o=.12+r()*.36,c=cos(a),s=sin(a),k=h*(.7+r()*.4),w=.05;quadTint.set(color).multiplyScalar(.82+r()*.34);
+    roofFace(set,[[x-s*w+c*.08,y,z+c*w+s*.08],[x+s*w+c*.08,y,z-c*w+s*.08],[x+c*o,y+k,z+s*o]],quadTint);
+  }
+}
+const blooms=['#f2c14e','#e9e3f0','#d9698a','#c9518c','#f4f0e2','#7b6bb5'];
+function flowers(set,x,z,w,color,r=bedRandom){
+  bush(set,x,z,w,.34,'#6d8f45',r,3);
+  for(let i=0;i<7;i++){
+    const a=r()*TAU,d=sqrt(r())*w*.8,X=x+cos(a)*d,Z=z+sin(a)*d,y=elevation(X,Z)+.3+r()*.16,e=.075+r()*.04;quadTint.set(color);
+    roofFace(set,[[X-e,y,Z],[X,y,Z-e],[X+e,y,Z],[X,y,Z+e]],quadTint);roofFace(set,[[X-e,y,Z],[X,y+e*1.2,Z],[X+e,y,Z]],quadTint);
+  }
+}
+const barkTone='#8b5e45';
+// Rings that stay free of planting, before doors, porches, shops and signs: [x, z, radius], by squares of 16 m.
+const freeRings=new Map(),pavedBoxes=new Map();
+function markFree(){
+  const put=(map,l,r,n,s,o)=>{for(let i=floor(l/16);i<=floor(r/16);i++)for(let j=floor(n/16);j<=floor(s/16);j++){const k=i*4096+j;if(!map.has(k))map.set(k,[]);map.get(k).push(o)}};
+  const ring=(x,z,r)=>put(freeRings,x-r-1,x+r+1,z-r-1,z+r+1,[x,z,r]);
+  for(const d of doors)ring(d.x+d.dx*1.6,d.z+d.dz*1.6,max(2,d.w/2+.5));
+  for(const {porch:d} of hallPlans.values())if(d)ring(d.x+d.nx*1.8,d.z+d.nz*1.8,2.3);
+  for(const [x,z,r] of kept)ring(x,z,r-.5);
+  for(const [x,z] of streetBoards)ring(x,z,2.6);
+  for(const c of covers){
+    if(!'zkpt'.includes(c.k))continue;let l=Infinity,r=-Infinity,n=Infinity,s=-Infinity;
+    for(let i=0;i<c.p.length;i+=2){l=min(l,c.p[i]);r=max(r,c.p[i]);n=min(n,c.p[i+1]);s=max(s,c.p[i+1])}
+    put(pavedBoxes,l,r,n,s,c);
+  }
+}
+const inSquare=(map,x,z)=>map.get(floor(x/16)*4096+floor(z/16))??noWalls;
+const leftFree=(x,z,r)=>inSquare(freeRings,x,z).some(q=>(q[0]-x)**2+(q[1]-z)**2<(q[2]+r)**2);
+const pavedSpot=(x,z)=>inSquare(pavedBoxes,x,z).some(c=>insidePolygon(c.p,x,z));
+// Whether a shrub `r` wide may stand here: off the walks, the streets and what is paved, and clear of walls and doors.
+const inPassage=(x,z,r)=>passages.some(p=>x>p.l0-r-2&&x<p.r0+r+2&&z>p.n0-r-2&&z<p.s0+r+2&&p.along(x,z)>-r-1.5&&p.along(x,z)<p.l+r+1.5&&abs(p.across(x,z))<p.half+r);
+function bedRoom(x,z,r,wall){
+  if(inPassage(x,z,r)||leftFree(x,z,r)||wayGap(x,z)<r+.25||wetCell(x,z)||pavedSpot(x,z))return false;
+  for(const b of wallsAt(x,z))if(b.h>.05&&touching(b,x,z,b===wall?.25:r*.8))return false;
+  return true;
+}
+const beds={shrubs:0,list:[]};
+function plantBeds(){
+  markFree();const r=bedRandom;
+  for(const wall of footprints){
+    const plan=hallPlans.get(wall.name),mine=!!wall.name&&!skylineLooks.has(wall.name);
+    if(wall.x<-330||wall.x>560||wall.z<-520||wall.z>470||paved(wall.x,wall.z)>.02||wall.h<3)continue;
+    // Shops stand at the pavement's edge.
+    if(wall.x>196&&wall.x<276&&wall.z>-460&&wall.z<-104)continue;
+    const p=wall.poly??[wall.l,wall.n,wall.r,wall.n,wall.r,wall.s,wall.l,wall.s],kind=floor(r()*4),leaf=['#4d7038','#5d8240','#46683a','#6b8c49'][kind],bloom=blooms[floor(r()*6)],every=mine?1:.34;
+    for(let i=0;i<p.length;i+=2){
+      const j=(i+2)%p.length,x=p[i],z=p[i+1],dx=p[j]-x,dz=p[j+1]-z,l=hypot(dx,dz);if(l<3.4)continue;
+      const ux=dx/l,uz=dz/l,nx=uz,nz=-ux,n=floor((l-1)/(mine?1.66:1.5)),set=surface(chunkAt(x+dx/2,z+dz/2),'door'),row=[];
+      if(!mine&&r()>.5)continue;
+      for(let k=0;k<=n;k++){
+        const u=.9+k*(l-1.8)/max(1,n),X=x+ux*u+nx*.95,Z=z+uz*u+nz*.95;
+        row.push((mine||r()<every)&&bedRoom(X,Z,.62,wall)?[u,X,Z]:null);
+      }
+      // The bark, one strip for each unbroken row.
+      for(let k=0;k<row.length;){
+        if(!row[k]){k++;continue}let e=k;while(row[e+1])e++;
+        if(mine&&e-k<1){row[k]=null;k=e+1;continue}
+        const a=max(.1,row[k][0]-.8),b=min(l-.1,row[e][0]+.8),q=(u,v)=>[x+ux*u+nx*v,z+uz*u+nz*v];
+        if(mine)drape([...q(a,.02),...q(a+.2,1.75),...q(b-.2,1.75),...q(b,.02)],'street',barkTone,.032);
+        for(;k<=e;k++){
+          const [u,X,Z]=row[k],t=r();beds.shrubs++;beds.list.push([X,Z]);
+          if(mine&&kind===0&&k%5!==4&&e>k)clippedHedge(set,[X-ux*.75,Z-uz*.75],[X+ux*.75,Z+uz*.75],.78,.4,r);
+          else if(mine&&kind===3&&t<.4)tussock(set,X,Z,1.05,'#c9b26b',r);
+          else if(mine&&t<.2)flowers(set,X+nx*.35,Z+nz*.35,.55,bloom,r);
+          else bush(set,X-nx*r()*.2,Z-nz*r()*.2,.68+r()*.34,.75+r()*.6,leaf,r,mine?0:3);
+        }
+      }
+    }
+  }
+}
+
+// ---------- Trees that the map leaves out
+// A spruce or a holly: stacked skirts with ragged hems. It keeps its colour all year, so it can stand in the city's own
+// surface and needs no place among the trees that turn.
+function evergreen(x,z,h,r=bedRandom,color=null){
+  const set=surface(chunkAt(x,z),'roof'),y=elevation(x,z)-.1,n=7,tiers=4+floor(h/4),wide=h*(.2+r()*.05),tone=color||['#3c5f3c','#456a41','#36573f'][floor(r()*3)],turn=r()*TAU;
+  prism(set,ringOf(x,z,.16+h*.012,5),y,y+h*.3,'#5d3929',false);
+  for(let t=0;t<tiers;t++){
+    const low=y+h*(.1+t/tiers*.84),top=low+h/tiers*(t===tiers-1?1.05:1.75),R=wide*(1-t/tiers*.86),up=R*.16,hem=[];
+    for(let i=0;i<n*2;i++){const a=turn+t+i*PI/n,k=(i%2?.76:1.02)*(.92+r()*.16);hem.push([x+sin(a)*R*k,low+(i%2?R*.2:0),z-cos(a)*R*k])}
+    for(let i=0;i<n*2;i++){
+      const a=hem[i],b=hem[(i+1)%(n*2)],A=turn+t+i*PI/n,B=A+PI/n;quadTint.set(tone).multiplyScalar((i%2?.9:1.08)*(.9+t/tiers*.26));
+      roofFace(set,[a,b,[x+sin(B)*up,top,z-cos(B)*up],[x+sin(A)*up,top,z-cos(A)*up]],quadTint);
+    }
+    quadTint.set(tone).multiplyScalar(.62);for(let i=0;i<n*2;i++)roofFace(set,[hem[(i+1)%(n*2)],hem[i],[x,low+R*.24,z]],quadTint);
+  }
+  block(x,z,.5,.5,h*.8).trunk=true;
+}
+// Lawns that stay open: the greens, whose trees are on the map, the middles of the quads, and slopes with a view.
+const openLawns=[[-40,34,-54,94],[-108,-60,-84,86],[92,204,-16,20],[74,152,124,152],[86,116,-414,-346],[424,502,-504,-420],[334,390,-34,40],[-350,-286,-190,-138],[-330,-276,-300,-232],[-420,-366,-215,-150]];
+const infill={trees:0,evergreens:0};
+function plantInfill(){
+  const r=penRandom(2026),step=11,old=new Map(),key=(x,z)=>floor(x/16)*4096+floor(z/16),mark=(x,z)=>{const k=key(x,z);if(!old.has(k))old.set(k,[]);old.get(k).push(x,z)};
+  for(const t of trees)mark(t.x,t.z);
+  const alone=(x,z,d)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=old.get(key(x+i*16,z+j*16));if(l)for(let k=0;k<l.length;k+=2)if((l[k]-x)**2+(l[k+1]-z)**2<d*d)return false}return true};
+  const clearOf=(x,z,d)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const b of wallsAt(x+i*d,z+j*d))if(b.h>.8&&touching(b,x,z,d))return false;return true};
+  for(let x=-326;x<556;x+=step)for(let z=-516;z<466;z+=step){
+    const X=x+r()*step,Z=z+r()*step,q=r(),size=.6+r()*.34,color=floor(r()*7),kind=r()<.42?2:floor(r()*2),turn=r()*TAU,tint=.88+r()*.22;
+    if(q>.62||X>190&&X<282&&Z<-100||openLawns.some(([a,b,c,d])=>X>a&&X<b&&Z>c&&Z<d))continue;
+    if(paved(X,Z)>.01||wayGap(X,Z)<2||wetCell(X,Z)||!alone(X,Z,8.5)||leftFree(X,Z,1.4)||pavedSpot(X,Z)||inArrivalView(X,Z)||locations.some(p=>hypot(p.x-X,p.z-Z)<7))continue;
+    const green=q<.13;
+    if(!clearOf(X,Z,green?2.6:4.4)||doors.some(d=>abs(d.x-X)<9&&abs(d.z-Z)<9&&hypot(d.x+d.dx*4-X,d.z+d.dz*4-Z)<5.5))continue;
+    if([...hallPlans.values()].some(({porch:d})=>d&&abs(d.x-X)<9&&abs(d.z-Z)<9&&hypot(d.x+d.nx*4-X,d.z+d.nz*4-Z)<5.5))continue;
+    mark(X,Z);
+    if(green){infill.evergreens++;evergreen(X,Z,6+size*6,r)}
+    else{infill.trees++;trees.push({x:X,z:Z,r:size*4.5});block(X,Z,size*.82,size*.82,6*size).trunk=true;forest.push({x:X,z:Z,size,color,kind,turn,tint})}
+  }
+}
+
+// ---------- Courts and parking bays
+// A flat line on the ground between two points, w wide.
+function groundLine(a,b,w,color,lift=.07){
+  const l=hypot(b[0]-a[0],b[1]-a[1]);if(l<.05)return;const nx=-(b[1]-a[1])/l*w/2,nz=(b[0]-a[0])/l*w/2,n=max(1,Math.ceil(l/5)),set=surface(chunkAt((a[0]+b[0])/2,(a[1]+b[1])/2),'street');
+  drapeTint.set(color);const P=(x,z)=>{set.pos.push(x,elevation(x,z)+lift,z);set.col.push(drapeTint.r,drapeTint.g,drapeTint.b)};
+  for(let i=0;i<n;i++){
+    const x=lerp(a[0],b[0],i/n),z=lerp(a[1],b[1],i/n),X=lerp(a[0],b[0],(i+1)/n),Z=lerp(a[1],b[1],(i+1)/n);
+    for(const [u,v,k] of [[x,z,1],[X,Z,1],[X,Z,-1],[x,z,1],[X,Z,-1],[x,z,-1]])P(u+nx*k,v+nz*k);
+  }
+}
+function markBays(){
+  for(const a of covers){
+    if(a.k!=='k'||a.holes.length)continue;const f=fitBox(a.p);if(!f||f.size<90)continue;
+    // The same rows as the cars that park here: see parkLot() in traffic.js.
+    let {a:l,b:r,c:n,d:s,cx,cz}=f;if(r-l<s-n){[l,r,n,s]=[n,s,-r,-l];[cx,cz]=[-cz,cx]}
+    const at=(u,v)=>[u*cx-v*cz,u*cz+v*cx],inside=(u,v)=>insidePolygon(a.p,...at(u,v));
+    for(let v=n+2.7,row=0;v<s-2.3;v+=row++%2?5.1:11.3)for(let u=l+1.9-1.375;u<r-.4;u+=2.75){
+      if(!inside(u,v-2.4)||!inside(u,v+2.4)||wayGap(...at(u,v),k=>k==='v'||typeof k==='object')<.6)continue;
+      groundLine(at(u,v-2.45),at(u,v+2.45),.11,'#d9d4c8',.066);
+    }
+  }
+}
+function markCourts(){
+  const chalk='#f4eedd';
+  for(const c of covers){
+    if(c.k!=='p')continue;const f=fitBox(c.p);if(!f||c.p.length>12)continue;
+    let {a:l,b:r,c:n,d:s,cx,cz}=f;if(r-l<s-n){[l,r,n,s]=[n,s,-r,-l];[cx,cz]=[-cz,cx]}
+    const long=r-l,wide=s-n,U=(l+r)/2,V=(n+s)/2,at=(u,v)=>[(U+u)*cx-(V+v)*cz,(U+u)*cz+(V+v)*cx],[X,Z]=at(0,0),line=(a,b,c,d,w=.09)=>groundLine(at(a,b),at(c,d),w,chalk);
+    if(X>mapEast-12||X<mapWest+12)continue;
+    if(long>21&&long<38&&wide>9.5&&wide<19){
+      // A tennis court is 23.77 by 10.97 m, the singles court 8.23 m wide and the service line 6.4 m from the net.
+      drape([...at(-11.89-min(4,(long-23.8)/2),-5.49-min(1.6,max(0,wide-11)/2)),...at(11.89+min(4,(long-23.8)/2),-5.49-min(1.6,max(0,wide-11)/2)),...at(11.89+min(4,(long-23.8)/2),5.49+min(1.6,max(0,wide-11)/2)),...at(-11.89-min(4,(long-23.8)/2),5.49+min(1.6,max(0,wide-11)/2))],'street','#6f8f6a',.04);
+      drape([...at(-11.89,-5.49),...at(11.89,-5.49),...at(11.89,5.49),...at(-11.89,5.49)],'street','#56809a',.052);
+      for(const v of [-5.49,-4.115,4.115,5.49])line(-11.89,v,11.89,v);for(const u of [-11.89,11.89])line(u,-5.49,u,5.49);for(const u of [-6.4,6.4])line(u,-4.115,u,4.115);line(-6.4,0,6.4,0);
+      const set=surface(chunkAt(X,Z),'door');for(const v of [-6.1,6.1]){const [x,z]=at(0,v),y=elevation(x,z);prism(set,ringOf(x,z,.06,6),y,y+1.08,'#2f3a36')}
+      for(let i=0;i<8;i++){const a=at(0,-6.1+i*12.2/8),b=at(0,-6.1+(i+1)*12.2/8),y=elevation(...a),Y=elevation(...b);for(const [lo,hi,col] of [[.12,.94,'#4a5350'],[.94,1.02,chalk]]){quadTint.set(col);roofFace(set,[[a[0],y+lo,a[1]],[b[0],Y+lo,b[1]],[b[0],Y+hi,b[1]],[a[0],y+hi,a[1]]],quadTint)}}
+    }
+  }
+}

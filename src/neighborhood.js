@@ -71,7 +71,7 @@ function solidTurned(o){
 const entrances=[
   ['Pembroke Hall','Pembroke Campus'],['Alumnae Hall','Pembroke Campus'],['Andrews Commons','Pembroke Campus',1],['Metcalf Hall','Pembroke Campus'],['Andrews Hall','Pembroke Campus'],
   ['Barus & Holley','Physics and Engineering',1],['Watson Center for Information Technology','Computer Science',1,'Watson CIT'],
-  ['Watson Institute for International Studies','International and Public Affairs',1,'Watson'],['Page-Robinson Hall','Mail Services',1,'Page-Robinson',1],
+  ['Watson Institute for International Studies','International and Public Affairs',1,'Watson'],['Page-Robinson Hall','Mail · Global Brown Center',1,'Page-Robinson',1],
   ['Olney House','Wriston Quad'],['Sears House','Wriston Quad'],['Diman House','Wriston Quad'],['Buxton House','Wriston Quad'],['Andrews House','Brown Street'],
   ['Friedman Hall','Simmons Quad'],['Metcalf Research Building','Thayer Street',0,'Metcalf Research'],['MacMillan Hall','Thayer Street',1],['Faculty Club','Magee Street'],['Maddock Alumni Center','Brown Street',0,'Maddock Center'],
   ['Olney-Margolies Athletic Center','Brown Athletics',1,'Olney-Margolies'],['Pizzitola Gymnasium','Brown Athletics',1,'Pizzitola'],['Meehan Auditorium','Brown Athletics',1],
@@ -84,7 +84,12 @@ function nameBoard(x,z,f,half,short,line){
     placard(X,Z,atan2(f.nx,f.nz),short,line);kept.push([X+f.nx,Z+f.nz,2.4]);return;
   }
 }
+// Boards of student centers, set by hand where their front yards leave room. The BCSC has one to each of its streets, raised
+// to look over the fence. The one on Brown Street bears the name of the house, as the real one does.
+const streetBoards=[[18.3,-116.6,PI/2,'Partridge Hall','Brown Center for Students of Color',.6],[11.7,-102.95,0,'BCSC','Brown Center for Students of Color',.6],[4.8,168.7,0,'Sarah Doyle Center','For Women and Gender'],
+  [-9.4,168.9,0,'LGBTQ Center','Stonewall House'],[141,-180,PI,'Churchill House','Rites and Reason Theatre']];
 function hallDoors(){
+  for(const [x,z,a,title,line,up] of streetBoards){placard(x,z,a,title,line,up);kept.push([x+sin(a),z+cos(a),2.4])}
   for(const [name,line,modernStyle,short=name,own] of entrances){
     const b=blocksByName.get(name);if(!b)continue;
     // The model has its own doors here; only the name board is missing.
@@ -215,8 +220,9 @@ function shopfront(f,start,end,name,kind){
       const c=stripes>1&&i%2?'#f6ead2':cloth,X=((i+.5)/stripes-.5)*span;
       box(g,c,X,2.86,.93,span/stripes,.06,1.5).rotation.x=.36;box(g,c,X,2.5,1.62,span/stripes,.24,.04);
     }
-    if(abs(f.nx)>.9||abs(f.nz)>.9){const X=x+f.nx*.9,Z=z+f.nz*.9,W=abs(f.nx)>.9?1.7:w,D=abs(f.nx)>.9?w:1.7;cameraAwnings.push({x:X,z:Z,w:W,d:D,l:X-W/2,r:X+W/2,n:Z-D/2,s:Z+D/2,h:3.1})}
+    if(abs(f.nx)>.9||abs(f.nz)>.9){const X=x+f.nx*.9,Z=z+f.nz*.9,W=abs(f.nx)>.9?1.7:w,D=abs(f.nx)>.9?w:1.7;cameraAwnings.push({x:X,z:Z,w:W,d:D,l:X-W/2,r:X+W/2,n:Z-D/2,s:Z+D/2,h:3.1,base})}
   }
+  if(name==='Avon Cinema')avonCinema(f,t,base);else if(wide>.8)dressWindow(f,t,base,mid,wide,kind,name); // See thayer.js.
   // A chalkboard by the door.
   if(/cafe|ice_cream|restaurant|fast_food/.test(kind)&&name&&roll()<.35){
     const a=group(g,door-side*1.5,0,1.05,.3*side);
@@ -313,12 +319,12 @@ function streetSigns(){
     for(const [s,t] of [[1,1],[-1,-1],[1,-1],[-1,1]]){
       const d=v.w/2+.75,e=u.w/2+.75,X=x+s*sin(u.a)*d+t*sin(v.a)*e,Z=z+s*cos(u.a)*d+t*cos(v.a)*e;
       if(gapTo(X,Z,near)<.35||gapTo(X,Z,near)>3||isBlocked(X,Z,.4)||keptFree(X,Z,0))continue;
-      const g=group(campus,X,0,Z);cyl(g,iron,0,1.7,0,.05,3.4);
+      const g=group(campus,X,0,Z);cyl(g,iron,0,1.5,0,.04,3);
       [u,v].forEach((way,i)=>{
-        const b=group(g,0,3.24+i*.34,0,way.a+PI/2),w=clamp(short(way.name).length*.135+.35,1.2,2.2);
-        box(b,'#25554f',0,0,0,w,.31,.04);for(const side of [0,1])sheetPlane(group(b,0,0,0,side*PI),face(way.name),0,0,.024,w-.03,.29);
+        const b=group(g,0,2.86+i*.27,0,way.a+PI/2),w=clamp(short(way.name).length*.095+.25,.85,1.5);
+        box(b,'#25554f',0,0,0,w,.24,.03);for(const side of [0,1])sheetPlane(group(b,0,0,0,side*PI),face(way.name),0,0,.018,w-.03,.22);
       });
-      block(X,Z,.16,.16,3.6);placed.push([x,z]);break;
+      block(X,Z,.16,.16,3.2);placed.push([x,z]);break;
     }
   }
 }
@@ -328,7 +334,9 @@ function streetLamps(name,gap,within=()=>true){
     if(n!==name)continue;const l=pathLength(p);
     for(let d=gap/2,k=0;d<l;d+=gap/2,k++){
       const [x,z,X,Z]=slice(p,d,d+.5);if(X===undefined||!within(x,z))continue;
-      const u=hypot(X-x,Z-z)||1,s=k%2?1:-1,o=s*(w/2+.55),a=x-(Z-z)/u*o,b=z+(X-x)/u*o;
+      const u=hypot(X-x,Z-z)||1,s=k%2?1:-1,at=o=>[x-(Z-z)/u*s*(w/2+o),z+(X-x)/u*s*(w/2+o)];
+      // At the kerb, or on the far side of a pavement whose middle runs there.
+      const spot=[.55,.25,1.4,1.8,2.2,2.6].map(at).find(q=>ringFree(...q,.2)&&routeFree(...q,.1,true)&&!isBlocked(...q,.4));if(!spot)continue;const [a,b]=spot;
       if(isBlocked(a,b,1)||keptFree(a,b,-.4)||gapTo(a,b,streetsNear(a,b,20))<.3||lamps.some(q=>hypot(q.x-a,q.z-b)<gap*.5))continue;
       lamp(a,b);
     }

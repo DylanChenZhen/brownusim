@@ -3,6 +3,9 @@ from sim import browser, sync_playwright, test_page
 
 # What a student types, and what should come first.
 SEARCHES = {
+    # Student centers, under the names people use for them.
+    'bcsc': 'Brown Center for Students of Color', 'partridge hall': 'Brown Center for Students of Color', 'third world center': 'Brown Center for Students of Color', 'lgbtq': 'Stonewall House', 'sarah doyle': 'Sarah Doyle Center',
+    'global brown': 'Global Brown Center', 'gbc': 'Global Brown Center', 'ufli': 'U-FLi Center', 'first gen': 'U-FLi Center', 'hillel': 'Hillel House',
     'mail': 'Mail Services', 'mailroom': 'Mail Services', 'mail room': 'Mail Services', 'mail services': 'Mail Services', 'packages': 'Mail Services', 'mail building': 'Mail Services',
     'page-robinson': 'Page-Robinson Hall', 'j walter wilson': 'Page-Robinson Hall', '69 brown': 'Page-Robinson Hall', 'east side post': 'East Side Post Office', 'usps': 'East Side Post Office',
     'barus house': 'Barus Building', 'barus hall': 'Barus Building', 'barus building': 'Barus Building', 'theoretical physics': 'Barus Building', '340 brook': 'Barus Building',
@@ -10,6 +13,30 @@ SEARCHES = {
     'daily herald': '195 Angell Street', 'literary arts': '68½ Brown Street', '68 1/2 brown': '68½ Brown Street', 'lgbtq': 'Stonewall House', 'stonewall': 'Stonewall House',
     'hebrew house': '111 Brown Street', 'french house': 'Machado House', 'hillel': 'Hillel House', 'swearer': 'Swearer Center', 'applied math': 'Applied Math Building', '170 hope': 'Applied Math Building',
     'smitty b': 'Smith Buonanno Hall', 'sternlicht': 'Sternlicht Commons', 'health services': 'Sternlicht Commons', 'wilson hall': 'Friedman Hall', 'political theory': '8 Fones Alley'}
+
+# Partridge Hall: Bruno walks from the pavement through each gate and up the steps to the door.
+STEPS = """()=>[[21.2,-112.6,14,-112.6],[.45,-100.2,.45,-105.6],[7,-128.1,7,-125.1]].map(([x,z,X,Z])=>{
+    const yaw=Math.atan2(x-X,z-Z),p=sim.player;sim.teleport(x,z,yaw,0);Object.assign(p,{x,z,y:0,vx:0,vz:0,ground:true});sim.keys.add('KeyW');
+    for(let i=0;i<240&&Math.hypot(p.x-X,p.z-Z)>.7;i++){sim.state.yaw=yaw;sim.step(1/60)}
+    sim.keys.delete('KeyW');return [Math.hypot(p.x-X,p.z-Z),p.y+sim.elevation(p.x,p.z)].map(v=>+v.toFixed(2))})"""
+# Nothing stands between a reader on the pavement and the boards of the student centers or the banner over the door:
+# no wall, fence, trunk, crown or shrub.
+BOARDS = """()=>{
+    const out=[],read=(name,x,z,a,y,wide,far)=>{
+        const nx=Math.sin(a),nz=Math.cos(a);
+        for(const side of [-1.5,0,1.5])for(const u of [-wide,0,wide]){
+            const A=[x+nx*far+nz*side,z+nz*far-nx*side],B=[x+nz*u+nx*.15,z-nx*u+nz*.15],eye=sim.elevation(...A)+1.9;
+            for(let k=0;k<=1;k+=.02){
+                const X=A[0]+(B[0]-A[0])*k,Z=A[1]+(B[1]-A[1])*k,Y=eye+(y-eye)*k,up=Y-sim.elevation(X,Z);
+                const wall=k>.05&&sim.wallsAt(X,Z).find(w=>sim.touching(w,X,Z,0)&&Y>w.base&&Y<w.base+w.h),tree=sim.forest.find(t=>Math.hypot(t.x-X,t.z-Z)<(up>3?t.size*4.5:.5)),
+                    shrub=up<1.3&&sim.beds.list.some(([p,q])=>Math.hypot(p-X,q-Z)<.6);
+                if(wall||tree||shrub){out.push([name,side,u,+k.toFixed(2),wall?wall.name||'wall':tree?'tree':'shrub']);break}
+            }
+        }
+    };
+    for(const [x,z,a,title,,up=0] of sim.streetBoards)read(title,x,z,a,sim.elevation(x,z)+.8+up,.95,3.6);
+    read('banner',17,-112.6,Math.PI/2,7.05,1.2,6);
+    return out}"""
 
 def run(page,errors):
     js=page.evaluate
@@ -52,6 +79,12 @@ def run(page,errors):
         if n!='Miller Hall'])
     print('Ways to doors',far)
     assert not far,far
+    steps=js(STEPS)
+    print('Steps of Partridge Hall',steps)
+    assert all(d<=.7 and abs(y-4.25)<.05 for d,y in steps),steps
+    hidden=js(BOARDS)
+    print('Boards hidden by something',hidden)
+    assert not hidden,hidden
     assert not errors,errors
     print('Names',r['count'],'in the directory,',r['found'],'finds,',len(SEARCHES),'searches')
 

@@ -337,6 +337,140 @@ function hillelHouses(hall){
   gabledBlock(hall,{a:[-1.1,-191.5],b:[-15.4,-191.3],deep:10.3,h:8.4,n:3,c:'#d9c3a6',pitch:.8,rc:look.rc,gc:'#b0705a',gw:'brick'});
   for(const [x,z] of [[-22,-200.6],[-31,-200.6],[-2.6,-196.6],[-13.8,-196.6]])chimney(hall.set,trimSet,x,z,1,0,floor+8,floor+14.6,1.3,.8,'#94503f');
 }
+// Partridge Hall, 68 Brown Street: Henry Beckwith's house of 1882, since 1986 the home of the Brown Center for Students of
+// Color. Brick on brownstone below, red slates above and buff boards between olive posts under the eaves; three gables, four
+// tall ribbed chimneys, the porch with the center's banner on Brown Street and a lower wing to the west. From photographs
+// of the south and east sides (2003 to 2022) and from the air; the north and west walls and the side door are guesses.
+function partridgeHall(hall){
+  const {set,trimSet,floor,levels,top,wall,name}=hall,olive='#75765a',buff='#bdb490',red='#a5402f',slate='#6c6f76',tile='#b5625b',brick='#ad4f3a',stone='#8a5748',soil='#5d4a38',eave=top+.16,over=.6,r=penRandom(68);
+  // A wall seen from the street: u runs to the right, v outwards.
+  const face=(x,z,nx,nz)=>(u,v=0)=>[x+nz*u+nx*v,z-nx*u+nz*v],P=(f,u,v,y)=>{const [x,z]=f(u,v);return [x,y,z]};
+  const east=face(12.9,-112.6,1,0),wing=face(15.6,-118.15,1,0),south=face(7,-106.35,0,1),north=face(7,-124.9,0,-1),west=face(1.2,-114.1,-1,0);
+  const pane=(f,u,y,w,h,kind='two',v=.05)=>hallWall(set,f(u+w/2,v),f(u-w/2,v),y,y+h,olive,0,{kind,trim:red,bay:w,count:1,w:w*.85,h:h*.9,sill:h*.05,floor:h,tone:0});
+  const bar=(f,u,y,U,Y,w,v,c=olive)=>{const l=hypot(U-u,Y-y),a=(y-Y)/l*w/2,b=(U-u)/l*w/2;skyTint.set(c);roofFace(trimSet,[P(f,u-a,v,y-b),P(f,U-a,v,Y-b),P(f,U+a,v,Y+b),P(f,u+a,v,y+b)],skyTint)};
+  const disc=(f,u,y,v,k,c)=>{skyTint.set(c);roofFace(trimSet,Array.from({length:8},(_,i)=>P(f,u+cos(i*TAU/8)*k,v,y+sin(i*TAU/8)*k)),skyTint)};
+  const solid=(q,low,high)=>{const w=solidPart(q,low,high-low);w.name=name;return w},step=(q,low,y,c)=>{prism(trimSet,q,low,y,c);solid(q,y-1,y).step=true};
+  // Olive posts on the buff band under the eaves, and the board along the foot of the roof.
+  const posts=(f,a,b)=>{const n=max(1,round((b-a)/1.25));for(let i=0;i<=n;i++){const u=lerp(a+.1,b-.1,i/n);bar(f,u,levels[2],u,top,.16,.06)}};
+  const gutter=(f,a,b,y=eave-over,v=over)=>bar(f,a,y+.02,b,y+.02,.2,v+.02,'#5f5f45');
+  // A gable with raking boards and red rosettes, sticks fanned out in its peak and a window under them.
+  const gable=(f,w,out,deep,pitch,kind,glass)=>{
+    const half=w/2,rise=half*pitch,v=out+over*.7+.02,y=eave,cut=rise*.62,at=k=>(rise-k)/pitch;
+    wingRoof(set,(u,q)=>f(q,-u),[-out,deep,-half,half],y,pitch,{kind:'gable',keep:true,color:slate,gable:buff,gableKind:wallKinds.clap,over,foot:wall.base,gableWin:null});
+    for(const s of [-1,1]){
+      bar(f,s*(half+over),y-over*pitch-.12,0,y+rise-.12,.3,v);disc(f,s*(half+over-.12),y-over*pitch+.02,v+.03,.15,red);
+      bar(f,s*half*.62,y,s*half*.62,y+rise*.38,.15,out+.05);gutter((u,q)=>f(s*(half+q),u),-deep,out+over*.7,y-over*pitch);
+      for(const k of [.3,.72])bar(f,0,y+cut,s*at(cut)*k*1.25,y+cut+(rise-cut)*(1-k)*.86,.11,out+.06);
+    }
+    disc(f,0,y+rise-.2,v+.03,.15,red);bar(f,-at(cut),y+cut,at(cut),y+cut,.18,out+.06);bar(f,0,y+cut,0,y+rise-.1,.11,out+.06);bar(f,-half,y+.02,half,y+.02,.2,out+.06);
+    pane(f,0,y+.22,glass,cut-.36,kind,out+.05);
+  };
+  // ---------- The house: a steep hipped roof with a gable to each street and one to the yard
+  const at=(u,v)=>[u,v];wingRoof(set,at,[1.2,12.9,-124.9,-106.35],eave,1,{kind:'hip',color:slate,over,foot:wall.base,gableWin:null});
+  for(const [f,a,b] of [[east,-6.85,-2.1],[east,-6.85,-6],[south,-6.4,6.5],[north,-6.5,6.4],[west,-11.4,8.35]])gutter(f,a,b);
+  for(const [f,a,b] of [[east,-6.25,2.6],[east,8.5,12.3],[wing,-2.95,2.95],[south,-5.8,5.9],[north,-5.9,5.8],[west,-10.8,2.8]])posts(f,a,b);
+  gable(wing,5.9,0,6,1.12,'pair',2);
+  // The bay on Waterman Street and the gable over the wing step forward.
+  const jut=(f,w,d,low)=>{const q=[f(-w/2),f(-w/2,d),f(w/2,d),f(w/2)];for(const [i,c,k] of [[1,tile,'shingle'],[2,buff,'seam']])for(let e=0;e<3;e++)hallWall(set,q[e+1],q[e],max(low,levels[i]),levels[i+1],c,wallKinds[k],null);
+    for(const y of [levels[1],levels[2]])if(y>=low)prism(trimSet,[f(-w/2-.09,-.05),f(-w/2-.09,d+.09),f(w/2+.09,d+.09),f(w/2+.09,-.05)],y-.14,y+.14,olive);posts((u,v)=>f(u,v+d),-w/2,w/2)};
+  const bay=face(2.95,-106.35,0,1),yard=face(1.2,-114.1,-1,0);
+  jut(bay,3.7,.8,0);gable(bay,3.7,.8,6,1.3,'two',1.1);jut(yard,5.5,.6,levels[2]);gable(yard,5.5,.6,6,1.1,'triple',2.6);
+  bayWindow(hall,{side:()=>bay,w:3.7,d:1.5,kind:'cant',win:'two',wall:'brick',c:brick,t:stone,roof:'flat'});
+  // ---------- Windows, as the photographs have them
+  const up=levels[1]+.62,low=floor+.75;
+  for(const u of [-2.9,1.5])pane(east,u,up,1.25,1.95);pane(east,-3.6,low,1.4,2.3);for(const u of [2.1,9.9])pane(east,u,low,.9,2.2);pane(east,9.9,up,1.1,1.9);
+  pane(wing,0,up,2.1,1.95,'pair');for(const u of [-1.15,0,1.15])pane(wing,u,low,1.05,2.3);
+  pane(face(14.3,-115.2,0,1),0,up,.95,1.95);pane(bay,0,up,1.9,1.95,'pair',.85);
+  for(const u of [1.1,4])for(const y of [low,up])pane(south,u,y,1.15,y===low?2.3:1.95);
+  for(const u of [-4.2,-1.9,2.6,4.6])for(const y of [low,up])if(y>low||abs(u)>2)pane(north,u,y,1.05,1.95);
+  for(const u of [-9,-6])for(const y of [low,up])pane(west,u,y,1.1,1.95);
+  for(const [f,u] of [[wing,-1.5],[wing,1.5],[south,1.1],[south,4]])hallWall(set,f(u+.5,.06),f(u-.5,.06),floor-.95,floor-.4,stone,0,{kind:'attic',trim:'#4b3a34',bay:1,count:1,w:.85,h:.5,sill:.02,floor:.55,tone:0});
+  // ---------- Dormers and chimneys
+  const loft=(f,u,v,o)=>{const [x,z]=f(u,v),[X,Z]=f(u,v+1);dormer(set,trimSet,x,z,X-x,Z-z,eave-v-.25,{h:1.75,back:2.6,wall:olive,roof:slate,trim:red,...o})};
+  loft(east,-.4,-.75,{kind:'hip',w:2.5,win:'pair'});loft(south,2.2,-.5,{w:1.35,win:'sash'});loft(yard,4.6,-1.2,{w:1.35,win:'sash'});
+  for(const [x,z] of [[4,-120.9],[8.9,-118],[5,-112.3],[9.2,-112.2]]){
+    const c=axes(x,z),y0=eave+min(x-1.2,12.9-x)-1,y1=eave+8.1,q=oblong(c,-.62,.62,-.62,.62);eachEdge(q,(a,b)=>{hallWall(set,a,b,y0,y1-.9,brick,1);for(const t of [.2,.5,.8]){const m=k=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k)];wallPanel(trimSet,m(t-.055),m(t+.055),y0+1.6,y1-1.1,'#6f2c23',.03)}});
+    for(const [k,y,Y] of [[.68,y1-1.05,y1-.7],[.76,y1-.7,y1-.36],[.84,y1-.36,y1-.06]])prism(trimSet,oblong(c,-k,k,-k,k),y,Y,k===.76?'#8f3d30':brick);prism(trimSet,oblong(c,-.88,.88,-.88,.88),y1-.06,y1+.08,'#5b4d47');
+  }
+  // ---------- The wing on the west side: brick, a skirt of red slates and buff boards under a low roof
+  const annex=[[-4.55,-116.9],[1.2,-116.9],[1.2,-106.35],[-4.55,-106.35]],mid=levels[1]-.25,lid=floor+6.1;
+  eachEdge(annex,(a,b)=>{hallWall(set,a,b,min(elevation(...a),elevation(...b))-.6,floor,stone,wallKinds.ashlar);hallWall(set,a,b,floor,mid,brick,1);hallWall(set,a,b,mid,lid,buff,wallKinds.seam)});
+  moulding(trimSet,annex,mid-.2,mid,.3,olive);for(const y of [mid+.42,lid-.5])moulding(trimSet,annex,y,y+.14,.06,olive);moulding(trimSet,annex,lid-.12,lid+.1,.42,olive);
+  const hem=widen(annex,.3);eachEdge(annex,(a,b,i)=>{const c=hem[i],d=hem[(i+1)%4];slopeFace(set,[[c[0],mid,c[1]],[d[0],mid,d[1]],[b[0],mid+.5,b[1]],[a[0],mid+.5,a[1]]],tile)});
+  wingRoof(set,at,[-4.55,1.2,-116.9,-106.35],lid+.16,.2,{kind:'hip',color:slate,over:.42,foot:wall.base,gableWin:null});skyWall(annex,wall.base,lid,name);
+  const den=face(-1.7,-106.35,0,1),back=face(-4.55,-111.6,-1,0),yardEnd=face(-1.7,-116.9,0,-1);
+  pane(den,-1.1,low,2.5,2.2,'triple');for(const u of [-1.5,-.5,.5,1.5])pane(den,u-.3,mid+.62,.95,1.45);for(const u of [-3.4,0,3.4]){pane(back,u,low,1.1,2.1);pane(back,u,mid+.62,1.1,1.45)}for(const u of [-1.4,1.4]){pane(yardEnd,u,low,1.1,2.1);pane(yardEnd,u,mid+.62,1.1,1.45)}
+  // ---------- The porch
+  const deck=floor,beam=floor+3.1,lip=floor+3.6,crest=levels[1]+.5,ground=q=>min(...q.map(a=>elevation(...a)))-.3,area=(u0,u1,v0,v1)=>[east(u0,v0),east(u1,v0),east(u1,v1),east(u0,v1)];
+  for(const q of [area(-6.2,2.55,-.05,2.6),area(-1.6,1.6,2.55,4.1)]){prism(trimSet,q,ground(q),deck-.2,'#5b5640');step(q,deck-.2,deck,'#8d8763')}
+  const post=(u,v,s=.13)=>{const q=k=>area(u-k,u+k,v-k,v+k);prism(trimSet,q(s),deck,lip,olive,false);prism(trimSet,q(s+.05),deck,deck+.85,olive);prism(trimSet,q(s+.05),beam-.3,beam-.2,olive);bar(east,u,deck+.9,u,beam-.32,.045,v+s+.012,red);if(v>1)solid(q(s+.04),deck-.4,lip)};
+  for(const [u,v] of [[-6.05,.12],[-6.05,2.42],[-3.75,2.42],[-1.45,2.42],[1.45,2.42],[2.4,2.42],[-1.45,3.92],[-1.04,3.92],[1.04,3.92],[1.45,3.92]])post(u,v);
+  // Rails with few balusters, and a row of short sticks between two beams at the top.
+  const sides=[[[-6.05,.12],[-6.05,2.42]],[[-6.05,2.42],[-1.45,2.42]],[[-1.45,2.42],[-1.45,3.92]],[[1.45,3.92],[1.45,2.42]],[[1.45,2.42],[2.4,2.42]]];
+  for(const l of sides){const p=l.map(([u,v])=>east(u,v));railings(trimSet,p,deck+.12,.72,olive,.62,99);railings(trimSet,p,beam,lip-beam-.02,olive,.34,99);solidPart(((a,b)=>{const d=.06*(a[0]===b[0]?1:0),e=.06*(a[1]===b[1]?1:0);return [[a[0]-d,a[1]-e],[b[0]+d,b[1]-e],[b[0]+d,b[1]+e],[a[0]-d,a[1]+e]]})(...p),deck-.2,1.05).name=name}
+  railings(trimSet,[east(-1.04,3.92),east(1.04,3.92)],beam,lip-beam-.02,olive,.3,99);
+  // Its roof of red slates, with a hip at the corner and a gable over the steps.
+  const S=(...p)=>slopeFace(set,p.map(([u,v,y])=>P(east,u,v,y)),tile);
+  S([-6.6,3.05,lip-.06],[2.6,3.05,lip-.06],[2.6,0,crest],[-5.2,0,crest]);S([-6.6,0,lip-.06],[-6.6,3.05,lip-.06],[-5.2,0,crest]);
+  const peak=lip+1.32;for(const s of [-1,1]){S([s*2.05,4.5,lip-.06],[s*2.05,1.4,lip-.06],[0,.1,peak],[0,4.5,peak]);bar(east,s*2.05,lip-.1,0,peak-.08,.26,4.52);disc(east,s*1.95,lip,4.55,.12,red);for(const k of [.3,.62,.94])bar(east,0,lip+.1,s*k*1.35,lip+.1+(1-k)*.98,.09,4.0)}
+  skyTint.set(buff);roofFace(trimSet,[P(east,-1.75,3.96,lip),P(east,1.75,3.96,lip),P(east,0,3.96,peak-.06)],skyTint);bar(east,-1.75,lip+.02,1.75,lip+.02,.16,4.01);disc(east,0,peak-.22,4.55,.12,red);
+  bar(east,-6.6,lip-.08,-2.05,lip-.08,.16,3.06);bar(east,2.05,lip-.08,2.6,lip-.08,.16,3.06);bar((u,v)=>east(-6.6-v,u),0,lip-.08,3.05,lip-.08,.16,.01);
+  skyTint.set('#8b8560');roofFace(trimSet,area(-6.5,2.55,0,2.95).map(([x,z])=>[x,lip-.1,z]),skyTint);roofFace(trimSet,area(-1.9,1.9,2.9,4.4).map(([x,z])=>[x,lip-.1,z]),skyTint);
+  // The banner of the center hangs between the posts: photographs of about 2016 and 2020.
+  const [bx,bz]=east(0,4.1),banner=group(campus,bx,0,bz,PI/2);banner.userData.base=0;
+  sheetPlane(banner,sheetFace(560,224,(c,w,h)=>{
+    c.fillStyle='#a3262a';c.fillRect(0,0,w,h);c.fillStyle='#432420';c.fillRect(8,8,w-16,h-16);
+    brownShield(c,86,120,54);c.fillStyle='#fbf4e4';c.textAlign='center';c.font='bold 52px Georgia,serif';c.fillText('Brown Center',342,76);c.font='italic 34px Georgia,serif';c.fillText('for',342,116);c.font='bold 48px Georgia,serif';c.fillText('Students of Color',342,172,376);
+  }),0,floor+2.8,0,2.66,1.06);
+  // ---------- Doors: the front one under the banner, one on Waterman Street and one at the end of the walk to the north
+  const doors=[[12.9,-112.6,1,0,{pair:true,tall:2.5}],[.45,-106.35,0,1,{kind:'stoop',w:1.9,step:'#9a6a58'}],[7,-124.9,0,-1,{kind:'hood',w:2.4,h:2.85,step:'#a79e90'}]].map(([x,z,nx,nz,o])=>{
+    const spot={x,z,ux:-nz,uz:nx,nx,nz,l:9,mid:0,y:elevation(x+nx,z+nz),floor};
+    raisePorch(set,trimSet,spot,{color:'#6d3329',leaf:'#6b2f26',roof:tile,...o});for(const s of [-1,1]){const u=s*(o.pair?1.45:.95);wallLantern({trimSet,spot,floor},u,2);const g=group(campus,x-nz*u+nx*.21,0,z+nx*u+nz*.21);g.userData.base=0;box(g,lampGlow,0,floor+2.17,0,.24,.3,.24)}kept.push([x+nx*2,z+nz*2,1.8]);return spot;
+  });
+  hall.porch=doors[0];kept.push([20.6,-111.5,2.4]); // The gate stays in view.
+  // Brownstone steps from the gate, between low walls with iron rails.
+  const foot=elevation(...east(0,6.3)),n=7,fall=(deck-foot)/(n+1);
+  for(let i=0;i<n;i++)step(area(-1.05,1.05,4.1+i*.3,4.4+i*.3),foot-.4,deck-(i+1)*fall,i%2?'#93604f':'#9c6856');
+  for(const s of [-1,1]){
+    const u=s*1.2,top0=deck+.1,top1=foot+fall+.12,v1=4.1+n*.3;skyTint.set(stone);
+    for(const k of [-.15,.15])roofFace(trimSet,[P(east,u+k,4.1,foot-.4),P(east,u+k,v1,foot-.4),P(east,u+k,v1,top1),P(east,u+k,4.1,top0)],skyTint);
+    skyTint.multiplyScalar(1.16);roofFace(trimSet,[P(east,u-.18,4.1,top0),P(east,u+.18,4.1,top0),P(east,u+.18,v1,top1),P(east,u-.18,v1,top1)],skyTint);
+    handrail(trimSet,(a,b)=>east(a,b),s*1.0,4.2,deck,v1-.1,foot+fall);
+  }
+  partridgeGarden(stone,r);
+}
+// Its garden: a low brownstone wall with an iron fence along both streets, piers at the two gates, yews and rhododendrons
+// before the porch, and two tables under red umbrellas on the terrace behind.
+function partridgeGarden(stone,r){
+  const pier=(x,z)=>{const at=axes(x,z),g=elevation(x,z),q=k=>squareAt(at,0,0,k),set=surface(chunkAt(x,z),'roof');prism(set,q(.27),g-.4,g+1.3,stone);prism(set,q(.33),g+1.3,g+1.42,'#9c6856');taper(set,q(.31),g+1.42,g+1.62,.15,'#9c6856');solidPart(q(.3),g-.3,1.8).name='fence'};
+  const run=(...line)=>{for(let k=0;k<line.length-1;k++){
+    const [a,b]=[line[k],line[k+1]],l=hypot(b[0]-a[0],b[1]-a[1]),n=max(1,round(l/3.2)),at=axes(a[0],a[1],(b[0]-a[0])/l,(b[1]-a[1])/l);
+    for(let i=0;i<n;i++){
+      const u=l*i/n,U=l*(i+1)/n,p=at(u,0),q=at(U,0),y=max(elevation(...p),elevation(...q))+.32,w=oblong(at,u,U,-.17,.17),set=surface(chunkAt(...p),'roof');
+      prism(set,w,min(elevation(...p),elevation(...q))-.3,y,stone);ironPane('rail',p,q,y-.02,y-.02,.86,[0,min(1,(U-u)/2.9)]);solidPart(oblong(at,u,U,-.06,.06),y-.6,1.42).name='fence';
+    }
+  }};
+  const path=z=>20.1+(z+101.95)*.0417,gate=1.62,z=-112.6;
+  run([path(-123.2),-123.2],[path(z-gate),z-gate]);run([path(z+gate),z+gate],[path(-101.95),-101.95],[2.5,-101.95]);run([-1,-101.95],[-8,-101.95]);
+  for(const [x,y] of [[path(-123.2),-123.2],[path(z-gate),z-gate],[path(z+gate),z+gate],[2.4,-101.95],[-.9,-101.95],[-8.1,-101.95]])pier(x,y);
+  const set=surface(chunkAt(16,-110),'door');
+  drape([15.8,-110.8,18.9,-110.8,19.3,-102.5,3.4,-102.5,3.4,-104.4,15.8,-105.6],'street','#5b7440',.032);drape([15.9,-121.4,18.6,-121.4,18.9,-114.6,15.9,-114.6],'street','#5b7440',.032);
+  for(let i=0;i<9;i++){const k=i/8;bush(set,16.5+r()*.25,lerp(-110.3,-105,k)+r()*.2,.85,1.25+r()*.25,'#3f5f38',r);if(i<7)bush(set,17.9+r()*.3,lerp(-110,-104.6,k*1.1)+r()*.3,.75,.85+r()*.3,'#4c6c3a',r)}
+  for(let i=0;i<5;i++)bush(set,14.9-i*2.1,-104.5+r()*.3,.9,1+r()*.35,'#466738',r);
+  for(const [x,Z] of [[16.4,-114.9],[16.6,-116.4],[16.4,-120.4]])bush(set,x,Z,.7,1,'#5d8240',r);
+  flowers(set,17.5,-110.4,.6,'#f4f0e2',r);flowers(set,17.6,-115,.6,'#f4f0e2',r);
+  drape([-4.6,-123.4,.9,-123.4,.9,-117.1,-4.6,-117.1],'street','#c2a184',.034);
+  for(const [x,Z] of [[-2.9,-121.8],[-1.4,-119.1]]){furnish('parasol',x,Z,r()*TAU,{dye:'#c23a30'});for(let i=0;i<3;i++){const a=i*TAU/3+r();furnish('ironchair',x+sin(a)*1.15,Z+cos(a)*1.15,a+PI)}}
+}
+// The street trees about it are young: the photographs show the house over and between them.
+const youngTree=(x,z)=>x>-8&&x<24&&z>-122&&z<-100?.63:1;
+// The arms of Brown on a sheet: the sun over a shield with a red cross and four open books.
+function brownShield(c,x,y,s){
+  c.fillStyle='#fbf4e4';c.beginPath();c.arc(x,y-s*.95,s*.5,PI,TAU);c.fill();c.fillRect(x-s*.62,y-s*.92,s*1.24,s*.12);
+  c.beginPath();c.moveTo(x-s*.75,y-s*.7);c.lineTo(x+s*.75,y-s*.7);c.lineTo(x+s*.75,y+s*.35);c.quadraticCurveTo(x+s*.6,y+s,x,y+s*1.3);c.quadraticCurveTo(x-s*.6,y+s,x-s*.75,y+s*.35);c.fill();
+  c.fillStyle='#b3262a';c.fillRect(x-s*.12,y-s*.62,s*.24,s*1.75);c.fillRect(x-s*.67,y+s*.02,s*1.34,s*.24);
+  c.fillStyle='#432420';for(const u of [-1,1])for(const v of [-.42,.42])c.fillRect(x+u*s*.4-s*.18,y+s*.12+v*s-s*.11,s*.36,s*.2);
+}
 // 85 Waterman Street: a greenhouse with a sloping glass roof all along the top.
 function greenhouse(hall){
   const {set,trimSet,q,wall,reach,name}=hall,f=plotOf(hall),along=q.map(([x,z])=>(x-f.x)*f.ex+(z-f.z)*f.ez),across=q.map(([x,z])=>(z-f.z)*f.ex-(x-f.x)*f.ez),w=max(...along)-2.6,d=max(...across)-2.6,o=oblong(f.at,-w,w,-d,d),k=oblong(f.at,5.5-w,w-5.5,5.5-d,d-5.5),glass={...paneOf('curtain',1.6,2.2,'#c9d6da',{},{})};

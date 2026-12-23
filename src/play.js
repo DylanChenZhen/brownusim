@@ -28,6 +28,7 @@ function setMode(i,quiet=false){
     leavePassage();
   }
   if(state.bus)leaveBus();
+  if(state.sit)standUp();
   if(player.fall){if(!quiet)return;endFall()}
   // Letting go of the glider up high is a long way down.
   if(!quiet&&i!==SWING&&state.mode===3&&(player.y>5||inRiver(player.x,player.z))&&prefs.motion&&!crowd.off){
@@ -76,6 +77,7 @@ function setMode(i,quiet=false){
 }
 function jump(){
   if(state.bus){askOff();return}
+  if(state.sit){standUp();return}
   if(state.mode===SWING&&!state.panel&&!player.fall)web.tap=true;
   if(state.mode===0&&player.ground&&!state.panel&&!player.fall){
     player.vY=7.1+(streetHeight(player.x+player.vx*.1,player.z+player.vz*.1)-streetHeight(player.x,player.z))*8;player.ground=false;fx('jump');moving();
@@ -159,6 +161,7 @@ function walk(dt){
   aim(dt);
   if(player.fall){tumble(dt);return}
   if(state.bus){state.yaw+=(pressed('ArrowLeft','KeyA')-pressed('ArrowRight','KeyD')-joystick.x)*dt*1.8;return}
+  if(state.sit&&sitting(dt))return;
   let f=+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')-joystick.y;
   let side=+pressed('KeyD')-pressed('KeyA')+joystick.x;
   let spin=+pressed('ArrowLeft')-pressed('ArrowRight');
@@ -229,6 +232,7 @@ function walk(dt){
       dx=player.vx;dz=player.vz;
     }
   }
+  if(loose.length){const k=shove(dx,dz,dt,m);if(k<1){dx*=k;dz*=k;if(m)player.forward*=k}}
   const prevX=player.x,prevZ=player.z,prevLevel=streetHeight(player.x,player.z);
   let steps=max(1,Math.ceil(hypot(dx,dz)*dt/.39));
   for(let i=0;i<steps;i++){
@@ -649,7 +653,7 @@ function tick(time){
       for(let j=0;j<n;j++)walk(dt/n);
     }
     walkStudents(prefs.motion?dt:0);moveTraffic(prefs.motion?dt:0);moveCrowd(prefs.motion?dt:0);
-    tickBus(dt);runTick(dt);tickPots();if(!state.title)tickOrder(dt);tickHonors(dt);
+    tendChairs(dt);tickBus(dt);runTick(dt);tickPots();if(!state.title)tickOrder(dt);tickHonors(dt);
     if(state.activity)updateActivity(dt);else freeSounds(dt);
   }else if(state.photo)aim(dt);
   speedKick(dt);

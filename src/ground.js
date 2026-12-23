@@ -186,7 +186,6 @@ function layStreets(){
     const brick=w.k==='f'&&onCampus(w.p[0],w.p[1]);
     if(brick)ribbon(w.p,w.w+.3,'street','#cdaf91',.034);
     ribbon(w.p,w.w,brick?'walk':'street',brick?null:w.k==='w'?'#d4c5ac':w.k==='s'?'#c9bda8':'#cdbb9c',brick?.05:.045);
-    if(w.k==='s')for(let d=.3,l=pathLength(w.p);d<l;d+=.62)ribbon(slice(w.p,d,d+.1),w.w,'street','#8f8371',.06);
   }
   for(const r of roads)if(r.k==='v')ribbon(r.p,r.w,'street','#7c7a7b',.05);
   for(const r of roads){

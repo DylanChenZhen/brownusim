@@ -252,13 +252,11 @@ function warMonument(){
 }
 function rogerWilliams(){
   // Prospect Terrace: Roger Williams between two pylons, looking out over the city he founded.
-  const x=-301.5,z=-435,y=elevation(x+3,z),set=surface(chunkAt(x,z),'roof'),at=axes(x,z),pale='#cfd0cf',shade='#b4b6b7';
+  const x=-300.6,z=-435.5,y=elevation(x+3,z),set=surface(chunkAt(x,z),'roof'),at=axes(x,z),pale='#cfd0cf',shade='#b4b6b7';
   prism(set,oblong(at,-3.6,3.4,-5.6,5.6),elevation(x-4,z)-1,y+.3,shade);
   for(const s of [-1,1]){prism(set,oblong(at,-1.5,1.5,s*3.15-1.05,s*3.15+1.05),y,y+7.2,pale);prism(set,oblong(at,-1.2,1.2,s*4.7-.5,s*4.7+.5),y,y+5.4,shade)}
   prism(set,oblong(at,-1.5,1.5,-4.2,4.2),y+7.2,y+8.33,pale);prism(set,oblong(at,-1.1,1.1,-1.3,1.3),y,y+1.7,shade);
-  // He stands 15 ft tall in a long coat, one hand held out.
-  taper(set,oblong(at,-.62,.62,-.85,.85),y+1.7,y+4.5,.74,pale);taper(set,oblong(at,-.5,.5,-.8,.8),y+4.5,y+5.45,.62,pale);
-  lathe(set,x,z,[[.2,y+5.4],[.33,y+5.75],[.3,y+6.1],[0,y+6.27]],8,[pale]);prism(set,oblong(axes(x-.75,z+.45),-.75,.45,-.16,.16),y+4.55,y+4.85,pale);
+  // statues.js carves him.
   for(const s of [-1,1])skyWall(oblong(at,-1.5,1.5,s*3.7-1.5,s*3.7+1.5),y,y+8.33,'Roger Williams');
   skyWall(oblong(at,-1.1,1.1,-1.3,1.3),y,y+6.2,'Roger Williams');
 }

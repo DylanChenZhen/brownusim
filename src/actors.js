@@ -50,7 +50,7 @@ function animatePlayer(){
   act.facing=facing;act.speed=speed;
   const n=treasures();if(n>act.found)act.cheer=t+1.5;act.found=n;
 }
-const playerPose=()=>({mode:state.mode,phase:player.phase,speed:act.go,air:!player.ground&&!state.mode,vY:player.vY,t:state.time,still:!prefs.motion,lean:act.lean,push:act.push,
+const playerPose=()=>({mode:state.mode,phase:player.phase,speed:act.go,air:!player.ground&&!state.mode,vY:player.vY,t:state.time,sit:sitPose(),still:!prefs.motion,lean:act.lean,push:act.push,
   wave:state.wave>state.time&&(state.mode===1||state.mode===2||state.mode===0&&player.ground||state.mode===SWING&&player.ground),
   cheer:prefs.motion&&act.cheer>state.time&&player.ground&&!state.activity&&player.speed<1,
   idle:prefs.motion&&act.still>0&&!state.photo?(rig,t)=>idleHabit(rig,t,act.still,state.season==='Winter'&&!wearsWarm(rig.look)&&!state.activity?.room):null});

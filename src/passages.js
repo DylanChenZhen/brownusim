@@ -263,6 +263,7 @@ function duckCamera(anchor,arm){
     const start=entersWall(b,anchor.x,anchor.z,arm.x,arm.z,.1);if(start>=1)continue;
     cap=min(cap,(under-anchor.y)/leavesWall(b,anchor.x,anchor.z,arm.x,arm.z,start,.1));
   }
+  for(const w of cameraAwnings)if(X>w.l-.5&&X<w.r+.5&&Z>w.n-.5&&Z<w.s+.5&&anchor.y<w.base+2.3)cap=min(cap,w.base+1.8-anchor.y);
   const drop=max(0,arm.y-cap),dt=state.time-lowArm.time;
   lowArm.drop=dt<0||dt>.5||hypot(player.x-lowArm.x,player.z-lowArm.z)>4?drop:lerp(lowArm.drop,drop,1-Math.exp(-dt*7));
   if(lowArm.drop<.002)lowArm.drop=0;

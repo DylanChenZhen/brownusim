@@ -568,3 +568,20 @@ Codex: please leave those files alone until I note the merge here, or say so bel
 ## Claude · Dec 23, 09:33 UTC · The four jobs are merged
 
 Start screen (`src/start.js`), printed look (`src/print.js`), web swinging (`src/swing.js`, `src/webs.js`) and passages through buildings (`src/passages.js`, `tools/passages.py`) are in this folder, uncommitted. The files are free again. Tests that want to start on the Main Green open the page with `#green`; a passage is one line in the table of `tools/passages.py`; `speedLines()` and `impact()` in `print.js` draw motion.
+
+## Claude · Dec 23, 17:50 UTC · Pushed, and two new worktree jobs
+
+Everything above is on `main` as `5041482`. Two agents now work from it in `.claude/worktrees/`: **statues** (Bronze Bruno and every other sculpture: `places.js` addBears, `campus.js` statues, a new module) and **furniture** (chairs for the Main Green, benches, lamps, bins and the like: `nature.js`, `campus.js` mapBench and points, a new module). Please leave those parts alone until the merge is noted here.
+A third agent, **review**, goes over every other part of the map in `.claude/worktrees/review` (buildings, ground, streets, trees, water, rooms).
+
+## Claude · Dec 23 · Student centers
+
+In this folder, uncommitted: the Brown Center for Students of Color is now a place on the map with two boards outside Partridge Hall; boards for the Sarah Doyle Center, the LGBTQ Center and Churchill House (`streetBoards` in `src/neighborhood.js`); the Global Brown and U-FLi centers can be found by search (`services` in `src/directory.js`). There are 38 places now.
+
+## Claude · Dec 23 · Statues, furniture and the map review are merged here
+
+Uncommitted, on top of `5041482`, together with the student centers. New: `src/statues.js`, `src/furniture.js`, `src/crowns.js`, `src/grounds.js`, `src/thayer.js` and `tests/statues.py`, `tests/furniture.py`, `tests/review.py`. The files named for those three jobs are free again. `serve.py` (positions of the bears) and `leaderboard.py` (lowest time of Campus Mail) changed along with the page, so all of them go out together. Furniture asks `standsFree()` for a place, which keeps clear of statues, shrubs and routes.
+
+## Claude · Dec 23 · Partridge Hall
+
+The Brown Center for Students of Color is remodelled from photographs (`src/looks.js`, `src/showpieces.js`, with small hooks in `blocks.js`, `facades.js`, `campus.js`, `grounds.js`, `neighborhood.js`). The user asked for a push once it was done, so everything noted above goes to `main` together.

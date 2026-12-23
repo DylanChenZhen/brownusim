@@ -65,7 +65,7 @@ const directory={
   'BioMed Center ACF':['173 Meeting Street','171 meeting street animal care facility warren'],
   'Biomedical Center':['171 Meeting Street','biomedical ctr biomed center'],
   'Blistein House':['57 Waterman Street'],
-  'Brown Center for Students of Color':['68 Brown Street','partridge hall third world center partridge hall  annex bcsc'],
+  'Brown Center for Students of Color':['68 Brown Street','partridge hall third world center partridge hall  annex bcsc twc students of color center','In Partridge Hall. A community center for students of color, opened in 1976 as the Third World Center.'],
   'Brown Fox Point Early Childhood Education Center':['150 Hope Street','fox point ctr kilcup hall fox point day care center','','x'],
   'Brown University Department of Modern Culture and Media':['155 George Street'],
   'Buxton House':['27 Brown Street','113 george street international house buxton house wriston quad','','r'],
@@ -75,7 +75,7 @@ const directory={
   'Champlin Hall':['208 Meeting Street','200 meeting street champlin pembroke quad','','r'],
   'Chapin House':['116 Thayer Street','113 george street harambee chapin house wriston quad','','r'],
   'Chen Family Hall':['250 Brook Street','','','r'],
-  'Churchill House':['155 Angell Street','elizabeth kittredge churchill rites and reason theatre'],
+  'Churchill House':['155 Angell Street','elizabeth kittredge churchill rites and reason theatre africana studies','Rites and Reason Theatre. The Third World Center, now the BCSC, began in its basement.'],
   'Citizens Bank':['118-120 Waterman Street'],
   'Corliss–Brackett House':['45 Prospect Street','corliss brackett house'],
   'Department of Public Safety':['75 Charlesfield Street','75 77 charlesfield street memorial hall'],
@@ -103,7 +103,7 @@ const directory={
   'Harkness House':['47 Charlesfield Street','113 george street art house technology house harkness house wriston quad','','r'],
   'Hegeman Hall':['128 George Street','john r hegeman foundation','','r'],
   'Hemisphere Building':['167 Angell Street','hemisphere bldg'],
-  'Hillel House':['80 Brown Street','brown hillel house brown risd hillel weiner center'],
+  'Hillel House':['80 Brown Street','brown hillel house brown risd hillel weiner center jewish life','Brown RISD Hillel, a center of Jewish life.'],
   'Hirschfeld House':['163 George Street','george163'],
   'Hope College':['71 Waterman Street','21 prospect street hope brown ives','','r'],
   'Horace Mann House':['47 George Street','47 49 george street'],
@@ -167,7 +167,7 @@ const directory={
   'Robinson Hall':['64 Waterman Street'],
   'Rochambeau House':['84 Prospect Street'],
   'Salomon Center for Teaching':['79 Waterman Street','69 91 waterman street salomon ctr rogers hall'],
-  'Sarah Doyle Center for Women and Gender':['26 Benevolent Street'],
+  'Sarah Doyle Center for Women and Gender':['26 Benevolent Street','sdwc sdc womens center women gender center','A student center that builds community through the lens of women and gender.'],
   'Sayles Hall':['81 Waterman Street','79 81 waterman street william clark sayles'],
   'Sciences Library':['201 Thayer Street','101 109 waterman street'],
   'Sears House':['113 George Street','27 brown street sears house wriston quad','','r'],
@@ -180,7 +180,7 @@ const directory={
   'Steinert':['148 Power Street','steinert ctr steinert center'],
   "Stephen Robert '62 Campus Center":['75 Waterman Street','faunce house admission welcome center office of college admission stephen robert campus center admissions'],
   'Stephen Robert Hall':['280 Brook Street'],
-  'Stonewall House':['22 Benevolent Street','lgbtq center','The LGBTQ Center.'],
+  'Stonewall House':['22 Benevolent Street','lgbtq center lgbtq+ queer trans pride center','The LGBTQ Center.'],
   'Swearer Center':['2 Stimson Avenue','swearer center for public service','The Howard R. Swearer Center.'],
   'T.F. Green Hall':['7 Young Orchard Avenue','17 23 cooke street theodore francis green'],
   'The Center for the Study of Slavery and Justice (CSSJ)':['94 Waterman Street'],
@@ -241,7 +241,9 @@ Object.assign(directory,{
 });
 // Services in a building with another name: name, kind, x, z, words, line.
 const services=[
-  ['Mail Services','Mail room',44,-108.9,'mail room mailroom mail building mail center mailbox packages package pickup parcel letters post office shipping','In Page-Robinson Hall, 69 Brown Street, at the corner of Waterman Street. Student mailboxes, packages and shipping.']
+  ['Mail Services','Mail room',44,-108.9,'mail room mailroom mail building mail center mailbox packages package pickup parcel letters post office shipping','In Page-Robinson Hall, 69 Brown Street, at the corner of Waterman Street. Student mailboxes, packages and shipping.'],
+  ['Global Brown Center','Student center',44,-108.9,'gbc global brown center for international students international student center the globe global lounge','For international students. In Page-Robinson Hall, 69 Brown Street, third floor.'],
+  ['U-FLi Center','Student center',263.4,-30,'ufli u-fli flic undocumented first generation first-generation firstgen first gen low income low-income student center','For undocumented, first-generation college and low-income students. In the Sciences Library, 201 Thayer Street, fifth floor.']
 ];
 const brownBuilding=name=>name in directory&&!/[xsd]/.test(directory[name][3]??'');
 const risdBuilding=name=>directory[name]?.[3]==='d';

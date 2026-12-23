@@ -104,7 +104,7 @@ function webPoints(span,fx,fz,offer){
       for(const s of [-1,0,1]){const X=b.x+q.x+s*q.ux*(q.span-q.hipped),Z=b.z+q.z+s*q.uz*(q.span-q.hipped);put(b,X,Z,webTop(b,X,Z)+.12)}
     }
   }
-  for(const l of lamps)if(l.parent===campus&&abs(l.x-x)<span&&abs(l.z-z)<span)put(l,l.x,l.z,elevation(l.x,l.z)+5.7,2);
+  for(const l of lamps)if(l.parent===campus&&abs(l.x-x)<span&&abs(l.z-z)<span)put(l,l.x,l.z,elevation(l.x,l.z)+lampHigh-.25,2);
   // Out on the greens a longer web reaches the SciLi, Carrie Tower or a steeple.
   web.towers??=barriers.filter(b=>b.h>=20&&!b.trunk&&!b.car&&b.w>=2&&b.d>=2);
   for(const b of web.towers)if(!area.has(b)&&abs(b.x-x)<130&&abs(b.z-z)<130)edges(b);

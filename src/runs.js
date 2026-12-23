@@ -267,4 +267,4 @@ function runLost(){
   $('runAgain').onclick=()=>beginRun(i);$('moreRuns').onclick=runsPanel;$('finish').onclick=closePanel;resultFocus('runAgain');
 }
 // A jump across the map or an event ends a run, and a ride on the bus.
-function leaveTrips(){quitRun();leaveBus(true);endTitle()}
+function leaveTrips(){quitRun();leaveBus(true);standUp(true);endTitle()}

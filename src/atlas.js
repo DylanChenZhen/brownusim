@@ -121,7 +121,7 @@ const hallOf={university:'University Hall',sayles:'Sayles Hall',faunce:"Stephen 
   manning:'Manning Hall',carrie:'Carrie Tower',hay:'John Hay Library',rock:'John D. Rockefeller Jr. Library',arch:'Soldiers Memorial Gate',scili:'Sciences Library',lindemann:'Lindemann Performing Arts Center',
   granoff:'Perry and Marty Granoff Center for the Creative Arts',engineering:'Engineering Research Center',
   ratty:'Sharpe Refectory',nelson:'Nelson Fitness Center',meeting:'First Baptist Church in America',ladd:'Ladd Observatory',
-  museum:'Chace Center',waterman:'Waterman Street Building',collegebuilding:'College Building',markethouse:'Market House',fleet:'Hospital Trust Building'};
+  bcsc:'Brown Center for Students of Color',museum:'Chace Center',waterman:'Waterman Street Building',collegebuilding:'College Building',markethouse:'Market House',fleet:'Hospital Trust Building'};
 // Quads and greens by their real bounds, which stop short of the streets: [name, west, east, north, south, least scale].
 const quads=[['Quiet Green',-104,-62,-90,86,.8],['Main Green',-62,50,-52,86,.6],['Simmons Quad',78,222,-48,62,.8],['The Walk',96,150,-182,-104,1.2],['Pembroke Campus',38,226,-484,-326,.42],['Wriston Quad',40,160,102,262,.7],
   ['Keeney Quad',-78,24,186,262,1.2],['Graduate Center',136,226,284,372,1.4],['Gregorian Quad',240,330,280,374,1.2],['Ittleson Quad',380,500,-512,-425,.8],['Athletic Complex',372,612,-612,-372,.55],['Prospect Terrace Park',-304,-268,-502,-386,.6],

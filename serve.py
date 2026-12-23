@@ -103,7 +103,7 @@ class Crowded(ValueError):
 class BearRelay:
     """A round exists only while someone has opted in on this local server."""
     # Positions correspond to the four bear sculptures in src/places.js.
-    STOPS = ((33.6, -51.2), (-72.9, 150.8), (-15.6, 136.6), (443.8, -427.9))
+    STOPS = ((39.5, -51.1), (-72.9, 150.8), (-15.6, 136.6), (443.8, -427.9))
     RADIUS = 5.5
 
     def __init__(self):

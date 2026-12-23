@@ -272,9 +272,9 @@ function layout(){
   raiseLandmarks();raiseFences();
   groundWalls();
   buildLand();buildShore();layStreets();layWater();
-  pavedSpots();sportsField();layQuays();
-  markKerbs();campusData.buildings.forEach(raiseBlock);raiseSkyline();
-  let known=barriers.length;raiseLines();for(;known<barriers.length;known++)barriers[known].placed=true;
+  pavedSpots();sportsField();layQuays();layKerbs();markBays();markCourts();
+  markKerbs();campusData.buildings.forEach((b,i)=>monumentOutline(b)||raiseBlock(b,i));raiseSkyline();
+  let known=barriers.length;raiseLines();layStairs();layPark();for(;known<barriers.length;known++)barriers[known].placed=true;
   quadDetails();addBears();groundWalls();
   signposts();hallDoors();bookstore();shopfronts();mural();brownShuttle(228.4,-168,0);athleticCenter();josiahs();cafes();risdGrounds();groundWalls();
   // Trees, lamps and benches of the map, where nothing built stands in their place.
@@ -282,19 +282,25 @@ function layout(){
   const open=(x,z,r)=>!keptFree(x,z,r)&&![...wallsAt(x,z)].some(b=>touching(b,x,z,r)&&(b.placed||b.map));
   // A tree with no room uses up its chances all the same, so that a new door somewhere doesn't change the trees everywhere else.
   const grow=(room,x,z,size,thin)=>{if(room)tree(x,z,size,undefined,thin);else for(let i=thin?3:4;i--;)rnd()};
-  each('t',(x,z)=>{const size=rnd(.72,1.02),thin=rnd()<.25;grow(open(x,z,.8),x,z,size,thin)});
+  each('t',(x,z)=>{const size=rnd(.72,1.02)*holly(x,z)*youngTree(x,z),thin=rnd()<.25;grow(open(x,z,.8),x,z,size,thin)});
   // These trees are guesses from the map's lawns and woods, so they can give way to a view.
   each('y',(x,z)=>{const size=rnd(.5,.85),thin=rnd()<.4;grow(open(x,z,.8)&&!inArrivalView(x,z),x,z,size,thin)});
-  each('l',(x,z)=>{if(open(x,z,.3))lamp(x,z)});
-  each('b',(x,z)=>{if(open(x,z,.7))mapBench(x,z)});
-  groundWalls();campusLamps();groundWalls();streetSigns();
-  dressRiver();raiseOutskirts();finishChunks();dressGreens();populate();
+  each('l',(x,z)=>{
+    // A lamp that the map has in the roadway stands at its kerb.
+    if(gapTo(x,z,streetsNear(x,z,24))<.35){const k=atKerb(x,z,.5);if(!k||hypot(k.x-x,k.z-z)>5||gapTo(k.x,k.z,streetsNear(k.x,k.z,24))<.3)return;x=k.x;z=k.z}
+    // Nor does one stand in the middle of a walk.
+    if(!routeFree(x,z,.1,true)){const q=nearSpot(x,z,.2,4,.1)??nearSpot(x,z,.2,4,0,true);if(q)[x,z]=q}
+    if(open(x,z,.3)&&ringFree(x,z,.2))lamp(x,z);
+  });
+  each('b',(x,z)=>{if(open(x,z,.7)&&ringFree(x,z,.8))mapBench(x,z)});
+  groundWalls();campusLamps();groundWalls();streetSigns();dressThayer();groundWalls();plantBeds();labGarden();plantInfill();mulchTrees();moorBoats();groundWalls();
+  dressRiver();raiseOutskirts();finishChunks();dressGreens();populate();furnishCampus();seatStudents();
   // Set everything down on the ground.
   for(const root of [campus,scenery])for(const g of root.children)g.position.y+=g.userData.base??elevation(g.position.x,g.position.z);
   groundWalls();world.ready=true;
   growForest();
   openModel(passages.find(p=>p.name==='Engineering Research Center'));
-  batch(campus);batch(scenery);
+  batch(campus);batch(scenery);buildFurniture();
   catchGame=makeCatchGame();
 }
 // Put new walls on the ground and into the grid, so that what comes next can keep clear of them.
@@ -349,54 +355,6 @@ function amphitheater(){
     }
   }
 }
-// Marcus Aurelius on horseback, raising an arm over the quad.
-function marcusAurelius(){
-  const statue=group(campus,103.5,0,2,-PI/2),patina='#567563';
-  box(statue,stone,0,1.11,0,2.1,2.22,3.7);box(statue,stone,0,-.2,0,2.5,.7,4.1);
-  block(103.5,2,3.7,2.1,4.7);
-  ball(statue,patina,0,3.55,0,.61,.66,1.39);
-  for(let x of [-.36,.36])for(let z of [-.9,.9])rod(statue,patina,[x,2.2,z],[x,3.5,z*.8],.13,.21);
-  rod(statue,patina,[0,3.45,1],[0,4.33,1.36],.45,.29);
-  ball(statue,patina,0,4.26,1.62,.24,.27,.5);
-  ball(statue,patina,0,4.5,0,.42,.69,.41);ball(statue,patina,0,5.31,0,.24);
-  rod(statue,patina,[.24,4.87,0],[.69,4.95,.87],.12);
-}
-// Caesar Augustus stands before the Ratty.
-function caesarAugustus(){
-  const g=group(campus,139.4,0,136.4,-PI/2),bronze='#4f6a5a';
-  box(g,stone,0,.9,0,1.7,1.8,1.7);box(g,stone,0,1.84,0,1.96,.16,1.96);block(139.4,136.4,1.9,1.9,4.4);
-  for(const s of [-1,1])rod(g,bronze,[s*.17,1.92,s*.08],[s*.14,2.9,0],.13,.18);
-  cyl(g,bronze,0,3.36,0,.36,1.05,.3,10);ball(g,bronze,0,3.86,0,.44,.26,.3);ball(g,bronze,0,4.35,0,.22,.27,.24);
-  rod(g,bronze,[-.38,3.86,0],[-.62,3.4,.34],.11,.13);rod(g,bronze,[.38,3.9,0],[.66,4.02,.2],.11,.13);
-  box(g,'#58715f',-.1,2.86,.1,.74,.5,.46).rotation.z=.3;
-}
-// A bronze tree carries a granite boulder in its bare branches (Giuseppe Penone, “Idee di pietra”).
-function stoneTree(){
-  const g=group(campus,-24.9,0,22.1,.6),bark='#6a5a48';block(-24.9,22.1,.9,.9,7);
-  rod(g,bark,[0,0,0],[.15,3.4,.1],.42,.3,9);
-  const fork=[.15,3.3,.1],rand=[[-1.3,6.4,.5],[1.5,6.7,-.2],[.1,7,-1.3],[.4,6.6,1.4]];
-  for(const e of rand){
-    rod(g,bark,fork,e,.24,.13,7);
-    for(let k=0;k<4;k++){
-      const a=k*1.7+e[0],m=[e[0]*1.3+cos(a)*1,e[1]+1.7+.4*(k%2),e[2]*1.3+sin(a)*1];rod(g,bark,e,m,.12,.05,6);
-      for(const s of [-1,1])rod(g,bark,m,[m[0]+cos(a+s*.7)*.9,m[1]+1.1,m[2]+sin(a+s*.7)*.9],.05,.02,5);
-    }
-  }
-  ball(g,'#9a958b',.15,6.2,.1,1.05,.85,.95,1).rotation.set(.3,.5,.2);
-}
-// Ten steel figures hold hands in a ring on the Walk (Tom Friedman, “Circle Dance”).
-function circleDance(){
-  const x=128.6,z=-119,g=group(campus,x,0,z),steel='#c9ced1',r=2.3;
-  for(let i=0;i<10;i++){
-    const a=i*TAU/10,f=group(g,sin(a)*r,0,cos(a)*r,a),lean=(i%3-1)*.12,reach=.73;
-    for(const s of [-1,1]){
-      rod(f,steel,[s*.12,0,s*(i%2?.14:-.12)],[s*.1,.84,0],.07,.09,7);
-      rod(f,steel,[s*.2,1.42,lean],[s*reach,1.2+(i%2?.24:0),.1],.05,.06,6);
-    }
-    ball(f,steel,0,1.14,lean*.5,.2,.38,.15);ball(f,steel,0,1.72,lean,.15,.18,.16);
-  }
-  for(let i=0;i<8;i++)block(x+sin(i*PI/4)*r,z+cos(i*PI/4)*r,1.5,1.5,1.9);
-}
 function flagpole(x,z,h){
   const g=group(campus,x,0,z);block(x,z,.5,.5,h);
   cyl(g,stone,0,.15,0,.7,.4);cyl(g,'#e9e6de',0,h/2,0,.085,h,.05,8);ball(g,'#d9ad4e',0,h+.08,0,.13);
@@ -407,14 +365,14 @@ function flagpole(x,z,h){
   });
   plane(g,flag,1.32,h-.85,0,2.5,1.32);
 }
-function quadDetails(){amphitheater();marcusAurelius();caesarAugustus();stoneTree();circleDance();flagpole(-1.8,71.5,12);slaveryMemorial()}
+function quadDetails(){amphitheater();flagpole(-1.8,71.5,12);raiseArt()}
 
 // Freestanding wayfinding, cafe terraces and banners give the outlying
 // courtyards recognizable street-level details, including on foot.
-function placard(x,z,a,title,kicker){
+function placard(x,z,a,title,kicker,up=0){
   const g=group(campus,x,0,z,a);
-  for(let s of [-1,1])box(g,iron,s*1.39,.84,0,.086,1.68,.11);
-  box(g,'#4e2a21',0,1.31,0,3.25,1.36,.22);
+  for(let s of [-1,1])box(g,iron,s*.93,.62+up/2,0,.07,1.24+up,.09);
+  box(g,'#4e2a21',0,1.02+up,0,2.16,.91,.13);box(g,'#3a1f18',0,1.49+up,0,2.24,.05,.17);
   const face=sheetFace(480,200,c=>{
     c.scale(480/720,480/720);
     c.fillStyle='#492c22';c.fillRect(0,0,720,300);
@@ -423,27 +381,8 @@ function placard(x,z,a,title,kicker){
     c.fillStyle='#fff7e0';c.font='bold 66px Georgia';c.fillText(title,74,160,610);
     c.font='37px Arial';c.fillText(kicker,74,236,600);
   });
-  sheetPlane(g,face,0,1.31,.121,3.21,1.34);shade(g,0,0,4,1.1);
-  block(x,z,abs(cos(a))*2.91+.31,abs(sin(a))*2.91+.31,2);
-}
-function cafeTable(g,x,z,shadeColor){
-  let table=group(g,x,0,z);
-  shade(table,0,0,3.1,3.1);
-  cyl(table,iron,0,.49,0,.084,.98);
-  cyl(table,'#81523a',0,.97,0,1.08,.14,1.08,12);
-  if(shadeColor){
-    cyl(table,stone,0,1.57,0,.045,3.14);
-    cyl(table,shadeColor,0,2.84,0,1.86,.59,.13,8);
-    cyl(table,white,0,2.55,0,1.88,.058,1.88,8);
-    ball(table,stone,0,3.2,0,.1);
-  }
-  for(let s of [-1,1]){
-    box(table,iron,0,.46,s*1.41,.61,.094,.63);
-    box(table,iron,0,.88,s*1.7,.61,.82,.08);
-    for(let k of [-1,1])box(table,iron,k*.23,.25,s*1.42,.063,.52,.49);
-    cyl(table,white,s*.48,1.2,s*.27,.09,.3,.128);
-    cyl(table,maroon,s*.48,1.36,s*.27,.141,.039);
-  }
+  sheetPlane(g,face,0,1.02+up,.071,2.12,.88);shade(g,0,0,2.8,.9);
+  block(x,z,abs(cos(a))*2+.2,abs(sin(a))*2+.2,1.5+up);
 }
 function modernDoors(x,z,a,name){
   const g=group(campus,x,0,z,a);
@@ -484,51 +423,22 @@ function josiahs(){
   sheetPlane(g,sheetFace(420,96,letter('J O ’ S',white,maroon,'Georgia,serif',74)),0,3.86,2.98,4.73,.95);
 }
 function cafes(){
-  const table=(x,z,c)=>{cafeTable(campus,x,z,c);block(x,z,2.3,3.3,2.8);kept.push([x,z,1.6])};
+  const table=(x,z,c)=>{furnish('parasol',x,z,.4,{dye:c});for(const a of [.5,2.5,4.4])furnish('ironchair',x+sin(a)*1.12,z+cos(a)*1.12,a+PI+.1);kept.push([x,z,1.6])};
   for(const [i,z] of [319.5,326,332.5].entries())table(281.5,z,i%2?maroon:'#e3ae57');
   table(-20.6,-59.4,maroon);table(-15.6,-59.4,'#e3ae57');
 }
 // Lamps with banners along the walks of the Greens, and lamps on the busiest streets.
 function campusLamps(){
-  const put=(x,z,banner)=>{if(!isBlocked(x,z,.7)&&!keptFree(x,z,0)&&!onWay(x,z,.35)&&!lamps.some(l=>hypot(l.x-x,l.z-z)<6))lamp(x,z,banner,0)};
+  const put=(x,z,banner)=>{if(ringFree(x,z,.2)&&!isBlocked(x,z,.7)&&!keptFree(x,z,0)&&!onWay(x,z,.35)&&!lamps.some(l=>hypot(l.x-x,l.z-z)<6))lamp(x,z,banner,0)};
   for(const z of [-46,-34,-7,8,40,56,76]){put(-26.2-(z+50)*.04+2.5,z,1);put(28.2+(z+45)*.0115-2.6,z,-1)}
   for(const z of [-18,0,18,38,56])put(-69.6-(z-9)*.09+(z%4?2.4:-2.4),z,z%4?1:-1);
   for(const x of [66,82,98,112,146,170])put(x,-12.7,x%4?1:-1);
   for(const x of [70,88,104,146,168,184])put(x,x>160?14.6:15.7,x%4?-1:1);
   for(const x of [92,112,132])for(const z of [129.6,145.6])put(x,z,1);
-  for(const z of [-404,-392,-380,-368])for(const x of [92.4,109.6])put(x,z,x<100?1:-1);
+  for(const z of [-404,-392,-380,-368])for(const x of [92.4,109.6])put(x,z,x<100?+(z%24<-9):-(z%24>-9));
   for(const [x,z] of [[446,-438],[442.5,-456],[443,-474],[454,-496],[474,-500],[490,-486],[494,-468],[492,-444],[478,-431],[460,-429]])put(x,z,1);
   for(const z of [312,326,340])put(263.4,z,1);
   streetLamps('Thayer Street',34,(x,z)=>z>-460&&z<130);streetLamps('College Street',40,x=>x<-120&&x>-430);
   streetLamps('Waterman Street',44,x=>x>-330&&x<290);streetLamps('Prospect Street',44,(x,z)=>z>-330&&z<100);
   streetLamps('Angell Street',44,x=>x>-330&&x<290);streetLamps('George Street',44,x=>x<330);streetLamps('Brown Street',44);
-}
-
-// A scaled interpretation of Martin Puryear's 2014 Slavery Memorial, with
-// context in the Quiet Green and University Hall entries. No challenge here.
-function slaveryMemorial(){
-  const x=-70.7,z=-51,g=group(campus,x,0,z,-PI/2);
-  const ironwork='#4d4342',cut=form('polishedSteel',()=>new T.MeshBasicMaterial({color:'#e1f4ff'}));
-  shade(g,0,0,4.57,4.57);block(x,z,2.72,2.72,2.41);
-  ball(g,ironwork,0,-.05,0,1.41,1.34,1.41,3);
-  const link=group(g,0,1.31,0,.41);
-  const base=ring(link,ironwork,0,0,0,.29,.117,28);
-  base.scale.y*=1.62;
-  const split=group(link,0,.51,0,PI/2);
-  for(let j=0;j<8;j++){
-    const t=j*PI/8;
-    rod(split,ironwork,[.316*cos(t),-.323*sin(t),0],[.316*cos(t+PI/8),-.323*sin(t+PI/8),0],.107);
-  }
-  for(let s of [-1,1]){
-    const y=s===1?.49:.38;
-    cyl(split,ironwork,.316*s,y*.5,0,.108,y);
-    cyl(split,cut,.316*s,y+.015,0,.11,.035);
-  }
-  const plinth=group(g,3.3,0,-.1,-.16);
-  box(plinth,'#665e59',0,.65,0,1.99,1.33,.43);
-  box(plinth,'#afa699',0,1.325,0,2,.051,.44);
-  block(x+.1,z+3.3,.88,2.03,1.36);
-  plane(plinth,label('Slavery Memorial','#f3ead2','#574e48',63,712),0,.96,.22,1.76,.32);
-  plane(plinth,label('MARTIN  PURYEAR    ·    2014','#e9ded0','#574e48',42,744),0,.628,.22,1.76,.31);
-  shade(plinth,0,0,2.74,1.45);
 }

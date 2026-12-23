@@ -36,13 +36,13 @@ function addPerson(x,z,yaw,look,walks=false){
 // Someone who sits on a bench from the start. They take no random numbers from the crowd's sequence.
 function sitDown(x,z,yaw,look){
   const kept=crowdSeed;
-  try{const p=addPerson(x,z,yaw,look);if(look.chair){look.chair=false;look.season='';dressPerson(look)}p.role='sit';p.bench=true;p.seat={x,z,yaw,by:p};p.phone=look.r[9]<.4}finally{crowdSeed=kept}
+  try{const p=addPerson(x,z,yaw,look);if(look.chair){look.chair=false;look.season='';dressPerson(look)}p.role='sit';p.bench=true;p.seat={x,z,yaw,by:p};p.phone=look.r[9]<.4;p.nerve=look.r[8]}finally{crowdSeed=kept}
 }
 const dogCount=5,dogCoats=[['#8a5a34','#e9d3ab',0],['#2f2a29','#a5673f',3],['#d9c3a0','#f6ecd6',2],['#f1ece2','#5b4334',1],['#6d6a68','#cfcac2',2]];
 function buildCrowd(){
   const n=people.length+crowd.guests.length;
   crowd.cast=new Cast(dynamic,n);
-  crowd.shades=new T.InstancedMesh(planeGeo,shadeMat.clone(),n+dogCount);
+  crowd.shades=new T.InstancedMesh(planeGeo,shadeMat.clone(),n+dogCount+loose.length);
   crowd.shades.instanceMatrix.setUsage(T.DynamicDrawUsage);crowd.shades.frustumCulled=false;crowd.shades.instanceMatrix.array.fill(0);dynamic.add(crowd.shades);
   crowd.pups=new Folk(dogCount,2);crowd.pups.frustumCulled=false;dynamic.add(crowd.pups);
   for(let i=0;i<dogCount;i++){
@@ -50,10 +50,7 @@ function buildCrowd(){
     look.dye.fill(packHue(coat));look.dye[TRIM]=packHue(mark);look.dye[HATS]=packHue(accents[i]);
     crowd.dogs.push({x:0,z:0,yaw:0,step:0,owner:null,look,size:[1,1.12,.86,.7,1.05][i]});
   }
-  // Seats on the benches. A bench is a wall that knows which way it faces.
-  for(const b of barriers)if(b.bench!==undefined)for(const s of [-.75,.75]){
-    const x=b.x+cos(b.bench)*s,z=b.z-sin(b.bench)*s;crowd.seats.push({x,z,yaw:b.bench,by:people.find(p=>p.bench&&hypot(p.x-x,p.z-z)<.8)??null});
-  }
+  countSeats();shadeLoose();
 }
 const tint=new T.Color();
 
@@ -85,7 +82,7 @@ function drawPerson(p,i){
   root4.compose(atV,tipQ,sizeV.setScalar(s));
   const o=p.pose;
   for(let j=0;j<2;j++){o[j*2]=p.arm[j];o[j*2+1]=p.armZ[j];o[4+j]=p.leg[j];o[6+j]=p.face[j];o[8+j]=p.bend[j];o[10+j]=p.knee[j]}
-  giveFolk(p.look,RIGHT,p.phone?1:0);
+  giveFolk(p.look,RIGHT,p.phone?1:p.prop??0);
   crowd.cast.add(root4,o,p.look,p.look.chair?SEAT:0);
   const flat=p.fall?.7+.3*abs(cos(p.fall.angle)):1;
   spot4.makeRotationX(-PI/2).scale(sizeV.set(1.5*s*(2-flat),1.05*s*(2-flat),1)).setPosition(p.x,street+.05,p.z);
@@ -380,7 +377,7 @@ function meet(p,at,reach,vx,vz,speed){
   startFall(body,vx/speed*e*carry+nx*side,[2.1,2.5,2.9][m]+e*[.12,.13,.17][m],vz/speed*e*carry+nz*side,(m?-1:1)*(2.6+e*.3),chance(.7,1.5));
   if(p.g)p.fall=body;
   if(p.cycle){p.tilt=0;rockCar(p.cycle,3);note(1320,.5,.05,'sine',.05)}
-  if(p.seat){p.seat.by=null;p.seat=null;p.role='walk'}
+  if(p.seat){p.seat.by=null;p.seat=null;p.role='walk';p.tilt=p.prop=0}
   p.push=0;p.dodge=0;p.react=null;p.kerb=0;
   scatter(at.x,1.1,at.z,vx,vz,5+floor(e*.35));
   speak(p,p.cycle?'cycle':p.phone?'phone':'knock');thud(e);puff(at.x,.1,at.z,4,'dust',1,vx,vz);
@@ -562,9 +559,9 @@ function castRole(p,w,spare){
   }else if(q<.49){p.phone=true;p.pace=chance(.75,1.05)}
   else if(q<.57+(1-crowd.bustle)*.12){const d=crowd.dogs.find(d=>!d.owner);if(d&&distance(p,player)>20){d.owner=p;p.dog=d;d.x=p.x;d.z=p.z;d.yaw=p.yaw;p.pace=chance(.9,1.25)}}
   else if(q<.72){
-    const s=crowd.seats.filter(s=>!s.by&&distance(s,player)<70&&(distance(s,player)>26||p.born<0)&&elevation(s.x,s.z)>-60);
+    const s=crowd.seats.filter(s=>!s.by&&!s.gone&&distance(s,player)<70&&(distance(s,player)>26||p.born<0)&&elevation(s.x,s.z)>-60);
     if(!s.length)return;
-    p.seat=choose(s);p.seat.by=p;p.role='sit';p.x=p.seat.x+sin(p.seat.yaw)*.06;p.z=p.seat.z+cos(p.seat.yaw)*.06;p.yaw=p.seat.yaw;p.phone=chance()<.5;
+    const at=choose(s);p.phone=chance()<.5;sitOn(p,at);
   }else if(q<.86&&!w.quiet){
     // A chat beside the path.
     const side=chance()<.5?-1:1,off=w.w/2+.9,x=p.x-(w.Z-w.z)/w.l*off*side,z=p.z+(w.X-w.x)/w.l*off*side,n=chance()<.6?1:2;
@@ -576,7 +573,7 @@ function castRole(p,w,spare){
 const nearRoad=(r,x,z)=>{for(let i=0;i<r.p.length-2;i+=2)if(abs(r.p[i]-x)<200&&fromLine({x:r.p[i],z:r.p[i+1],X:r.p[i+2],Z:r.p[i+3]},x,z)<r.w/2+.4)return true;return false};
 function leaveRole(p){
   if(p.seat)p.seat.by=null;if(p.dog)p.dog.owner=null;
-  Object.assign(p,{role:'walk',seat:null,dog:null,lead:null,phone:false,tilt:0,y:0,kerb:0,react:null});
+  Object.assign(p,{role:'walk',seat:null,dog:null,lead:null,phone:false,prop:0,tilt:0,y:0,kerb:0,react:null});
 }
 // Put a walker back on a path near Bruno, but not where it would pop up in view.
 function placeWalker(p,fresh,spare=()=>null){
@@ -656,7 +653,7 @@ function moveCrowd(dt){
       const wanted=i-walkerFrom()<out,d=distance(p,player);
       if(!wanted&&p.shown&&(d>52&&!inSight(p.x,p.z)||d>crowdAhead||state.activity||crowd.off)){p.shown=false;p.fall=null;leaveRole(p)}
       else if(wanted&&(!p.shown||d>crowdEdge(p.x,p.z)+6)){if(p.shown)leaveRole(p);p.shown=placeWalker(p,fresh,spare)}
-    }else p.shown=distance(p,player)<(inView(p.x,p.z)?170:crowdBehind);
+    }else p.shown=!staysIn(p)&&distance(p,player)<(inView(p.x,p.z)?170:crowdBehind);
     if(p.shown)movePerson(p,dt,fast,heading);
     drawPerson(p,i);
   });
@@ -718,12 +715,22 @@ function movePerson(p,dt,fast,[hx,hz]){
     const c=p.scare;if(c){if(c.v>.5&&distance(p,c)<c.len/2+5&&t<p.dodge+5){stride(p,0);return}p.scare=null}
     if(t>p.dodge+1.5)p.dodge=0;
   }
+  // Back to the chair he or she fell out of.
+  if(!p.seat&&p.stool&&!p.stool.by&&!p.stool.gone&&distance(p,p.home)<1.5&&!p.react)sitOn(p,p.stool);
   if(p.seat){
-    const s=sin(t*.9+p.pace*7)*(prefs.motion?1:0);
-    stride(p,0);p.y=-SEAT*p.look.scale+.03;p.leg[0]=-1.45;p.leg[1]=-1.4;p.knee[0]=1.4+.06*s;p.knee[1]=p.nerve>.6?1.75:1.32;
+    p.seat.by??=p;
+    const s=sin(t*.9+p.pace*7)*(prefs.motion?1:0),{h=.55,lean=0,mates}=p.seat,mate=!p.phone&&!p.prop&&mates?.find(o=>o.by?.shown||o.by&&o.by===state.sit);
+    stride(p,0);p.tilt=lean;p.y=h+.075-HIP*p.look.scale*cos(lean);p.leg[0]=-1.45;p.leg[1]=-1.4;p.knee[0]=1.4+.06*s-lean*.8;p.knee[1]=(p.nerve>.6?1.75:1.32)-lean*.8;
     p.arm[0]=-.42-.08*s;p.bend[0]=.75;p.arm[1]=p.phone?-.55:-.4+.2*max(0,s);p.bend[1]=p.phone?1.3:.7;p.armZ[0]=.1;p.armZ[1]=-.1;
     if(p.look.kit[LEFT]===1){p.arm[0]=-.5;p.bend[0]=1.2+.45*max(0,sin(t*.5+p.pace*9)-.6)}
-    p.face[0]=p.phone?0:.5*sin(t*.31+p.pace*8);p.face[1]=p.phone?.45:0;
+    p.face[0]=p.phone?0:.5*sin(t*.31+p.pace*8);p.face[1]=(p.phone?.45:0)-lean*.7;
+    if(lean){p.arm[0]=-.2;p.bend[0]=.95;p.armZ[0]=-.3;if(!p.phone){p.arm[1]=-.2;p.bend[1]=.95+.1*s;p.armZ[1]=.3}}
+    if(p.prop){for(const i of [0,1]){p.arm[i]=p.prop===3?-.5:-.62;p.bend[i]=(p.prop===3?.72:1.05)+(p.prop===3?.05*sin(t*7+i*2+p.pace*9)*(prefs.motion?1:0):0);p.armZ[i]=(i?-1:1)*.2}p.face[0]=.12*sin(t*.31+p.pace*8);p.face[1]=.34-lean*.6}
+    else if(mate){
+      // Two who sit together talk, one after the other, with their hands.
+      const a=atan2(mate.x-p.x,mate.z-p.z)-p.yaw,g=sin(t*.6+(p.x>mate.x?0:PI)),say=sin(t*3.3+p.pace*5)*(prefs.motion?1:0);
+      p.face[0]=clamp(atan2(sin(a),cos(a)),-1.05,1.05);p.face[1]=.04*say*max(0,g)-lean*.5;if(g>.1&&!p.look.kit[LEFT]){p.arm[0]=-.55;p.bend[0]=1.2+.35*say*g}
+    }
     if(p.wave>t){p.arm[1]=0;p.armZ[1]=2.5+.12*sin(t*13);p.bend[1]=.25+.3*sin(t*13)}
     return;
   }

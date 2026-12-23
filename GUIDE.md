@@ -34,6 +34,7 @@ You arrive on the Main Green facing the red-brick façade of University Hall. Lo
 | Climb or descend while flying | Space or Q | RB or LB |
 | Explore, enter or use a room | F | X |
 | Catch a bus or get off | F | X |
+| Sit down on a chair or bench, stand up | F | X |
 | Wave, ring the bell or honk | R to wave, B for the vehicle | Press the left stick |
 | Follow the next suggestion | G | Press the right stick |
 | Map, journal, settings | M, J, H | Y, Back, Start |
@@ -88,6 +89,10 @@ Press **5** and hold **Space** (A on a gamepad, the web button on touch). Bruno 
 - **Tricks** with R in the air score style, shown beside the speed. Landing at speed ends in a roll.
 
 On touch, the arrow is the zip and the star is the trick. On a gamepad they are a trigger and RB, and LB dives. Your longest web run is kept. With ambient motion off the camera stays level and the tumbling is left out.
+
+## Take a seat
+
+The Main Green has its loose chairs: low Adirondack chairs in charcoal and cardinal red, stacking armchairs and small round tables, left wherever people last sat. Walk up to a free chair, a bench or a picnic table on foot and press **F** or tap **Sit**. Bruno leans back, and the view turns freely. Any step gets him up again. He can also push an empty chair across the lawn, and a bicycle sends it skidding. Chairs are put away for events and runs.
 
 ## Catch a bus
 

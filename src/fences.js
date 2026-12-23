@@ -408,8 +408,8 @@ function raiseFences(){
   const ours=p=>{for(let i=0;i<p.length;i+=2)if(p[i]<-107||p[i]>100.4||p[i+1]<-85.5||p[i+1]>89||p[i]>-104&&p[i+1]>-78&&p[i+1]<84.5)return false;return true};
   campusData.lines=campusData.lines.filter(line=>{
     const [k,packed]=line,p=unpack(packed);
-    // The wall round Bronze Bruno is low enough to step over: the bear can be reached from every side.
-    if(k==='w'&&hypot(p[0]-34,p[1]+54.1)<.2)line[2]=3.5;
+    // The walls round Bronze Bruno are low enough to step over: the bear can be reached from every side.
+    if(k==='w'&&p[0]>33&&p[0]<43&&p[1]>-55&&p[1]<-48)line[2]=3.5;
     return k!=='f'||!ours(p);
   });
   // The benches of the forecourt are the stone ones, and lamps and trees leave the ways through open.

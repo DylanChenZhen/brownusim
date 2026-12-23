@@ -49,10 +49,15 @@ function toWalk(s,bay){
   if(best===null)return s;
   const n=max(1,round(s.l/bay));return slide(s,(clamp(round((best/s.l+.5)*n-.5),0,n-1)+.5)*s.l/n-s.l/2);
 }
+// Every walk and street with its length and the box around it.
+const wayBoxes=()=>wayBoxes.list??=[...walks,...roads].map(({p})=>{
+  let l=Infinity,r=-Infinity,n=Infinity,s=-Infinity;for(let i=0;i<p.length;i+=2){l=min(l,p[i]);r=max(r,p[i]);n=min(n,p[i+1]);s=max(s,p[i+1])}
+  return {p,l,r,n,s,long:pathLength(p)};
+});
 // Whether the posts of a porch would stand on a walk or drive that goes past the door.
 function postsOnWalk(s,{kind,w=kind==='porch'?6:3.2,d=kind==='porch'?2.1:1.7}){
-  for(const {p} of [...walks,...roads]){
-    let long=0;for(let i=0;i<p.length-2;i+=2)long+=hypot(p[i+2]-p[i],p[i+3]-p[i+1]);
+  for(const {p,l,r,n,s:south,long} of wayBoxes()){
+    if(s.x<l-8||s.x>r+8||s.z<n-8||s.z>south+8)continue;
     for(let i=0,at=0;i<p.length-2;i+=2){
       const l=hypot(p[i+2]-p[i],p[i+3]-p[i+1]);
       if(segmentGap(s.x,s.z,[p[i],p[i+1],p[i+2],p[i+3]])<8)for(let k=0;k<l;k+=.4){

@@ -380,7 +380,8 @@ function poseBear(rig,p){
   }
   // Leaning into a turn and into a change of speed; the head turns first.
   if(m<2&&!p.air){body.rotation.z+=(p.lean||0)*(m?.2:.42);body.rotation.x-=(p.push||0)*(m?.5:1);head.rotation.y-=(p.lean||0)*.9}
-  if(p.idle)p.idle(rig,t);
+  if(p.sit)poseSeated(rig,p.sit,p.still?0:t);
+  if(p.idle&&!p.sit)p.idle(rig,t);
   if(p.cheer&&!m&&!p.air){
     const h=abs(sin(t*7.5));body.position.y=.17*h;for(let i=0;i<2;i++){const s=i?1:-1;arms[i].rotation.set(.25,0,s*(2.45+.25*sin(t*15)));fores[i].rotation.x=.3;legs[i].rotation.x=.12*(1-h);shins[i].rotation.x=-.2*(1-h)}head.rotation.x=.14;
   }

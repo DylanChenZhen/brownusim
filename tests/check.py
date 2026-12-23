@@ -346,7 +346,7 @@ def sun(js):
 
 def landing(page,js,step):
     # A bench with open ground on both long sides: jump on from the south, walk off to the north.
-    b=js("""sim.barriers.find(b=>b.h===1.1&&b.d<1&&!sim.isBlocked(b.x,b.s+1.6,.6)&&!sim.isBlocked(b.x,b.n-2.5,.6)&&!sim.isBlocked(b.x,b.s+.6,.51)
+    b=js("""sim.furniture.items.filter(i=>i.k.name==='bench').map(i=>i.wall).find(b=>b.d<1&&!sim.isBlocked(b.x,b.s+1.6,.6)&&!sim.isBlocked(b.x,b.n-2.5,.6)&&!sim.isBlocked(b.x,b.s+.6,.51)
       &&sim.barriers.every(o=>o===b||o.r<b.l-3||o.l>b.r+3||o.s<b.n-3||o.n>b.s+3))""")
     assert b,'no open bench'
     top=lambda:js("[sim.player.y,sim.player.ground,sim.player.z,sim.state.landAt]")

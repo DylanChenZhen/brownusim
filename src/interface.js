@@ -140,6 +140,7 @@ function bindUI(){
 function interact(){
   if(state.run)return;
   if(state.bus){askOff();return}
+  if(!state.activity&&(state.sit||!state.near&&!state.classmate&&!state.hail)&&useSeat())return;
   if(state.hail&&!state.near&&!state.classmate&&!state.activity){hailBus(state.hail);return}
   if(state.activity?.i===BAND){bandView(state.activity);return}
   if(state.activity?.i===-1){const r=state.activity.room;r.inspect(r);return}
@@ -192,9 +193,9 @@ function controlLists(){
   return {
     touch:['Touch',keyRows([['Move','Stick'],['Look around','Drag'],['Zoom','Pinch'],['First person','Zoom in fully, then again'],['Explore','Tap the name'],['Jump / climb',pic('jump')],['Sprint / boost',pic('arrow')],['Wave / say hello',pic('paw')],['Bell / horn',pic('bell')+' '+pic('sound')],['Swing · hold',pic('web')],['Web zip · hold to perch',pic('arrow')],['Trick in the air',pic('star')],['Descend / dive',pic('down')],['Map',pic('map')]])],
     keyboard:['Keyboard',`<p class="small">Drag to look and scroll to zoom. In a vehicle, steer with A and D. Use the arrow keys to turn on foot. In Swing, steer with A and D or the mouse. Hold Space and let go on the way up: early to fly far, late to fly high. Shift pulls you forward. Keep it held to land on a lamp post or roof corner ahead, then press Space to launch. Press Space on a wall to leap off it.</p>
-    ${keyRows([['Move','W A S D'],['Jump / climb','Space'],['Run / boost','Shift'],['Glide down','Q'],['Look up / down','PgUp / PgDn'],['Zoom in / out','+ / −'],['Travel modes','1 – 5'],['Swing · hold','Space / click'],['Web zip / perch','Shift'],['Dive in Swing','Q'],['Trick in the air','R'],['Climb / run on walls','W into wall'],['Explore / wave','F / R'],['First person','X'],['Next goal','G'],['Map / events','M / E'],['Journal / photo','J / P'],['Sound / help','V / H'],['Bell / horn','B'],['Play together','T'],['Close / leave event','Esc']])}`],
+    ${keyRows([['Move','W A S D'],['Jump / climb','Space'],['Run / boost','Shift'],['Glide down','Q'],['Look up / down','PgUp / PgDn'],['Zoom in / out','+ / −'],['Travel modes','1 – 5'],['Swing · hold','Space / click'],['Web zip / perch','Shift'],['Dive in Swing','Q'],['Trick in the air','R'],['Climb / run on walls','W into wall'],['Explore, sit / wave','F / R'],['First person','X'],['Next goal','G'],['Map / events','M / E'],['Journal / photo','J / P'],['Sound / help','V / H'],['Bell / horn','B'],['Play together','T'],['Close / leave event','Esc']])}`],
     gamepad:['Gamepad',`${!navigator.getGamepads&&!isSecureContext?'<p class="small" id="padNote">This browser only allows gamepads on secure pages. Open the game file directly, or from localhost or an https address.</p>':''}
-    ${keyRows([['Move / look','Sticks'],['Jump / boost','A'],['Explore','X'],['Wave / bell','L3'],['Next goal','R3'],['First person','LB'],['Boost','RT / LT'],['Glide up / down','RB / LB'],['Travel modes','D-pad'],['Select Swing','Left twice'],['Swing · hold','A'],['Web zip / perch','RT / LT'],['Dive','LB'],['Trick in the air','RB'],['Map','Y'],['Journal','Back'],['Settings','Start'],['Close / leave event','B'],['Menus','D-pad / A'],['Sliders, lists','LB / RB']])}`]
+    ${keyRows([['Move / look','Sticks'],['Jump / boost','A'],['Explore / sit','X'],['Wave / bell','L3'],['Next goal','R3'],['First person','LB'],['Boost','RT / LT'],['Glide up / down','RB / LB'],['Travel modes','D-pad'],['Select Swing','Left twice'],['Swing · hold','A'],['Web zip / perch','RT / LT'],['Dive','LB'],['Trick in the air','RB'],['Map','Y'],['Journal','Back'],['Settings','Start'],['Close / leave event','B'],['Menus','D-pad / A'],['Sliders, lists','LB / RB']])}`]
   };
 }
 function settingsPanel(){

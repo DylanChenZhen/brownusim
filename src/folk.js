@@ -258,6 +258,9 @@ function personShape(fine){
   bag(cord([[.22,.95,.1],[.06,1.17,.16],[-.1,1.36,.09],[-.12,1.395,0],[-.06,1.3,-.14],[.2,.96,-.12]],.014,4,1.8),manyOf(3));
   // In the hands: a phone on the right; a coffee, books or a laptop on the left.
   part(put(crate(.066,.13,.014),0,-.59,.052,.25),ARM+1,INK,RIGHT,manyOf(1),1);
+  // On the lap of someone who sits: an open book or a laptop.
+  for(const s of [-1,1]){part(put(crate(.16,.012,.23),s*.078,1.06,.37,.75,0,s*.2),BODY,PAPER,RIGHT,manyOf(2));part(put(crate(.17,.01,.245),s*.08,1.05,.375,.75,0,s*.2),BODY,HATS,RIGHT,manyOf(2))}
+  part(put(crate(.33,.018,.23),0,1,.36),BODY,STEEL,RIGHT,manyOf(3));part(put(crate(.33,.22,.012),0,1.11,.5,.28),BODY,STEEL,RIGHT,manyOf(3));
   part(put(tube([[-.075,.03,.03],[.06,.04,.04]],L),0,-.585,.07,-1.4),ARM,PAPER,LEFT,manyOf(1),1);
   part(put(tube([[-.035,.039,.039],[.025,.042,.042]],L),0,-.585,.07,-1.4),ARM,HATS,LEFT,manyOf(1),1);
   part(put(tube([[.055,.045,.045],[.08,.04,.04]],L),0,-.585,.07,-1.4),ARM,INK,LEFT,manyOf(1),1);

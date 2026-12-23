@@ -91,7 +91,7 @@ function peerMotion(dt){
     // The same bear as one's own, moved by what came over the line.
     const air=p.mode===SWING?p.y>.5:!p.mode&&p.y>groundHeight(x,z,.51,y)+.12;
     body.rotation.x=[0,-.16,0,-.22,air?-.24:0][p.mode];
-    poseBear(actor.rig,{mode:p.mode,phase:actor.phase,speed:p.speed,air,vY:0,t:state.time,still:!prefs.motion,lean:prefs.motion?actor.lean:0,push:0,wave:p.wave});
+    poseBear(actor.rig,{mode:p.mode,phase:actor.phase,speed:p.speed,air,vY:0,t:state.time,sit:!p.mode&&p.speed<.1&&seatUnder(p.x,p.z),still:!prefs.motion,lean:prefs.motion?actor.lean:0,push:0,wave:p.wave});
     if(p.mode===SWING&&air){const {arms,legs}=actor.rig;arms[1].rotation.set(1.42,0,2.61);arms[0].rotation.set(0,0,-1.01);legs[0].rotation.x=-.62;legs[1].rotation.x=.62}
     actor.rig.setMood(p.wave?'glad':'calm');actor.rig.face(state.time+actor.slot,!prefs.motion);
     turnWheels(vehicles[p.mode],actor.phase,actor.lean);

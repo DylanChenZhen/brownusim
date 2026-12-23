@@ -80,7 +80,7 @@ function beginEvent(i,initial,roomId){
   closePanel();clearTimeout(toastTimeout);$('notice').classList.remove('show');
   const e=i===TOUR?state:i===CLASS_PHOTO?classPhoto:i===BAND?bandShow:i===WATERFIRE?riverRide:roomId?{...interiors[roomId],hour:state.hour,season:state.season}:events[i];
   const act=state.activity={i,name:i===TOUR?'Campus tour':e.name,t:0,score:0,group:group(scene),temp:group(dynamic),initial:initial||{season:state.season,hour:state.hour,x:player.x,y:player.y,z:player.z,facing:player.facing,yaw:state.yaw,pitch:state.pitch,zoom:state.zoom,mode:state.mode,target:state.target},done:false};
-  state.season=e.season;state.hour=e.hour;
+  state.season=e.season;state.hour=e.hour;strikeChairs();
   state.locked=[TOUR,WATERFIRE,BAND,CLASS_PHOTO,1,2,3].includes(i);
   document.body.classList.add('event');
   document.body.classList.toggle('locked',state.locked);

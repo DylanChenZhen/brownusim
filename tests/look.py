@@ -122,7 +122,7 @@ def printed(b):
     assert js("sim.prefs.style") == 'Comic' and js("sim.sanitize({style:'Oil'}).style") == 'Comic' and js("sim.sanitize({style:'Inked'}).style") == 'Inked'
     js("()=>{sim.prefs.motion=false;sim.prefs.quality='High';sim.state.season='Fall';sim.state.hour=15.5;sim.applyWeather()}")
     views = {'lawn': "sim.teleport(4.6,0,Math.PI/2)", 'street': "sim.travel(sim.locations.find(p=>p.id==='thayer'))",
-             'roof': "sim.teleport(-125,52,1.95,3);sim.player.y=50;sim.state.liftTo=0;sim.state.pitch=-1.05"}
+             'roof': "sim.teleport(-125,52,.4,3);sim.player.y=50;sim.state.liftTo=0;sim.state.pitch=-1.05"}
     for name, go in views.items():
         got = {}
         for style in ('Inked', 'Comic'):

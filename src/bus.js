@@ -4,7 +4,7 @@ const busName=c=>c.paint===liveries[1].paint?'Brown shuttle':'city bus';
 let hail=null; // The bus that has been flagged down and is pulling up.
 // A bus close enough to wave to, for the prompt.
 function busNear(){
-  if(state.mode||!player.ground||player.y>2||player.fall||state.run||state.bus||hail||state.activity||!prefs.motion)return null;
+  if(state.mode||!player.ground||player.y>2||player.fall||state.run||state.bus||state.sit||hail||state.activity||!prefs.motion)return null;
   let best=17,found=null;
   for(const c of traffic.cars){
     if(c.kind!==BUS||c.left>state.time)continue;

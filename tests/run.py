@@ -13,7 +13,7 @@ def main():
     if index.read_text(encoding='utf-8') != fresh:
         build.write(fresh, index)  # Atomically, for a page or server reading it now.
         print('Rebuilt index.html from src/')
-    import album, astronomy, band, boards, browser, budget, bus, campus_life, campus_map, challenge, check, classmates, collect, controls, crowd, csp, directory, fences, friends, graduation, halls, hill, layout, look, navigation, online_play, pacing, passages, people, postcards, relay, risd, runs, server, skyline, stage, start, swing, tour, traffic, view, visits, waterfire
+    import album, astronomy, band, boards, browser, budget, bus, campus_life, campus_map, challenge, check, classmates, collect, controls, crowd, csp, directory, fences, friends, furniture, graduation, halls, hill, layout, look, navigation, online_play, pacing, passages, people, postcards, relay, review, risd, runs, server, skyline, stage, start, statues, swing, tour, traffic, view, visits, waterfire
     from preview import sync_playwright
     from sim import test_page
     from serve import Campus
@@ -63,9 +63,14 @@ def main():
         fresh_browser(lambda b: collect.eyes(*test_page(b,csp=True)))
         fresh_browser(collect.phone)
         fresh_browser(lambda b: hill.run(*test_page(b,csp=True)))
+        fresh_browser(lambda b: review.run(*test_page(b)))
         fresh_browser(lambda b: skyline.run(*test_page(b)))
         fresh_browser(lambda b: halls.run(*test_page(b)))
         fresh_browser(lambda b: swing.run(*test_page(b)))
+        fresh_browser(statues.sizes)
+        fresh_browser(statues.standing)
+        fresh_browser(statues.reach)
+        fresh_browser(statues.wave)
         fresh_browser(swing.controls)
         fresh_browser(lambda b: directory.run(*test_page(b)))
         fresh_browser(lambda b: fences.run(*test_page(b)))
@@ -103,6 +108,9 @@ def main():
         fresh_browser(lambda b: people.room(*test_page(b,csp=True)))
         fresh_browser(people.phones)
         fresh_browser(lambda b: people.crowd(*test_page(b)))
+        fresh_browser(lambda b: furniture.run(*test_page(b)))
+        fresh_browser(lambda b: furniture.sitting(*test_page(b)))
+        fresh_browser(furniture.touch)
         fresh_browser(relay.run)
         fresh_browser(csp.run)
         fresh_browser(csp.scenes)

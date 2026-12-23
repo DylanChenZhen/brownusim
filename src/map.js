@@ -143,7 +143,7 @@ function addDiscovery(p){
 function updateLocation(){
   if(state.activity||state.photo)return;
   let d=Infinity,near=null;
-  if(player.y<5)for(let p of [...locations,...bears]){
+  if(player.y<5&&!state.sit)for(let p of [...locations,...bears]){
     const l=distance(p,player);
     if(l<d&&(l<p.radius||atDoor(p))){d=l;near=p}
   }
@@ -155,11 +155,11 @@ function updateLocation(){
   if(state.target?.spot&&distance(player,state.target)<state.target.radius&&player.y<5){toast('You’ve reached '+state.target.name,'flag');state.target=null}
   const focus=near?.id==='main'?null:near;
   const doorway=!!atDoor(focus);
-  const classmate=!focus&&!state.first&&!state.target?closestStudent():null;
+  const classmate=!focus&&!state.first&&!state.target&&!state.sit?closestStudent():null;
   if(state.near!==focus||state.doorway!==doorway||state.classmate!==classmate){
     state.near=focus;state.doorway=doorway;state.classmate=classmate;exploreHint();
   }
-  offerBus();
+  offerBus();offerSeat();
   const marker=$('marker');
   let dest=state.run?null:state.target,guide=updateRouteGuide();
   if(dest){
@@ -180,7 +180,7 @@ function inputKind(kind){
   if(state.photo)photoHint();
   // A sound left on from an earlier visit cannot start from a gamepad press; startAudio says so.
   if(kind==='gamepad')startAudio();
-  if((state.near||state.classmate)&&!state.activity)exploreHint();else if($('busStop'))offerBus();
+  if((state.near||state.classmate)&&!state.activity)exploreHint();else if($('busStop'))offerBus();else if($('sitDown'))offerSeat();
   if($('goal')){delete $('goal').dataset.key;updateGoal()}
 }
 function exploreHint(){

@@ -221,7 +221,7 @@ function faceHalos(){
 function atmosphere(){
   // Each lamp has its glow, and a street lamp also a pool of light on the ground.
   const bulbs=lamps.filter(l=>l.parent!==mobileFlags),flat=new T.Quaternion(),up=V(0,0,1);
-  halos=glowSet(scene,[...bulbs.map(l=>({x:l.x,y:(l.y??5.14)+elevation(l.x,l.z),z:l.z,size:l.size??3.6})),
+  halos=glowSet(scene,[...bulbs.map(l=>({x:l.x,y:(l.y??lampLight)+elevation(l.x,l.z),z:l.z,size:l.size??3.6})),
     ...bulbs.filter(l=>l.y===undefined).map(l=>({x:l.x,y:elevation(l.x,l.z)+.09,z:l.z,size:11,dim:.42,lie:flat.clone().setFromUnitVectors(up,groundNormal(l.x,l.z,4))}))],{map:drawnGlow(),color:'#ffb648'});
   // Falling leaves and snow: one instanced mesh per leaf colour, placed by airMotion(). Each takes the same random
   // draws as a ground leaf (size, colour, turn), so the rest of the layout's random sequence doesn't shift.
@@ -249,9 +249,9 @@ function applyWeather(lightOnly=false){
   halos.visible=night;
   for(const m of wallNight)m.emissiveIntensity=night?.95:0;
   glassMat.emissive.set(night?'#f9a84e':'#0c101a');
-  lampGlow.emissiveIntensity=night?1.8:.32;
+  lampGlow.emissiveIntensity=night?1.8:.32;furnitureNight.value=+night;furnitureSnow.value=+winter;
   if(lightOnly){updateWeather();return}
-  tintLand(({Fall:'#a2b566',Summer:'#8db363',Spring:'#a0c271',Winter:'#fbfcfa'})[season]);dressForest();
+  tintLand(({Fall:'#a2b566',Summer:'#8db363',Spring:'#a0c271',Winter:'#fbfcfa'})[season]);dressForest();snowCover.value=+winter;
   hedge.color.set(winter?'#d5dfe1':'#65833f');sage.color.set(winter?'#fbf9f1':'#94a44b');
   grassMats.forEach((m,i)=>m.color.set(winter?'#a9b1a6':['#566d33','#748a3d'][i]));
   treeMats.forEach((set,i)=>set.forEach((mat,k)=>mat.color.set(leafColors[season][i]).multiplyScalar([.78,.97,1.12,1.21][k])));

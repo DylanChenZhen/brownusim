@@ -101,7 +101,7 @@ function stageBank(g){
   const old=lamps.length,spots=[],lights=[];
   for(let i=-12;i<=12;i++){
     const z=i*17;
-    lamp(shore+6.2,z,0,PI/2,g);lights.push({x:shore+6.2,y:5.14,z,size:4});
+    lamp(shore+6.2,z,0,PI/2,g);lights.push({x:shore+6.2,y:lampLight,z,size:4});
     if(i%3===0){box(g,'#874930',shore+7.4,.5,z+4,.62,.1,3);box(g,'#884627',shore+7.8,.9,z+4,.1,.55,3)}
     if(i%2)student(g,shore+3.3+(i&2)*.4,z+2,west+sin(z)*.4);
     spots.push([shore+11.5,z+8.5,rnd(.62,.82)]);if(i%2)spots.push([westBank-12,z,rnd(.6,.75)]);

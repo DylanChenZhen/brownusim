@@ -38,7 +38,7 @@ const tourStops=[
    from:[116,3.7,147],to:[119.5,2.12,141.5],portrait:[[118.6,3.7,152],[118.9,2.3,149]],look:[118.6,1.4,130],fov:48},
   {id:'ittleson',date:'Winter · Ittleson Quad',title:'Face to face with Indomitable',
    text:'This ten-foot bronze bear guards the athletics complex. Four bears are hiding in plain sight around campus. Find them all for a gold jersey.',
-   from:[430,2.2,-423.5],to:[435,1.54,-430.9],look:[444,2.2,-428],fov:52,season:'Winter',hour:11.2},
+   from:[433.4,3.6,-412.6],to:[437.6,1.7,-419.4],look:[443.8,3.7,-427.9],fov:56,season:'Winter',hour:11.2},
   {id:'lindemann',inside:'lindemann',date:'March · The Lindemann',title:'A hall that changes shape',
    text:'Behind this silver façade, moving walls and seating can turn the main hall from a concert space into a theater or an experimental studio.',
    from:[115.6,7.4,-178.4],to:[100.6,4,-176.5],look:[100.6,8.1,-196.6],fov:65,season:'Spring',hour:16},

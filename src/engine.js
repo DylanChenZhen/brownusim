@@ -301,7 +301,7 @@ function mergeShapes(shapes,mat){
   const index=new (n>65535?Uint32Array:Uint16Array)(k),spans=[],v=new T.Vector3(),e=new T.Matrix3();
   n=k=0;
   for(const [geo,list] of shapes){
-    const {position:p,normal:q,uv:t}=geo.attributes,ix=geo.index;
+    const {position:p,normal:q,uv:t,color:tone}=geo.attributes,ix=geo.index;
     for(const [mtx,c] of list){
       e.setFromMatrix4(mtx);
       const [a,b,c0,d,f,g,h,i,j]=e.elements,X=a*a+b*b+c0*c0,Y=d*d+f*f+g*g,Z=h*h+i*i+j*j,start=k;
@@ -310,7 +310,7 @@ function mergeShapes(shapes,mat){
       for(let o=0;o<p.count;o++,n++){
         v.fromBufferAttribute(p,o).applyMatrix4(mtx).toArray(pos,n*3);
         v.set(q.getX(o)/X,q.getY(o)/Y,q.getZ(o)/Z).applyMatrix3(e).normalize().toArray(dir,n*3);
-        if(paint)c.toArray(paint,n*3);else{uv[n*2]=t.getX(o);uv[n*2+1]=t.getY(o)}
+        if(paint){c.toArray(paint,n*3);if(tone){paint[n*3]*=tone.getX(o);paint[n*3+1]*=tone.getY(o);paint[n*3+2]*=tone.getZ(o)}}else{uv[n*2]=t.getX(o);uv[n*2+1]=t.getY(o)}
       }
     }
   }
@@ -457,7 +457,7 @@ function updateDetail(){
   // Only what is in view is drawn, so the ranges can reach far ahead: nothing pops up close by.
   const factor=quality==='Low'?1:quality==='High'?4:2.6;
   const fx=-sin(v.yaw),fz=-cos(v.yaw),worldY=v.y+elevation(v.x,v.z);
-  clearAir();showChunks(v.x,v.z,treeReach(),quality==='Low'?650:2100,v.y);packForest();
+  clearAir();showChunks(v.x,v.z,treeReach(),quality==='Low'?650:2100,v.y);packForest();tendFurniture();
   for(const o of detail){
     const {spots,spans,source,colors}=o.userData.visibility;
     const out=(spans?o.geometry.index:o.instanceMatrix).array,tint=o.instanceColor?.array;

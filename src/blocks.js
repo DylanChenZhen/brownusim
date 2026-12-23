@@ -2,7 +2,7 @@
 // roofs by kind. The halls with hand-made models are left out (see MODELS in tools/make_map.py).
 const wallNight=[];
 // These get entrances of their own (see campus.js); every other building has a plain door on the street.
-const ownEntrance=new Set(['Pembroke Hall','Alumnae Hall','Andrews Hall','Andrews Commons','Metcalf Hall','Barus & Holley','Watson Center for Information Technology','Watson Institute for International Studies',
+const ownEntrance=new Set(['Pembroke Hall','Alumnae Hall','Andrews Hall','Andrews Commons','Metcalf Hall','Barus & Holley','Watson Center for Information Technology','Watson Institute for International Studies','Brown Center for Students of Color',
   'Page-Robinson Hall','Olney House','Sears House','Diman House','Buxton House','Andrews House','Friedman Hall','Metcalf Research Building','MacMillan Hall','Faculty Club','Maddock Alumni Center',
   'Nelson Fitness Center','Olney-Margolies Athletic Center','Pizzitola Gymnasium','Meehan Auditorium','List Art Building','Robinson Hall']);
 // Four bays by four floors. `draw` paints one window; some are lit at night.
@@ -44,7 +44,7 @@ const officeWall=wallArt('#cfc9bd',(c,w,h)=>grain(c,w,h,5000,.07),(c,g,glow)=>{
   if(!glow){c.fillStyle='rgba(180,215,232,.2)';c.fillRect(10,30,108,22);c.fillStyle='#8d887e';for(const x of [44,80])c.fillRect(x,30,4,72);c.fillStyle='#b5ae9f';c.fillRect(0,110,128,6)}
 });
 const roofMat=persistent('#ffffff',{vertexColors:true,flatShading:true,side:T.DoubleSide});
-const doorMat=persistent('#ffffff',{vertexColors:true,flatShading:true});
+const doorMat=persistent('#ffffff',{vertexColors:true,flatShading:true,side:T.DoubleSide});
 const paints={
   h:['#f3ead2','#e8d9a8','#cfd8d2','#a9bccb','#b8c4a4','#e9cdb6','#f6f2e6','#8fa3ad','#c98f72','#d7c7b3','#b5584a','#7f8f86'],
   brick:['#ffffff','#f2dccb','#ffe6d8','#e2c9bb','#fff0e0'],office:['#fffaf0','#e9dfd2','#d9d3cb','#c9b8a4','#dfe5e8','#cfa58d'],
@@ -62,7 +62,7 @@ function wallQuad(set,a,b,low,high,u0,u1,v0,v1,c){
   }
 }
 function roofFace(set,pts,c){
-  for(let i=1;i<pts.length-1;i++)for(const p of [pts[0],pts[i],pts[i+1]]){set.pos.push(...p);set.col.push(c.r,c.g,c.b)}
+  for(let i=1;i<pts.length-1;i++)for(const p of [pts[0],pts[i],pts[i+1]]){set.pos.push(p[0],p[1],p[2]);set.col.push(c.r,c.g,c.b)}
 }
 // The smallest rectangle around an outline, along one of its walls.
 function fitBox(p){
@@ -152,19 +152,39 @@ function streetDoor(p,kind,bay,trim){
 const surveyedHalls=new Set(['Perry and Marty Granoff Center for the Creative Arts','Engineering Research Center']);
 function raiseBlock(block,index){
   if(block[0]==='t')return; // A terrace: open ground.
+  // On the map the monument on Prospect Terrace is a building too. See rogerWilliams in skyline.js.
+  if(!block[3]&&block[2][0]===-2985&&block[2][1]===-4317)return;
   const list=pairsOf(unpack(block[2])),marks=openMarks(list,block[3]||'');buildBlock(block,index);if(marks)openPassages(list,block[3]||'',marks);
+}
+function shelterSpot(packed){
+  const p=unpack(packed);let x=0,z=0,area=0;for(let i=0,n=p.length;i<n;i+=2){const j=(i+2)%n;x+=p[i]*2/n;z+=p[i+1]*2/n;area+=(p[i]*p[j+1]-p[j]*p[i+1])/2}
+  return x<-630&&x>-735&&z>10&&z<105&&abs(area)<60;
+}
+// Panes on three sides under a thin roof with posts at the corners.
+function glassShelter(p,ground,top,set){
+  const {a,b,c,d,cx,cz}=fitBox(p),at=(u,v)=>[u*cx-v*cz,u*cz+v*cx],long=b-a>d-c,iron_='#3b4146',e=.12;
+  const post=(u,v)=>prism(set,oblong(at,u-.06,u+.06,v-.06,v+.06),ground-.2,top,iron_,false),pane=(u0,v0,u1,v1)=>prism(set,oblong(at,u0,u1,v0,v1),ground+.35,top-.5,'#a9c3cc');
+  for(const u of [a+e,b-e])for(const v of [c+e,d-e])post(u,v);
+  if(long){pane(a+.2,d-.16,b-.2,d-.1);for(const u of [a+.1,b-.16])pane(u,c+(d-c)*.35,u+.06,d-.2);prism(set,oblong(at,a+.8,b-.8,d-.75,d-.35),ground+.42,ground+.5,'#a8653f')}
+  else{pane(b-.16,c+.2,b-.1,d-.2);for(const v of [c+.1,d-.16])pane(a+(b-a)*.35,v,b-.2,v+.06);prism(set,oblong(at,b-.75,b-.35,c+.8,d-.8),ground+.42,ground+.5,'#a8653f')}
+  prism(set,oblong(at,a-.15,b+.15,c-.15,d+.15),top-.16,top+.06,'#5f676c');
 }
 function buildBlock([kind,h10,packed,name,holePack],index){
   if(surveyedHalls.has(name)&&sites[name]){reopenWall(blocksByName.get(name));return}
   blockSeed=index*7919%2147483646+1;roll();
   const look=skylineLooks.get(name); // Landmarks: see skyline.js.
   if(look)h10=look.h*10;
+  // The small buildings in Kennedy Plaza and by the river are shelters for those waiting for a bus.
+  const shelter=!name&&kind==='h'&&shelterSpot(packed);if(shelter){kind='r';h10=31}
   const p=unpack(packed),holes=(holePack||[]).map(unpack),n=p.length;
   let l=Infinity,r=-Infinity,t=Infinity,s=-Infinity,low=Infinity,cx=0,cz=0,area=0;
   for(let i=0;i<n;i+=2){
     const x=p[i],z=p[i+1],j=(i+2)%n;l=min(l,x);r=max(r,x);t=min(t,z);s=max(s,z);low=min(low,elevation(x,z));cx+=x;cz+=z;area+=x*p[j+1]-p[j]*z;
   }
   cx/=n/2;cz/=n/2;area=abs(area)/2;
+  // The survey gives most houses no height, and so all of them the same. Half of the small ones have two floors, not three.
+  // The smallest are garages and sheds.
+  if(kind==='h'&&h10===80&&!name&&area<170&&!passages.some(p=>!p.name&&hypot(p.x-cx,p.z-cz)<14)){if(area<34)h10=29;else if(index*7919%100<55)h10=59}
   const ground=elevation(cx,cz),h=h10/10,top=ground+h;
   const wall={x:(l+r)/2,z:(t+s)/2,w:r-l,d:s-t,l,r,n:t,s,h,base:ground,poly:p,map:true,name:name||''};
   barriers.push(wall);addWall(wall);footprints.push(wall);if(name)blocksByName.set(name,wall);
@@ -245,7 +265,8 @@ function buildBlock([kind,h10,packed,name,holePack],index){
     }
   }
   triangles(cap,holes,f=>roofFace(roofs,f.map(([x,z])=>[x,y,z]),roofTint));
-  if(kind==='r')for(const i of [0,floor(n/4)*2]){
+  if(shelter)glassShelter(p,ground,y,roofs);
+  else if(kind==='r')for(const i of [0,floor(n/4)*2]){
     const x=lerp(p[i],cx,.1),z=lerp(p[i+1],cz,.1),w=.12;wallTint.set('#8a8780');
     const k=[[-w,-w],[w,-w],[w,w],[-w,w]].map(([a,b])=>[x+a,z+b]);
     k.forEach(([a,b],q)=>{const [A,B]=k[(q+1)%4];roofFace(roofs,[[a,ground,b],[A,ground,B],[A,y,B],[a,y,b]],wallTint)});
@@ -308,8 +329,7 @@ function raiseLines(){
           for(const [q,g,s,t] of [[a,ga,u,0],[b,gb,U,0],[b,gb,U,1],[a,ga,u,0],[b,gb,U,1],[a,ga,u,1]]){set.pos.push(q[0],g+t*h,q[1]);set.nor.push(nx*2/t0,.4,nz*2/t0);set.uv.push(s,t)}
           continue;
         }
-        for(const [u,v] of [[0,1],[2,3]])roofFace(roofs,[[c[u][0],c[u][2]-.3,c[u][1]],[c[v][0],c[v][2]-.3,c[v][1]],[c[v][0],c[v][2]+h,c[v][1]],[c[u][0],c[u][2]+h,c[u][1]]],roofTint);
-        roofFace(roofs,c.map(q=>[q[0],q[2]+h,q[1]]),roofTint);
+        if(k==='h')clippedHedge(roofs,a,b,h,t0/2);else gardenWall(a,b,h,t0/2,roofs); // See grounds.js.
       }
       const e=[x+nx,z+nz,X+nx,Z+nz,X-nx,Z-nz,x-nx,z-nz],xs=[e[0],e[2],e[4],e[6]],zs=[e[1],e[3],e[5],e[7]];
       const wall={x:(x+X)/2,z:(z+Z)/2,l:min(...xs),r:max(...xs),n:min(...zs),s:max(...zs),h,base:elevation((x+X)/2,(z+Z)/2),poly:new Float32Array(e)};

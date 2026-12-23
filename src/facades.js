@@ -45,7 +45,7 @@ const windowArt=texture(1024,1024,(c,W)=>{
     deep(){T(0,0,100,100,.9);dark(9,9,82,82);G(9,34,82,57);T(9,9,82,10,.45);T(48,34,4,57,.6)},
     lunette(){c.fillStyle='#f200ff';c.beginPath();c.arc(50,94,48,PI,TAU);c.fill();c.fillStyle='#00ffff';c.beginPath();c.arc(50,92,40,PI,TAU);c.fill();c.strokeStyle='#ff00ff';c.lineWidth=3;for(let i=1;i<6;i++){c.beginPath();c.moveTo(50,92);c.lineTo(50-41*cos(i*PI/6),92-41*sin(i*PI/6));c.stroke()}c.beginPath();c.arc(50,92,20,PI,TAU);c.stroke()},
     attic(){T(4,8,92,84);panes(10,15,80,70,3,1)},
-    open(){dark(2,4,96,92);T(2,4,96,7,.5);T(2,72,96,5,.75)},
+    open(){dark(2,4,96,92);T(2,4,96,7,.5);T(20,15,60,2.4,.85);T(8,50,30,12,.42);T(3,58,42,15,.42);T(62,48,26,13,.3);T(56,58,40,15,.3);T(2,72,96,5,.75);T(2,77,96,17,.55)},
     grille(){dark(3,3,94,94);for(let i=0;i<9;i++)T(5+i*10.4,3,4.6,94,.9)},
     balcony(){T(5,3,90,95);panes(10,8,80,64,2,1);T(3,60,94,4);for(let i=0;i<9;i++)T(7+i*10.4,64,3.4,32,.9);T(3,94,94,4)}
   };
@@ -54,10 +54,10 @@ const windowArt=texture(1024,1024,(c,W)=>{
 windowArt.colorSpace=T.NoColorSpace;windowArt.anisotropy=4;
 const hallMat=persistent('#ffffff',{vertexColors:true,side:T.DoubleSide,emissive:'#ff9d45',emissiveIntensity:0});wallNight.push(hallMat);
 hallMat.onBeforeCompile=s=>{
-  s.uniforms.windowArt={value:windowArt};
+  s.uniforms.windowArt={value:windowArt};s.uniforms.snowCover=snowCover;
   const pass='varying vec2 vFace;varying vec4 vPane;varying vec4 vGrid;varying vec3 vTrim;\n';
   s.vertexShader='attribute vec4 pane;attribute vec4 grid;attribute vec3 trim;\n'+pass+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFace=uv;vPane=pane;vGrid=grid;vTrim=trim;');
-  s.fragmentShader=pass+`uniform sampler2D windowArt;
+  s.fragmentShader=pass+`uniform sampler2D windowArt;uniform float snowCover;
 float speck(vec2 p){p=fract(p*vec2(.1031,.1137)+.31);p+=dot(p,p.yx+23.7);return fract((p.x+p.y)*p.x*7.13);}
 // Courses of h metres with pieces l long, every other one shifted. x: the shade of a piece, y: the joint around it.
 vec2 courses(vec2 m,float l,float h,float shift,float joint,vec2 w){
@@ -115,7 +115,7 @@ if(vPane.x>-.5){
 }
 // The flat shadow under the eaves.
 if(eave>0.){float d=eave-vFace.y,s=max(wide.y,.01);face*=1.-.34*smoothstep(-s,s,d)*(1.-smoothstep(.55-s,.55+s,d));}
-diffuseColor.rgb*=face;`).replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=paneGlow;');
+diffuseColor.rgb*=face;`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+snowLook).replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=paneGlow;');
 };
 const hallParts=[['pane',4],['grid',4],['trim',3]];
 
@@ -381,6 +381,8 @@ const porchParts={
     if(top==='ped')o.pediment(w/2+.12,.34,o.floor+h+.4,w*.26,color,roof??color);
     else if(top==='arch'){skyTint.set(color);const p=[];for(let i=0;i<=8;i++){const a=i*PI/8,[x,z]=o.f((w/2+.05)*cos(a),.2);p.push([x,o.floor+h+.4+sin(a)*w*.3,z])}roofFace(o.trimSet,p,skyTint)}
   },
+  // Only the steps.
+  stoop(o,{w=1.9}){o.steps(w/2,1)},
   fan(o,{w=1.9,color}){o.steps(w/2+.1,1);archPanel(o.trimSet,o.f,0,.05,w/2,o.floor-.1,o.floor+2.25+w/2,color);archPanel(o.trimSet,o.f,0,.09,w/2-.2,o.floor+1,o.floor+2.05+w/2,'#31475a')},
   // A deep round arch of rough stone, dark inside.
   arch(o,{w=3.4,h=3.6,color}){

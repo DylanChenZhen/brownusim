@@ -160,7 +160,7 @@ def pad(page,js):
     begin(js,WATERFIRE);side=lambda:js("sim.state.activity.water.side")
     for button,want in ((13,-1),(12,-1),(15,1),(13,1),(14,-1)):
         press(button);assert side()==want,(button,side())
-    press(8);assert js("sim.prefs.sound") and js("sim.state.activity") ;press(8);assert not js("sim.prefs.sound")
+    press(8);assert js("sim.prefs.sound") and js("!!sim.state.activity") ;press(8);assert not js("sim.prefs.sound")
     press(1);assert js(FOCUS)=='scene',js(FOCUS)
     for room in ROOMS:
         begin(js,room);press(12);assert js("sim.state.photo"),room
