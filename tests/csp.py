@@ -38,7 +38,7 @@ def check(html=None):
     assert html.index('Content-Security-Policy') < html.index('<style>') < html.index('<script>')
     directives = dict(d.strip().split(' ', 1) for d in policy.split(';'))
     assert directives == {"default-src": "'none'", "script-src": sha(script), "style-src": sha(style),
-                          "img-src": "data: blob:", "connect-src": "'self'", "base-uri": "'none'",
+                          "img-src": "data: blob:", "font-src": "data:", "connect-src": "'self'", "base-uri": "'none'",
                           "form-action": "'none'"}, directives
     assert '<!--' not in script
     # The page around them has no other script, style or inline handler.
@@ -114,6 +114,7 @@ def run(b):
 
 def scenes(b):
     """The instrumented game, signed with the same policy, in the scenes it is quickest to reach through sim."""
+    from challenge import STUDY
     from sim import test_page
     violations = []
     page, errors = test_page(b, csp=True, init=RECORD)
@@ -124,7 +125,7 @@ def scenes(b):
     js("""()=>{
         sim.prefs.stamps=[0,1,2,3,4];sim.save();
         sim.beginEvent(5);const a=sim.state.activity;
-        for(const p of a.points){Object.assign(sim.player,p);sim.step(.15)}
+        a.safe=1e9;for(const p of a.points){Object.assign(sim.player,{x:p.x,z:p.z});sim.step(.15)}
         sim.step(1.2);sim.render()
     }""")
     page.wait_for_selector('#medal')
@@ -142,9 +143,8 @@ def scenes(b):
     click('#study')
     click('[data-study="jos"]')
     click('#fieldwork')
-    for i in range(5):
-        click('[data-layer="%d"]' % i)
-    click('#serve')
+    click('#fill0')
+    js('id=>(' + STUDY + ")(id,'perfect',1,true,true)", 'jos')
     page.wait_for_timeout(600)
     click('#doneCourse')
     page.wait_for_selector('#overlay', state='hidden')

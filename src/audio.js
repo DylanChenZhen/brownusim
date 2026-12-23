@@ -9,6 +9,14 @@ function note(f,h=.19,t=0,wave='sine',gain=.09){
   vol.gain.exponentialRampToValueAtTime(.0001,a+h);
   osc.connect(vol).connect(master);osc.start(a);osc.stop(a+h+.02);
 }
+// A breath of filtered noise that sweeps from one pitch to another: a web shot, a gust, a scuff.
+function swish(from,to,h=.2,gain=.04,q=1.2,t=0){
+  if(!prefs.sound||!master)return;
+  const c=soundContext,a=c.currentTime+t,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  s.buffer=ambience.noise;f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(from,a);f.frequency.exponentialRampToValueAtTime(to,a+h);
+  g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(gain,a+h*.3);g.gain.exponentialRampToValueAtTime(.0001,a+h);
+  s.connect(f).connect(g).connect(master);s.start(a,Math.random()*1.5);s.stop(a+h+.02);
+}
 function fx(kind){
   const sounds={jump:[310,471],switch:[418,524],stamp:[523,659,784,1046],miss:[216,161],open:[530],gate:[392,523,659,784,1047],discover:[587,740,880,1175]};
   (sounds[kind]||[441]).forEach((n,i)=>note(n,kind==='gate'?1.5:.33,i*(kind==='gate'?.29:kind==='discover'?.07:.085),'sine',kind==='discover'?.06:.09));
@@ -30,7 +38,7 @@ function buildAudio(){
   };
   const loop=buffer=>{const s=c.createBufferSource();s.buffer=buffer;s.loop=true;return s};
   const hum=c.createOscillator();hum.type='sawtooth';hum.frequency.value=48;
-  ambience={bus,wind:voice(loop(noise),'bandpass',520,.8),tick:voice(loop(clicks),'highpass',2300),
+  ambience={bus,noise,wind:voice(loop(noise),'bandpass',520,.8),tick:voice(loop(clicks),'highpass',2300),
     hum:voice(hum,'lowpass',260,2),crowd:voice(loop(noise),'bandpass',420,1.6)};
   const lfo=c.createOscillator(),depth=c.createGain();lfo.frequency.value=2.3;depth.gain.value=160;
   lfo.connect(depth).connect(ambience.crowd.f.frequency);lfo.start();
@@ -60,8 +68,10 @@ function updateAmbience(){
   const set=(param,v)=>param.setTargetAtTime(v,at,.25);
   const quad=min(...[[0,0],[1,131],[68,0],[0,-184]].map(([x,z])=>hypot(player.x-x,player.z-z)));
   set(ambience.bus.gain,state.activity?.25:1);
-  set(ambience.wind.g.gain,m>=3?.02+.07*clamp(speed/39,0,1)+.03*clamp(player.y/76,0,1):0);
-  set(ambience.wind.f.frequency,380+speed*14+player.y*3);
+  // On a web the wind follows the whole speed, falling included, and swells with it.
+  const rush=m===SWING&&live?webHurry():0;
+  set(ambience.wind.g.gain,m===SWING?.012+.13*rush**1.6:m>=3?.02+.07*clamp(speed/39,0,1)+.03*clamp(player.y/76,0,1):0);
+  set(ambience.wind.f.frequency,m===SWING?340+900*rush:380+speed*14+player.y*3);
   set(ambience.tick.g.gain,m===1&&speed>.6?.05:0);
   set(ambience.tick.source.playbackRate,clamp(speed/12,.3,2.2));
   set(ambience.hum.g.gain,m===2&&live?.035+.04*clamp(speed/30,0,1):0);

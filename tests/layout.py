@@ -89,7 +89,7 @@ def landscape(b):
     panels += [('placeDone', "sim.travel(sim.locations.find(p=>p.id==='%s'));sim.state.near=sim.locations.find(p=>p.id==='%s');sim.interact();" % (i, i))
                for i in ('memorial', 'ladd', 'gates', 'meeting')]
     # A result, with the longest text and one more button.
-    panels += [('nextEvent', """sim.beginEvent(5);for(const p of sim.state.activity.points){Object.assign(sim.player,p);sim.step(.15)}sim.step(1.2);""")]
+    panels += [('nextEvent', """sim.beginEvent(5);const a=sim.state.activity;a.safe=1e9;for(const p of a.points){Object.assign(sim.player,{x:p.x,z:p.z});sim.step(.15)}sim.step(1.2);""")]
     for w, h in [(844, 390), (740, 360), (667, 375), (568, 320)]:
         size(page, w, h)
         for main, open_it in panels:

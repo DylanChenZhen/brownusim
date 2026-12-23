@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#40251f">
+<meta name="theme-color" content="#4e3629">
 <meta name="description" content="Explore Brown University on College Hill as Bruno. A playable year of campus landmarks, traditions, music and games in Providence, Rhode Island.">
 <title>Bruno's Brown · Campus Simulator</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='15' width='64' height='64' fill='%239d2021'/%3E%3Ctext x='12' y='52' font-size='56' font-weight='bold' font-family='Georgia' fill='white'%3EB%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='15' width='64' height='64' fill='%23c00404'/%3E%3Ctext x='12' y='52' font-size='56' font-weight='bold' font-family='Georgia' fill='white'%3EB%3C/text%3E%3C/svg%3E">
 <style>/* STYLE */</style>
 </head>
 <body>
 <main id="game">
 <canvas id="scene" aria-label="3D campus of Brown University. Move with WASD, drag to look, press H for controls." tabindex="0"></canvas>
 <div id="hud"></div>
+<section id="title" aria-labelledby="titleName" hidden></section>
 <div id="overlay" hidden></div>
 <div id="notice" role="status"></div>
 <div id="announce" class="sr" aria-live="polite"></div>
 </main>
-<div id="loading"><b>Brown University</b><span>Opening the gates…</span></div>
+<div id="loading"><b>Bruno’s Brown</b><span>Opening the gates…</span></div>
 <div id="glLost" role="alert" hidden></div>
 <noscript>Enable JavaScript to explore the campus.</noscript>
 <script>/* GAME */</script>

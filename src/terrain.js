@@ -83,7 +83,9 @@ const atQuay=(x,z,r)=>(wetCell(x-r,z)||wetCell(x+r,z)||wetCell(x,z-r)||wetCell(x
 // ---------- Walls, in a grid of 16 m squares so that a step only checks those nearby
 const wallCell=16, wallGrid=new Map(), noWalls=[];
 const wallKey=(x,z)=>floor(x/wallCell)*4096+floor(z/wallCell);
-function addWall(b){
+// Buildings with a passage through them stand in the grid in pieces: see passages.js.
+function addWall(b){for(const w of openedWall(b))standWall(w)}
+function standWall(b){
   for(let i=floor((b.l-1.5)/wallCell);i<=floor((b.r+1.5)/wallCell);i++)for(let j=floor((b.n-1.5)/wallCell);j<=floor((b.s+1.5)/wallCell);j++){
     const k=i*4096+j;if(!wallGrid.has(k))wallGrid.set(k,[]);wallGrid.get(k).push(b);
   }
@@ -121,11 +123,14 @@ function entersWall(b,x,z,dx,dz,pad){
   if(start>end)return Infinity;
   if(!b.poly)return start;
   if(insidePolygon(b.poly,x,z))return 0;
-  let best=Infinity;const p=b.poly;
+  // Each side is a strip as wide as `pad` on both hands, with a round end at every corner.
+  let best=Infinity;const p=b.poly,dd=dx*dx+dz*dz;
   for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+    const ox=p[j]-x,oz=p[j+1]-z,near=ox*ox+oz*oz-pad*pad;if(near<0)return 0;
+    const toward=ox*dx+oz*dz,root=toward*toward-dd*near;if(root>=0&&toward>0){const t=(toward-sqrt(root))/dd;if(t<=1)best=min(best,t)}
     const ex=p[i]-p[j],ez=p[i+1]-p[j+1],cross=dx*ez-dz*ex;if(abs(cross)<1e-9)continue;
-    const l=hypot(ex,ez),ox=p[j]-x,oz=p[j+1]-z,t=(ox*ez-oz*ex)/cross-pad*l/abs(cross),u=(ox*dz-oz*dx)/cross;
-    if(u>=-pad/l&&u<=1+pad/l&&t<=1&&t+2*pad*l/abs(cross)>=0)best=min(best,max(0,t));
+    const l=hypot(ex,ez),wide=pad*l/abs(cross),mid=(ox*ez-oz*ex)/cross,t=max(0,mid-wide),u=((dx*t-ox)*ex+(dz*t-oz)*ez)/(l*l);
+    if(u>=0&&u<=1&&t<=1&&mid+wide>=0)best=min(best,t);
   }
   return best;
 }

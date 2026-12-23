@@ -4,13 +4,13 @@
 // 189 ft 11 in, St. Stephen's tower 93 ft, World War I Monument 150 ft, Roger Williams 15 ft in a 27 ft 4 in arch.
 // The other heights are counted from storeys or judged from photographs.
 const skylineLooks=new Map(Object.entries({
-  'List Art Building':{h:19.2,wall:'office',tint:'#d8d0c2',flat:true,only:([x,z],[X,Z])=>x<-184&&X<-184&&abs(Z-z)>30},
-  'Meehan Auditorium':{h:8.6,wall:'office',tint:'#eeeae2',flat:true,only:()=>false,noPlant:true},
-  'Olney-Margolies Athletic Center':{h:9.2,wall:'office',tint:'#cdbb9c',flat:true,only:()=>false,noPlant:true},
-  'First Church of Christ, Scientist':{h:12.4,wall:'office',tint:'#efe4cb',flat:true,only:()=>false,noPlant:true},
-  'Saint Stephens Church':{h:8.4,wall:'office',tint:'#8f8983',flat:true,only:()=>false,noPlant:true},
-  'First Unitarian Church of Providence':{h:12.2,wall:'office',tint:'#c9c5bb',flat:true,only:()=>false,noPlant:true},
-  'Old Stone Bank Building':{h:10.6,wall:'office',tint:'#a7a7a4',flat:true,only:()=>false,noPlant:true},
+  'List Art Building':{h:19.2,wall:'office',tint:'#ddd3bf',skin:'concrete',flat:true,only:([x,z],[X,Z])=>x<-184&&X<-184&&abs(Z-z)>30},
+  'Meehan Auditorium':{h:8.6,wall:'office',tint:'#e9e5dc',skin:'panel',flat:true,only:()=>false,noPlant:true},
+  'Olney-Margolies Athletic Center':{h:9.2,wall:'office',tint:'#cdbb9c',skin:'ashlar',flat:true,only:()=>false,noPlant:true},
+  'First Church of Christ, Scientist':{h:12.4,wall:'office',tint:'#efe4cb',skin:'ashlar',flat:true,only:()=>false,noPlant:true},
+  'Saint Stephens Church':{h:8.4,wall:'office',tint:'#97928b',skin:'rubble',win:{kind:'lancet',trim:'#7b5b50',bay:4.6,w:1.5,h:4.8,sill:1.7,floor:8.4},flat:true,only:()=>false,noPlant:true},
+  'First Unitarian Church of Providence':{h:12.2,wall:'office',tint:'#c9c5bb',skin:'ashlar',flat:true,only:()=>false,noPlant:true},
+  'Old Stone Bank Building':{h:10.6,wall:'office',tint:'#a7a7a4',skin:'ashlar',flat:true,only:()=>false,noPlant:true},
   'Providence County Court House':{h:22.8,wall:'brick',tint:'#f2dccb',flat:true,noPlant:true}
 }));
 const skyTint=new T.Color(),skyWalls=[];
@@ -47,10 +47,12 @@ const domeOf=(r,y,rise,steps=6,to=.96)=>Array.from({length:steps+1},(_,i)=>{cons
 function columns(set,points,low,top,r,color,ground=false){for(const [x,z] of points){
   if(ground){const e=r*1.2,post={x,z,w:e*2,d:e*2,l:x-e,r:x+e,n:z-e,s:z+e,h:top-low,base:low,poly:[x-e,z-e,x+e,z-e,x+e,z+e,x-e,z+e],map:true,name:''};barriers.push(post);addWall(post)}
   lathe(set,x,z,[[r*1.35,low],[r*1.35,low+.3],[r,low+.32],[r*.86,top-.35],[r*1.4,top-.3],[r*1.4,top]],7,[color])}}
+// Walls of coursed or rough stone round an outline.
+function masonry(q,low,top,color,skin){const [x,z]=q[0];eachEdge(q,(a,b)=>hallWall(hallSurface(x,z),a,b,low,top,color,wallKinds[skin],null))}
 // A pitched roof with its two gable ends, along the frame's u axis, and a wall under it that knows its slope.
-function gable(set,at,u0,u1,v0,v1,low,eave,ridge,wall,roof,over=.35){
+function gable(set,at,u0,u1,v0,v1,low,eave,ridge,wall,roof,over=.35,skin){
   const mid=(v0+v1)/2,half=(v1-v0)/2,rise=ridge-eave,p=(u,v,y)=>{const [x,z]=at(u,v);return [x,y,z]};
-  prism(set,oblong(at,u0,u1,v0,v1),low,eave,wall,false);
+  if(skin)masonry(oblong(at,u0,u1,v0,v1),low,eave,wall,skin);else prism(set,oblong(at,u0,u1,v0,v1),low,eave,wall,false);
   skyTint.set(wall);for(const u of [u0,u1])roofFace(set,[p(u,v0,eave),p(u,v1,eave),p(u,mid,ridge)],skyTint);
   skyTint.set(roof);const e=eave-rise*over/half;
   roofFace(set,[p(u0-over,v0-over,e),p(u1+over,v0-over,e),p(u1+over,mid,ridge+.04),p(u0-over,mid,ridge+.04)],skyTint);
@@ -104,7 +106,7 @@ function christianScienceDome(){
 }
 function listArtRoof(){
   const w=blocksByName.get('List Art Building');if(!w)return;
-  const set=surface(chunkAt(w.x,w.z),'roof'),top=w.base+w.h,concrete='#d2cabb',shade='#b8b0a2';
+  const set=surface(chunkAt(w.x,w.z),'roof'),top=w.base+w.h,concrete='#ddd3bf',shade='#bfb5a2';
   // Studio skylights face north, one tooth after another.
   for(let i=0;i<8;i++){
     const s=-21.6-i*4.25,n=s-4,l=-184.6,r=-168.4;
@@ -130,7 +132,8 @@ function meehanDome(){
   const door=axes(422.4,-501.7,-.944,.33);
   prism(set,oblong(door,-9.5,9.5,-2.4,1.6),w.base+3.1,w.base+3.7,white);
   const edge=[[425.5,-502.7],[419,-500.2],[414.2,-499.2]];
-  for(let i=0;i<2;i++)for(let k=0,n=i?3:4;k<n;k++){const p=t=>[lerp(edge[i][0],edge[i+1][0],t),lerp(edge[i][1],edge[i+1][1],t)];wallPanel(set,p((k+.06)/n),p((k+.94)/n),elevation(...edge[i])-.3,w.base+3,glassDark)}
+  for(let i=0;i<2;i++)for(let k=0,n=i?3:4;k<n;k++){const p=t=>[lerp(edge[i][0],edge[i+1][0],t),lerp(edge[i][1],edge[i+1][1],t)];wallPanel(set,p((k+.06)/n),p((k+.94)/n),w.base+4,w.base+5.6,glassDark);wallPanel(set,p((k+.06)/n),p((k+.94)/n),elevation(...edge[i])-.3,w.base+3,'#7d332c')}
+  const name=group(campus,422.35,0,-501.2,.369);name.userData.base=0;sheetPlane(name,sheetFace(760,110,letter('GEORGE V. MEEHAN AUDITORIUM','#4a4b4c','#e9e5dc','Arial,sans-serif',44)),0,w.base+7,0,6.6,.9);
 }
 function omacRoof(){
   const w=blocksByName.get('Olney-Margolies Athletic Center');if(!w)return;
@@ -150,7 +153,7 @@ function omacRoof(){
   for(const [u,v] of [[0,.12],[0,.5],[0,.88],[1,.12],[1,.5],[1,.88]]){const [x,z]=spot(u,v);lathe(set,x,z,[[.16,top],[.1,top+11]],5,['#6b6f70']);prism(set,ringOf(x,z,.75,4,PI/4),top+11,top+11.5,'#e8e6dc')}
   // Metal panels between the concrete, on the side towards the green.
   const at=(a,b)=>{const l=hypot(b[0]-a[0],b[1]-a[1]);return axes(a[0],a[1],(b[0]-a[0])/l,(b[1]-a[1])/l)};
-  for(const [a,b,list] of [[sw,nw,[[14,38],[70,92]]],[ne,se,[[20,46],[74,100]]]]){const f=at(a,b);for(const [u,U] of list)prism(set,oblong(f,u,U,-.18,.1),elevation(...f((u+U)/2,0))+3.4,top-.7,'#75697a',false)}
+  for(const [a,b,list] of [[sw,nw,[[14,38],[70,92]]],[ne,se,[[20,46],[74,100]]]]){const f=at(a,b);for(const [u,U] of list)prism(set,oblong(f,u,U,-.18,.1),elevation(...f((u+U)/2,0))+3.4,top-.7,'#7a7371',false)}
 }
 function unitarianSpire(){
   const w=blocksByName.get('First Unitarian Church of Providence');if(!w)return;
@@ -164,7 +167,7 @@ function unitarianSpire(){
   for(const u of [-4.45,0,4.45]){archPanel(set,west,u,-.1,1.35,step-.2,step+4.4,white);archPanel(set,west,u,-.16,1.05,step-.2,step+4,doorWood)}
   // The steeple: clock stage, two open stages and the spire, 57.9 m above Benefit Street.
   const [X,Z]=at(-11.6,0),y=elevation(...at(-24,0)),sq=(r)=>oblong(axes(X,Z,.9986,-.0526),-r,r,-r,r);
-  prism(set,sq(4),top,y+24.5,stone);prism(set,sq(4.4),y+24.5,y+25.2,white);
+  masonry(sq(4),top,y+24.5,stone,'ashlar');prism(set,sq(4.4),y+24.5,y+25.2,white);
   for(let i=0;i<4;i++){const f=axes(X,Z,cos(i*PI/2),sin(i*PI/2));skyTint.set(white);roofFace(set,ringOf(0,0,1.45,16).map(([a,b])=>{const [p,q]=f(a,-4.06);return [p,y+21.6+b,q]}),skyTint);archPanel(set,f,0,-4.05,.9,y+15.6,y+19.2,glassDark)}
   for(const [r,low,high,n] of [[2.5,25.2,32.4,12],[1.8,33.4,39.2,8]]){
     lathe(set,X,Z,[[r*.62,y+low],[r*.62,y+high]],8,[glassDark]);columns(set,ringOf(X,Z,r,n),y+low,y+high,.24,white);
@@ -175,15 +178,25 @@ function unitarianSpire(){
 }
 function saintStephen(){
   const w=blocksByName.get('Saint Stephens Church');if(!w)return;
-  const x=147,z=64.2,set=surface(chunkAt(x,z),'roof'),low=w.base,stone='#8f8983',trim='#a98f7c',slate='#55525a',at=axes(x,z,.9997,.012);
+  const x=147,z=64.2,set=surface(chunkAt(x,z),'roof'),low=w.base,stone='#97928b',trim='#7b5b50',slate='#55525a',at=axes(x,z,.9997,.012);
   // Nave to the ridge at 68 ft, and the lower chapel beside it.
-  gable(set,at,-25.6,25.4,-7,7,low,low+13,low+20.7,stone,slate);gable(set,axes(x+7,77),-13,13,-6.3,6.3,low,low+9.4,low+14.6,stone,slate);
+  gable(set,at,-25.6,25.4,-7,7,low,low+13,low+20.7,stone,slate,.35,'rubble');gable(set,axes(x+7,77),-13,13,-6.3,6.3,low,low+9.4,low+14.6,stone,slate,.35,'rubble');
   for(const s of [-1,1]){const side=axes(...at(0,s*7.1),-s,0);for(let i=0;i<7;i++)archPanel(set,side,-21+i*7,-.06,.95,low+9.2,low+12.4,glassDark)}
   const west=axes(...at(-25.75,0),0,-1);archPanel(set,west,0,-.05,2.7,low+6.5,low+16.4,trim);archPanel(set,west,0,-.1,2.3,low+7,low+15.9,glassDark);
-  const south=axes(167.8,82.8,-.9993,.0374);for(const u of [3,6.8,10.6,18.6,22.4]){archPanel(set,south,u,-.06,.95,low+2.7,low+6.9,trim);archPanel(set,south,u,-.12,.72,low+2.95,low+6.6,glassDark)}
+  // A steep gable stands over every window of the aisle.
+  eachEdge(pairsOf(w.poly),(a,b)=>{
+    const l=hypot(b[0]-a[0],b[1]-a[1]),n=round(l/4.6),ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l;if(l<8||-ux<.8)return;
+    for(let k=0;k<n;k++){
+      const f=axes(a[0]+ux*(k+.5)*l/n,a[1]+uz*(k+.5)*l/n,ux,uz),p=(u,v,y)=>{const [X,Z]=f(u,v);return [X,y,Z]},y=low+7.4,t=y+3.4;
+      skyTint.set(stone);roofFace(set,[p(-1.7,-.06,y),p(1.7,-.06,y),p(0,-.06,t)],skyTint);
+      skyTint.set(trim);for(const s of [-1,1])roofFace(set,[p(s*1.8,-.14,y),p(0,-.14,t+.1),p(0,-.14,t-.34),p(s*1.5,-.14,y)],skyTint);
+      skyTint.set(slate);for(const s of [-1,1])roofFace(set,[p(s*1.8,-.2,y),p(0,-.2,t+.1),p(0,2.6,t+.1),p(s*1.8,2.6,y)],skyTint);
+      for(const s of [-1,1])prism(set,oblong(f,s*l/n/2-.3,s*l/n/2+.3,-.7,.1),low-1,low+6.2,stone);
+    }
+  });
   // The corner tower of 1900: 93 ft with its pinnacles and a copper spire.
   const X=171.2,Z=82.2,y=elevation(X,89),q=r=>oblong(axes(X,Z),-r,r,-r,r);
-  prism(set,q(3.4),y-1,y+21.4,stone);prism(set,q(3.65),y+20.5,y+21.6,trim);prism(set,q(3.6),y+12.4,y+12.9,trim);
+  masonry(q(3.4),y-1,y+12.6,stone,'rubble');prism(set,q(3.4),y+12.6,y+21.4,trim);prism(set,q(3.65),y+20.5,y+21.6,trim);prism(set,q(3.6),y+12.4,y+12.9,trim);
   for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){prism(set,oblong(axes(X+u*3.45,Z+v*3.45),-.65,.65,-.65,.65),y-1,y+22.4,stone);taper(set,oblong(axes(X+u*3.45,Z+v*3.45),-.6,.6,-.6,.6),y+22.4,y+25.6,.05,trim)}
   for(let i=0;i<4;i++){const f=axes(X,Z,cos(i*PI/2),sin(i*PI/2));for(const u of [-1.25,1.25])archPanel(set,f,u,-3.46,.7,y+14.2,y+19.6,'#2c3138')}
   lathe(set,X,Z,[[2.7,y+21.6],[.08,y+28.35]],8,[copperGreen,'#8fb09b']);
@@ -193,7 +206,7 @@ function oldStoneBank(){
   const w=blocksByName.get('Old Stone Bank Building');if(!w)return;
   // The pediment looks down to South Main Street.
   const l=hypot(9.4,25.5),at=axes(-304.8,150.4,25.5/l,-9.4/l),y=elevation(...at(-14,0)),top=w.base+w.h,[x,z]=at(0,0),set=surface(chunkAt(x,z),'roof'),granite='#a7a7a4',light='#c2c1bc',gold='#e2b643';
-  prism(set,ringOf(x,z,9.6,8,PI/8),top-.3,top+3.4,granite);prism(set,ringOf(x,z,10,8,PI/8),top+3.1,top+3.7,light);
+  masonry(ringOf(x,z,9.6,8,PI/8),top-.3,top+3.4,granite,'ashlar');prism(set,ringOf(x,z,10,8,PI/8),top+3.1,top+3.7,light);
   lathe(set,x,z,[[8,top+3.7],[8,top+4.5],[7.4,top+4.5],...domeOf(7.4,top+4.5,4.4,6,.86)],24,[gold,'#d4a636']);
   lathe(set,x,z,[[2.1,top+8.6],[2.1,top+9.2],[1.3,top+9.2],[1.3,top+10.8],[1.9,top+10.9],[1.2,top+11.8],[.2,top+12.4],[.12,top+15]],12,[gold]);
   skyWall(ringOf(x,z,9.6,8,PI/8),w.base,top+3.7,w.name);skyWall(ringOf(x,z,6.6,12),w.base,top+6.2,w.name);skyWall(ringOf(x,z,3.6,8),w.base,top+8.6,w.name);
@@ -207,10 +220,10 @@ function courtHouse(){
   const l=hypot(45.7,19),at=axes(-339.2,54.5,45.7/l,-19/l),y=elevation(-352,58),set=surface(chunkAt(...at(8,0)),'roof'),top=w.base+w.h,stone='#d5ccba',brick='#f2dccb',dark='#5a5458';
   // The middle block with its gable, then the tower behind it in four stages.
   const mid=oblong(at,-1.2,20,-7.2,7.2);
-  windowed('brick',mid,top-2,y+33.4,4,1,brick);gable(set,at,-1.2,20,-7.2,7.2,y+32.6,y+33.4,y+38.6,'#8f4032',dark);
-  for(const [u0,u1,v0,v1] of [[-17,.2,-27.8,-13.4],[-17,.2,13.4,27.8]])gable(set,at,u0,u1,v0,v1,top-.5,top+.2,top+5.4,'#8f4032',dark);
+  windowed('brick',mid,top-2,y+33.4,4,1,brick);gable(set,at,-1.2,20,-7.2,7.2,y+32.6,y+33.4,y+38.6,'#84503f',dark);
+  for(const [u0,u1,v0,v1] of [[-17,.2,-27.8,-13.4],[-17,.2,13.4,27.8]])gable(set,at,u0,u1,v0,v1,top-.5,top+.2,top+5.4,'#84503f',dark);
   const t=(r,u=9.6)=>oblong(at,u-r,u+r,-r,r),[X,Z]=at(9.6,0);
-  prism(set,t(5.2),y+33,y+41.6,'#8f4032');prism(set,t(5.45),y+41.2,y+42,stone);
+  prism(set,t(5.2),y+33,y+41.6,'#84503f');prism(set,t(5.45),y+41.2,y+42,stone);
   windowed('brick',t(4.1),y+42,y+48.4,1,1,brick);prism(set,t(4.4),y+48.2,y+49,stone);
   prism(set,t(2.9),y+49,y+55,stone);prism(set,t(3.2),y+54.6,y+55.2,stone);
   for(let i=0;i<4;i++){

@@ -1,8 +1,9 @@
 """Check the optional cooperative game through its real room protocol."""
 import json
 import re
-from friends import Campus, state, shared_page, sync_playwright, browser
-from serve import BearRelay, EXPIRY
+from friends import GREEN, Campus, state, shared_page, sync_playwright, browser
+from types import SimpleNamespace
+from serve import BearRelay, EXPIRY, open_campus
 from build import digest
 
 def check():
@@ -52,11 +53,17 @@ def run(b,visual=None):
     context=b.new_context(viewport=dict(width=825,height=660),accept_downloads=True)
     errors=[]
     now=[10]
+    # The host's own leaderboards, for this room.
+    host=open_campus(SimpleNamespace());host.campus.relay=c.relay;asked=[]
     def route_to_room(route):
         if route.request.url.endswith('/campus'):
             data=route.request.post_data_json
             response=c.update(data,now=now[0])
             route.fulfill(status=200,content_type='application/json',body=json.dumps(response))
+        elif route.request.url.endswith('/scores'):
+            data=route.request.post_data_json;asked.append(data['act'])
+            assert data.pop('room')==c.key
+            route.fulfill(status=200,content_type='application/json',body=json.dumps(host.boards.answer(data,'127.0.0.1')))
         elif route.request.url=='http://127.0.0.1:8176/':
             route.fulfill(status=200,content_type='text/html',body=doc)
         else:
@@ -67,7 +74,7 @@ def run(b,visual=None):
         p.set_default_timeout(24000)
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.on('console',lambda m:m.type=='error' and errors.append(m.text[:200]))
-        p.goto('http://127.0.0.1:8176/')
+        p.goto('http://127.0.0.1:8176/'+GREEN)
         p.wait_for_function('()=>window.testRelay&&document.getElementById("loading").hidden')
         p.keyboard.press('t')
         p.click('#join')
@@ -131,6 +138,13 @@ def run(b,visual=None):
     assert a.evaluate('testRelay.relay.round.time')==8
     print('Four handoffs, automatic waypoint, keyboard and on-screen waves and independent journals passed')
     a.click('#groupStatus')
+    # The team's time can go on the group's board, once a player agrees, and nowhere in the save.
+    assert set(asked)=={'ticket'} and 'initials' in a.inner_text('#boardSays'),asked
+    a.click('#boardLine');a.select_option('#initial1','B');a.click('#postScores')
+    a.wait_for_function("()=>document.getElementById('boardSays')?.textContent==='You are 1st in this group'")
+    assert host.boards.listing('relay')[0][2:4]==('ABA',80) and not a.evaluate('Object.keys(testRelay.prefs.tops).length')
+    a.click('#boardLine');a.wait_for_selector('.scores .me');a.click('#backResult')
+    print('Team time on the group’s leaderboard passed')
     a.click('#relayPhoto')
     with a.expect_download() as download:
         a.click('#saveRelay')

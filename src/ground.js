@@ -170,16 +170,17 @@ const roads=[], walks=[], covers=[], waters=[];
 const onCampus=(x,z)=>x>-118&&x<292&&z>-360&&z<262;
 function readMap(){
   for(const [k,w,p,name,one,bridge,joints] of campusData.roads)roads.push({k,w:w/10,p:unpack(p),name:name||'',one,bridge,joints});
-  for(const [k,w,p,brick] of campusData.paths)walks.push({k,w:w/10,p:unpack(p),brick});
+  for(const [k,w,p,brick,through] of campusData.paths)walks.push({k,w:w/10,p:unpack(p),brick,through}); // `through`: see passages.js.
   for(const [k,p,holes,name] of campusData.areas)(k==='w'?waters:covers).push({k,p:unpack(p),holes:(holes||[]).map(unpack),name:name||''});
 }
 function layStreets(){
-  const colors={g:'#96b757',p:'#7eb65a',t:'#b8604b',k:'#8d8b8c',f:'#86a94f',b:'#86a94f',z:'#cdb79a'};
+  const colors={g:'#a3b162',p:'#8fac62',t:'#b8604b',k:'#96908c',f:'#94a65a',b:'#94a65a',z:'#d6c4a6'};
   for(const a of covers){
     // On the green hill, lawns are the ground itself.
     if('gfb'.includes(a.k)&&paved(a.p[0],a.p[1])<.02)continue;
     triangles(a.p,a.holes,t=>drape(t.flat(),a.k==='z'?'walk':'street',a.k==='z'?null:colors[a.k],a.k==='p'?.03:.02));
   }
+  pavePassages();
   for(const w of walks){
     if(w.k==='x')continue;
     const brick=w.k==='f'&&onCampus(w.p[0],w.p[1]);
@@ -190,7 +191,7 @@ function layStreets(){
   for(const r of roads)if(r.k==='v')ribbon(r.p,r.w,'street','#7c7a7b',.05);
   for(const r of roads){
     if(r.k==='v')continue;
-    ribbon(r.p,r.w,'street','#626368',.062);
+    ribbon(r.p,r.w,'street','#6b6664',.062);
     if(!'pst'.includes(r.k))continue;
     // Centre dashes, clear of the junctions.
     const l=pathLength(r.p),stops=[];let at=0;
@@ -203,7 +204,7 @@ function layStreets(){
   }
 }
 const quayMat=persistent('#d9cbb4',{flatShading:true,map:brickwork('#a89a86','#7f7466',4,7,.2)});
-const waterMat=persistent('#4d92b8',{emissive:'#10314a'});
+const waterMat=persistent('#8fb0bf',{emissive:'#16262e'});
 function layWater(){
   for(const w of waters){
     const pos=[],y=w.name==='Providence River'?riverLevel:elevation(w.p[0],w.p[1])+.06;
@@ -217,7 +218,7 @@ function layWater(){
 }
 const cityParts=new Map(), cityShadow=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
 function finishChunks(){
-  const mats={land:landMat,street:streetMat,walk:walkMat,quay:quayMat,brick:brickWall,clap:clapWall,office:officeWall,roof:roofMat,door:doorMat,fence:fenceMat,hall:hallMat},parts=new Map();
+  const mats={land:landMat,street:streetMat,walk:walkMat,quay:quayMat,brick:brickWall,clap:clapWall,office:officeWall,roof:roofMat,door:doorMat,fence:fenceMat,iron:ironMat,hall:hallMat},parts=new Map();
   for(const c of chunks.values()){
     for(const [name,set] of c.sets){if(!(name==='land'?set.index:set.pos).length)continue;if(!parts.has(name))parts.set(name,[]);parts.get(name).push([c,set])}
     c.sets.clear();
@@ -230,7 +231,7 @@ function cityPart(name,mat,list){
   m.sortObjects=m.frustumCulled=m.matrixAutoUpdate=false;
   // three.js r170 looks for this name to tell whether the colours changed. Undefined would mean yes, every frame.
   m.colorTexture=null;
-  m.receiveShadow=name!=='grove';m.castShadow=!['land','street','walk','door','fence','grove'].includes(name);m.customDepthMaterial=cityShadow;
+  m.receiveShadow=name!=='grove';m.castShadow=!['land','street','walk','door','fence','iron','grove'].includes(name);m.customDepthMaterial=cityShadow;
   const spots=list.map(([chunk,{pos,nor,uv,col,index,...more}])=>{
     const geo=new T.BufferGeometry();
     for(const [key,data,size] of [['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3],...hallParts.map(([k,n])=>[k,more[k]??[],n])])if(data.length)geo.setAttribute(key,new T.Float32BufferAttribute(data,size));
@@ -246,7 +247,7 @@ function cityPart(name,mat,list){
 // Show the chunks that the haze doesn't hide. Beyond `near` the trees are simple shapes (see plantGroves).
 function showChunks(x,z,near,range,y){
   // Streets and walks show farthest from above. three.js skips the chunks outside the view.
-  const high=clamp(y/45,0,1),share={street:lerp(.6,.9,high),walk:lerp(.3,.5,high),quay:.7,door:.3,fence:.25};
+  const high=clamp(y/45,0,1),share={street:lerp(.6,.9,high),walk:lerp(.3,.5,high),quay:.7,door:.3,fence:.25,iron:.4};
   for(const c of chunks.values())c.far=hypot(max(0,abs(c.x-x)-chunkSize/2),max(0,abs(c.z-z)-chunkSize/2));
   for(const [name,{mesh,spots}] of cityParts){
     const reach=range*(share[name]??1);

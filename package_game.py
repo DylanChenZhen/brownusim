@@ -14,8 +14,8 @@ def package():
         build.write(game,page)
     # Keep local configuration, collaboration notes and the separate movie out.
     includes=['index.html','README.md','GUIDE.md','preview.png','build.py','package_game.py',
-              'serve.py','online.py','package_site.py','requirements.txt','requirements-dev.txt','vercel.json','api/*.py','vendor/LICENSE','vendor/three.module.min.js',
-              'src/*.js','src/campus.json','src/style.css','src/page.html','tools/*.py','tests/*.py','trailer/*.js','trailer/*.py']
+              'serve.py','online.py','leaderboard.py','store.py','package_site.py','requirements.txt','requirements-dev.txt','vercel.json','api/*.py','vendor/LICENSE','vendor/three.module.min.js','vendor/LeagueSpartan.woff2','vendor/LeagueSpartan-OFL.txt',
+              'src/*.js','src/campus.json','src/*.css','src/page.html','tools/*.py','tests/*.py','trailer/*.js','trailer/*.py']
     files=[p for pattern in includes for p in sorted(build.root.glob(pattern))]
     assert all((build.root/name).is_file() for name in includes if '*' not in name)
     out=build.root/'Brunos-Brown.zip'

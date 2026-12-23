@@ -104,6 +104,21 @@ def delta(p):
         a, b = x, z
     return out
 
+# Buildings whose footprint has no name of its own on OpenStreetMap, or one that has moved: a point inside each, and
+# what it is called. From Brown's public list of buildings and the College Hill register of historic places.
+NAMED = [
+    (-420, 504, '200 Dyer Street'), (-178, 101, '25 George Street'), (-278, 87, 'Stephen Hopkins House'), (249, 154, '135 Thayer Street'),
+    (294, 253, '59 Charlesfield Street'), (-20, 160, '20 Benevolent Street'), (440, 288, '108-110 Charlesfield Street'), (-5, 162, 'Stonewall House'),
+    (42, 345, 'Thomas P. Ives House'), (71, 421, 'Corliss-Carrington House'), (124, 297, '38 Charlesfield Street'),
+    (321, 160, '74-80 Benevolent Street'), (364, 162, '84 Benevolent Street'), (380, 162, '86 Benevolent Street'), (361, 214, '281-283 Brook Street'),
+    (363, 251, '71-73 Charlesfield Street'), (353, 199, '287 Brook Street'), (352, 186, '291 Brook Street'), (327, 188, '83-85 Benevolent Street'),
+    (294, -472, '251 Bowen Street'), (294, -177, '195 Angell Street'), (274, -475, '247 Bowen Street'), (269, -426, '154 Cushing Street'),
+    (295, -425, '166 Cushing Street'), (317, -423, '456 Brook Street'), (85, -171, '129 Angell Street'), (-2, -133, '68½ Brown Street'),
+    (73, -173, '127 Angell Street'), (-38, -113, '70 Waterman Street'), (-23, -113, 'Edward Dexter House'), (398, -84, '125-127 Waterman Street'),
+    (248, -462, '315 Thayer Street'), (-70, -146, '8 Fones Alley'), (217, -342, '272 Thayer Street'), (379, -439, '172 Cushing Street'),
+    (470, -349, 'Swearer Center'), (301, -270, '257 Thayer Street'), (461, -64, '137 Waterman Street'), (442, -89, '133 Waterman Street'),
+    (431, -85, '131 Waterman Street'), (418, -88, '129 Waterman Street'), (51, -410, '84-86 Cushing Street'), (184, -172, '165 Angell Street'),
+    (-88, -206, '51 Prospect Street'), (250, -452, '307 Thayer Street'), (180, -280, '205 Meeting Street'), (504, 326, '125 Hope Street')]
 # Buildings with a hand-made model in the game: the footprint here is left out.
 MODELS = {'University Hall', 'Sayles Hall', 'Manning Hall', 'Slater Hall', 'Hope College', 'Rhode Island Hall',
           'John Carter Brown Library', 'Salomon Center for Teaching', "Stephen Robert '62 Campus Center",
@@ -323,7 +338,7 @@ def build(folder):
         if not inside(c, -8) or size < 14:
             return
         p = p if area(p) > 0 else p[::-1]
-        name, kind = t.get('name'), KINDS.get(t.get('building', 'yes'), '')
+        name, kind = next((n for x, z, n in NAMED if contains(p, x, z)), t.get('name')), KINDS.get(t.get('building', 'yes'), '')
         if name in MODELS:
             xs, zs = [a for a, _ in p], [b for _, b in p]
             models[name] = [min(xs), max(xs), min(zs), max(zs)]
@@ -412,7 +427,7 @@ def build(folder):
         for k, v, c in POINTS:
             if t.get(k) == v:
                 spots[c].append(nodes[i])
-        what = t.get('shop') or (t.get('amenity') if t.get('amenity') in ('restaurant', 'cafe', 'fast_food', 'bar', 'pub', 'ice_cream', 'theatre', 'cinema', 'library', 'bank', 'pharmacy') else None)
+        what = t.get('shop') or (t.get('amenity') if t.get('amenity') in ('restaurant', 'cafe', 'fast_food', 'bar', 'pub', 'ice_cream', 'theatre', 'cinema', 'library', 'bank', 'pharmacy') or t.get('name') == 'East Side Post Office' else None)
         if t.get('name') and what:
             pois.append([t['name'], what, *flat([nodes[i]])])
 
@@ -553,7 +568,10 @@ if __name__ == '__main__':
     if '--download' in sys.argv:
         folder.mkdir(parents=True, exist_ok=True)
         download(folder)
-    data = build(folder)
+    # The ways through buildings: see passages.py, which stands beside this file.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import passages
+    data = passages.apply(build(folder))
     text = json.dumps(data, separators=(',', ':'), ensure_ascii=False)
     out = Path(__file__).resolve().parent.parent / 'src' / 'campus.json'
     out.write_text(text, encoding='utf-8')

@@ -51,9 +51,32 @@ function placePots(){
 }
 // Pots still to be found close by, for the maps.
 const potsNear=reach=>pots.filter(p=>!prefs.pots.includes(p.id)&&distance(p,player)<reach);
+// Looking for one: the clink of the coins inside carries, faster and higher the closer Bruno gets.
+const seek={id:'',step:3,at:0};
+function listenForPots(){
+  if(state.panel||state.photo||state.run||player.fall)return;
+  let p=null,d=36;
+  for(const o of pots)if(!prefs.pots.includes(o.id)){
+    const l=hypot(distance(o,player),(o.y-player.y-elevation(player.x,player.z))*.8);if(l<d){d=l;p=o}
+  }
+  const step=!p?3:d<8?0:d<17?1:d<28?2:3;
+  if(p?.id!==seek.id){seek.id=p?.id;seek.step=3}
+  if(step<seek.step&&state.target?.id==='pot:'+seek.id||step===0&&seek.step>0)cue(['Hot! It’s right here','Warmer','A faint clink nearby'][step],step?'info':'great',1300);
+  seek.step=step;
+  if(step<3&&state.time>=seek.at){seek.at=state.time+[.45,1,2][step];note([1568,1319,1047][step],.12,0,'sine',[.05,.035,.022][step])}
+}
+// The waypoint to a pot ends somewhere around it, always at the same place for the same pot.
+function roughly(p,i){
+  for(let k=0;k<12;k++){
+    const a=i*2.4+k*.9,d=14+i*7%9,x=p.x+d*sin(a),z=p.z+d*cos(a);
+    if(!isBlocked(x,z,.8,0))return {x,z};
+  }
+  return p;
+}
 function tickPots(){
   const f=potField;if(!f)return;
   f.body.visible=!state.activity;if(state.activity)return;
+  listenForPots();
   const {spot,body}=f,t=prefs.motion?state.time:0;let n=0;
   for(const p of pots){
     if(prefs.pots.includes(p.id))continue;
@@ -80,17 +103,17 @@ function potsPanel(){
   panel('pots','Cracked pots',n+' of '+pots.length+' found',`
     <p>Josiah Carberry is Brown’s professor of psychoceramics, the study of cracked pots. He has never been seen. His collection has been mislaid across the Hill.</p>
     <div class="meter" role="img" aria-label="${n} of ${pots.length} pots found"><i></i></div>
-    <p class="small">${gift?'Find '+(gift[0]-n)+' more and he sends '+gift[2]+'.':'All of them! The professor’s wardrobe is yours.'} Pots close by show on the map as brown dots. ${pots.filter(p=>p.roof).length} are on roofs: swing or glide.</p>
+    <p class="small">${gift?'Find '+(gift[0]-n)+' more and he sends '+gift[2]+'.':'All of them! The professor’s wardrobe is yours.'} The waypoint only leads to the neighborhood: listen for the clink of coins, which quickens as you get closer. Pots right by you show on the map as brown dots. ${pots.filter(p=>p.roof).length} are on roofs: swing or glide.</p>
     <div class="bearList">${pots.map((p,i)=>{const got=prefs.pots.includes(p.id);return `<button data-pot="${i}"${got?' disabled':''}>${icon(got?'check':'pot',22)}<span>${p.name}${p.roof?' · Roof':''}<small>${p.clue}</small></span>${got?'':icon('flag',17)}</button>`}).join('')}</div>
     <p class="small">The tradition is real: on every Friday the 13th, change left in cracked pots at the libraries buys books in his name.</p>
     <button class="primary" id="potsDone">Back to campus</button>`);
   $('overlay').querySelector('.meter i').style.width=n/pots.length*100+'%';
   $('potsDone').onclick=closePanel;
   $('overlay').querySelectorAll('[data-pot]').forEach(b=>b.onclick=()=>{
-    const p=pots[b.dataset.pot],at=p.roof?groundFor(p.x,p.z):p;
+    const p=pots[b.dataset.pot],at=p.roof?groundFor(p.x,p.z):roughly(p,+b.dataset.pot);
     closePanel();
     // The waypoint leads to about the right spot. Bruno has to look around for himself.
-    state.target={id:'pot:'+p.id,name:p.name,x:at.x,z:at.z,yaw:state.yaw,radius:9,spot:true};state.first=false;updateLocation();
+    state.target={id:'pot:'+p.id,name:p.name,x:at.x,z:at.z,yaw:state.yaw,radius:6,spot:true};state.first=false;updateLocation();
     if(p.roof)toast('It’s on the roof: swing up with 5 or glide over with 4','pot',3600);
   });
 }

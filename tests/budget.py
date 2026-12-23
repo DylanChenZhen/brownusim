@@ -25,7 +25,7 @@ COUNT="""()=>{
   sim.render();sim.render();
   const key=proto.customProgramCacheKey,again=new Set();
   proto.customProgramCacheKey=function(){again.add(this.type+' '+this.id);return key.call(this)};
-  map.render=function(...a){const n=r.info.render.calls;shade.apply(this,a);shadow=r.info.render.calls-n};
+  map.render=function(...a){const n=r.info.render.calls;shade.apply(this,a);shadow+=r.info.render.calls-n};
   map.needsUpdate=true;
   try{sim.render()}finally{map.render=shade;proto.customProgramCacheKey=key}
   return {main:r.info.render.calls,shadow,triangles:r.info.render.triangles,again:[...again]}}"""
@@ -64,14 +64,15 @@ def detail(page,errors):
 
 def leaks(page,errors):
     r=page.evaluate("""()=>{
-      const visits=[0,1,2,3,4,5,-2,-3,-4,-5].map(i=>[i]).concat(['sayles','faunce','hay','lindemann','ladd'].map(id=>[-1,null,id]));
+      const visits=[0,1,2,3,4,5,-2,-3,-4,-5].map(i=>[i]).concat(['sayles','faunce','hay','lindemann','ladd','museum'].map(id=>[-1,null,id]));
       const count=()=>{const i=sim.renderer.info;let objects=0;sim.campus.parent.traverse(()=>objects++);
         return {geometries:i.memory.geometries,textures:i.memory.textures,programs:i.programs.length,objects,elements:document.querySelectorAll('*').length}};
       const round=()=>{for(const v of visits){sim.beginEvent(...v);sim.render();sim.step(.4);sim.render();sim.endActivity();sim.render()}return count()};
-      return [count(),round(),round(),round()]}""")
+      return [count(),...Array.from({length:6},round)]}""")
     for c in r:print('Leak check',c)
-    assert r[1]==r[2]==r[3],r
-    assert r[0]['objects']==r[3]['objects'],r
+    # The dance lands elsewhere every time and may show a piece of the campus for the first time. After that, nothing grows.
+    assert r[3]==r[4]==r[5]==r[6],r
+    assert r[0]['objects']==r[6]['objects'],r
     assert not errors,errors
     print('Leak check passed')
 

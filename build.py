@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import tempfile
 
+import leaderboard
+
 root = Path(__file__).resolve().parent
 
 def read(name):
@@ -22,8 +24,10 @@ def bundle():
     lib = '/*\n' + read('vendor/LICENSE') + '\n*/\nconst THREE=(()=>{' + body + '\nreturn {' + ','.join(props) + '}})();\n'
     # A string for JSON.parse loads much faster than the same data as code.
     data = 'const campusData=JSON.parse(' + json.dumps(read('src/campus.json'), ensure_ascii=False).replace('</', '<\\/') + ');\n'
+    # The table of leaderboards is the server's own.
+    data += 'const boardTable=JSON.parse(' + json.dumps(json.dumps(leaderboard.table(), ensure_ascii=False), ensure_ascii=False) + ');\n'
     source = data + '\n'.join(read('src/' + file + '.js') for file in
-                       'engine terrain campus architecture engineering ground blocks skyline facades halls showpieces looks townLooks nature actors neighborhood providence studentLife classmates crowd traffic environment icons places atlas map celebration graduation interiors commons lindemann ladd eyepiece astronomy traditions waterfire stadium band tour navigation culture journal yearbook friends online relay audio postcards album runs pots bus wardrobe honors interface swing play'.split())
+                       'engine print ink terrain passages campus architecture engineering ground blocks skyline facades halls landmarks showpieces fences looks townLooks risd houses nature folk bear clothes actors neighborhood providence studentLife classmates crowd traffic sky environment icons places directory atlas map celebration graduation interiors commons lindemann ladd museum eyepiece astronomy challenge boards traditions waterfire stadium band tour navigation culture studies journal yearbook friends online relay audio postcards album runs pots bus wardrobe honors interface swing webs start play'.split())
     # Let the loading screen paint before the heavy synchronous setup, and
     # replace it with a recovery option if startup or the first frame throws.
     failed = ("{const failed=()=>{const l=document.getElementById('loading');"
@@ -35,17 +39,24 @@ def bundle():
     script = (failed + 'requestAnimationFrame(()=>setTimeout(()=>{try{\n' + lib +
               "\n(()=>{\n'use strict';\n" + source + '\n})();\n}catch(e){failed();throw e}}))}')
     # Browsers hash the text the HTML parser sees, which has its newlines normalized.
-    script, style = (text.replace('\r\n', '\n').replace('\r', '\n') for text in (script, read('src/style.css')))
+    script, style = (text.replace('\r\n', '\n').replace('\r', '\n') for text in (script, stylesheet()))
     assert '</script' not in script.lower() and '<!--' not in script, 'Text in the script would end it early'
     assert '</style' not in style.lower(), 'Text in the style would end it early'
     # Only the exact script and style built here may run, so injected markup can't execute or restyle the page.
-    policy = ("default-src 'none'; script-src 'sha256-%s'; style-src 'sha256-%s'; img-src data: blob:; "
+    policy = ("default-src 'none'; script-src 'sha256-%s'; style-src 'sha256-%s'; img-src data: blob:; font-src data:; "
               "connect-src 'self'; base-uri 'none'; form-action 'none'") % (digest(script), digest(style))
     page, charset = read('src/page.html'), '<meta charset="utf-8">'
     assert all(page.count(mark) == 1 for mark in (charset, '/* GAME */', '/* STYLE */'))
     page = page.replace(charset, charset + '\n<meta http-equiv="Content-Security-Policy" content="' + policy + '">', 1)
     # The script goes in first: the style's placeholder in <head> still comes before anything the script contains.
     return page.replace('/* GAME */', script, 1).replace('/* STYLE */', style, 1)
+
+def stylesheet():
+    # League Spartan travels inside the page, cut to Latin letters. Its license lets it, with this notice.
+    notice = read('vendor/LeagueSpartan-OFL.txt').split('\n\n')[0]
+    font = base64.b64encode((root / 'vendor/LeagueSpartan.woff2').read_bytes()).decode()
+    return ('/* League Spartan: ' + ' '.join(notice.split()) + ' SIL Open Font License 1.1, https://openfontlicense.org */\n'
+            + read('src/style.css').replace('LeagueSpartan.woff2', 'data:font/woff2;base64,' + font, 1) + read('src/strokes.css'))
 
 def digest(text):
     return base64.b64encode(hashlib.sha256(text.encode('utf-8')).digest()).decode()

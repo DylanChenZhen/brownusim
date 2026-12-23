@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 from time import monotonic
-from preview import browser, sync_playwright
+from preview import GREEN, browser, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import build
@@ -80,7 +80,7 @@ def run(b):
             ws.send(json.dumps(w.view(me['id'], now)))
         ws.on_message(got)
     page.route_web_socket('**/api/campus', answer)
-    page.goto('https://campus.example/')
+    page.goto('https://campus.example/'+GREEN)
     page.wait_for_selector('#loading', state='hidden')
     text = lambda s: ' '.join(page.inner_text(s).split())
     assert text('#groupStatus') == 'Play online' and not live, 'nothing connects before the player asks'

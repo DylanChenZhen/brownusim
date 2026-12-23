@@ -3,6 +3,7 @@
 const relay={enabled:false,restart:false,round:null,follow:false,near:false,version:0};
 function setRelay(enabled){
   if(relay.follow&&state.target===bears[relay.round?.tags.length])state.target=null;
+  if(enabled)boardStart('relay');
   relay.enabled=enabled;relay.restart=false;relay.round=null;relay.follow=false;relay.near=false;
   relay.version++;
   drawRelay();
@@ -18,6 +19,8 @@ function cleanRound(r){
 }
 // It is this bear's turn, and the next sculpture is close enough for a wave to count.
 const waveReady=()=>relay.near&&relay.round?.members.length>1&&!relay.round.rest;
+// Team medals: gold, silver and bronze times. They are shown, never saved.
+const relayRec=['relay',false,v=>relayTime(v),[75,110,180],58];
 const relayTime=seconds=>(seconds>=60?floor(seconds/60)+' min ':'')+(seconds%60).toFixed(1)+' s';
 function syncRelay(value,version){
   if(!relay.enabled||version!==relay.version)return;
@@ -33,6 +36,7 @@ function syncRelay(value,version){
   // Relinquish guidance if the player dismissed the waypoint or chose another route.
   if(relay.follow&&((state.target&&state.target!==old)||(!state.target&&old&&distance(player,old)>6)||state.activity))relay.follow=false;
   if(prev&&prev.tags.length!==n){
+    if(!spot)boardDone('relay',r.time);
     if(relay.follow){
       state.target=spot||null;if(!spot)relay.follow=false;
       updateLocation();updateGoal();
@@ -40,7 +44,7 @@ function syncRelay(value,version){
     if(free){
       fx(n===bears.length?'stamp':'discover');
       const who=n?nicknames[r.tags[n-1]]+' Bear':'';
-      toast(!spot?'Relay complete · '+relayTime(r.time)+' · Open the group for your photo':n===0?'New relay · Find '+spot.name:
+      toast(!spot?'Relay complete · '+relayTime(r.time)+(rank(relayRec,r.time)<0?'':' · '+medals[rank(relayRec,r.time)])+' · Open the group for your photo':n===0?'New relay · Find '+spot.name:
         who+' waved! '+(r.rest?'Teammate’s turn':'Your turn')+' at '+spot.name,'paw',4800);
     }
   }else if(free&&active&&!r.rest&&nearby&&(!relay.near||prev?.members.length===1)){
@@ -74,6 +78,7 @@ function drawRelay(){
     const marks=bears.map((p,i)=>'<span title="'+p.name+'" class="'+(i<n?'done':i===n?'next':'')+'">'+icon(i<n?'paw':'flag',15)+'</span>').join('');
     const status=!r||relay.restart?'':`<div class="relayBar">${marks}<b>${r.members.length} playing</b></div>
       <p>${turn}</p>
+      ${spot?ready?'<p class="small" id="relayGoal">Beat '+relayTime(relayRec[3][0])+' together for gold. While one of you waves here, the next can already head for the bear after.</p>':'':medalLine(relayRec,r.time)+(boardOpen('relay')?boardButton('relay'):'')}
       ${spot?`<p class="small">${spot.clue}. ${leg>400?'That’s '+round(leg/50)*50+' m from the last bear, so take the bike or cart. ':''}${!ready?'A friend can join from Explore together.':r.rest?'Another player must wave before you can go again.':'Wave '+({keyboard:'with R ',gamepad:'with L3 '}[state.input]||'')+'nearby on foot, bike or cart.'}</p>
       ${relay.near&&!canWave?'':`<button id="relayGo" class="primary">${icon(canWave?'paw':'pin',18)}${canWave?'Wave here':'Follow the relay'}</button>`}`:
       `<button id="relayPhoto" class="primary">${icon('camera',19)} Team photo</button>
@@ -102,10 +107,10 @@ function relayPhoto(round){
     <canvas width="1200" height="900" id="relayPrint" role="img" aria-label="Team portrait with the four sculptures and their runners"></canvas>
     <button id="saveRelay" class="primary">${icon('download',20)} Save team photo</button>
     <button id="backRelay" class="sub">Back to group</button>`);
-  const canvas=$('relayPrint'),c=canvas.getContext('2d'),red='#99212c',ink='#40281e',cream='#fff4d9',gold='#f2bf52';
-  const font='Arial, sans-serif',serif='Georgia, serif';
+  const canvas=$('relayPrint'),c=canvas.getContext('2d'),red='#c00404',ink='#2a1a14',cream=paperColor,gold='#ffc72c';
+  const font=lettering,serif=lettering;
   function label(s,x,y,size,col=ink,face=font,width=1060,align='center'){
-    c.font='bold '+size+'px '+face;c.textAlign=align;c.fillStyle=col;c.fillText(s,x,y,width);
+    c.font='800 '+size+'px '+face;c.textAlign=align;c.fillStyle=col;c.fillText(s,x,y,width);
   }
   function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
   function dot(x,y,r,color){c.beginPath();c.fillStyle=color;c.arc(x,y,r,0,TAU);c.fill()}
@@ -136,17 +141,15 @@ function relayPhoto(round){
   const slots=Array.from(new Set([...round.tags,...round.members])).sort((a,b)=>a-b);
   const stride=min(338,1050/slots.length),size=min(346,stride*1.52);
   for(let i=0;i<slots.length;i++){
-    const x=600+stride*(i-(slots.length-1)/2),slot=slots[i],y=510+12*(i%2),coat=persistent(jerseys[slot]);
+    const x=600+stride*(i-(slots.length-1)/2),slot=slots[i],y=510+12*(i%2),friend=party.others.get(slot)?.target;
     c.save();c.translate(x,y);c.scale(1,.19);dot(0,0,size*.31,'#677e3f');c.restore();
-    try{
-      const portrait=seniorPortrait(coat,x>600?-1:1);
-      c.drawImage(portrait,x-size/2,y-size*.866,size,size);
-    }finally{coat.dispose()}
+    c.drawImage(seniorPortrait(jerseys[slot],x>600?-1:1,slot===party.slot?readLook():peerLook(friend)),x-size/2,y-size*.866,size,size);
     label(nicknames[slot],x,549,22,ink,font,stride-6);
   }
   c.restore();
   rect(60,565,1080,100,red);label('The Bear Relay',91,633,55,cream,serif,682,'left');
   label(relayTime(round.time),1104,630,41,cream,font,328,'right');
+  inkFrame(c,60,120,1080,445,ink,4,5);
   round.tags.forEach((s,i)=>{
     const x=203+i*265;
     dot(x,718,28,jerseys[s]);label(String(i+1),x,728,28,cream);

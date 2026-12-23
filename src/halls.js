@@ -12,7 +12,7 @@ const compass={n:(x,z)=>z<-.7,s:(x,z)=>z>.7,e:(x,z)=>x>.7,w:(x,z)=>x<-.7};
 const outlines=new Map(), outlineKey=(x,z)=>floor0(x/40)*4096+floor0(z/40);
 function openFront(x,z,nx,nz){
   if(!outlines.size)for(const [kind,,packed] of campusData.buildings){
-    if(kind==='r')continue;const o=unpack(packed);let l=Infinity,r=-Infinity,n=Infinity,s=-Infinity;
+    if(kind==='r'||kind==='t')continue;const o=unpack(packed);let l=Infinity,r=-Infinity,n=Infinity,s=-Infinity;
     for(let i=0;i<o.length;i+=2){l=min(l,o[i]);r=max(r,o[i]);n=min(n,o[i+1]);s=max(s,o[i+1])}
     for(let a=floor0(l/40);a<=r/40;a++)for(let b=floor0(n/40);b<=s/40;b++){const k=a*4096+b;if(!outlines.has(k))outlines.set(k,[]);outlines.get(k).push(o)}
   }
@@ -42,7 +42,7 @@ function doorGates(p){
 // The door moves to the bay where a walk from the map ends, if there is one at this wall.
 function toWalk(s,bay){
   let best=null;
-  for(const {p} of walks)for(const i of [0,p.length-2]){
+  for(const {p,through} of walks)if(!through)for(const i of [0,p.length-2]){
     const x=p[i]-s.x,z=p[i+1]-s.z,u=x*s.ux+z*s.uz-s.mid,v=x*s.nx+z*s.nz;
     if(v>-1&&v<4&&abs(u)<s.l/2-1&&(best===null||abs(u)<abs(best)))best=u;
   }
@@ -66,12 +66,21 @@ function postsOnWalk(s,{kind,w=kind==='porch'?6:3.2,d=kind==='porch'?2.1:1.7}){
   return false;
 }
 function raiseHall(look,p,holes,wall,name,packed){
-  if(typeof look==='function')look=look();
+  if(typeof look==='function')look=look();name=name||'';
+  // Where the map has a low wing or a bay in the outline, `plan` is the part that goes all the way up.
+  if(look.plan){wall.poly=p=new Float32Array(look.plan);reopenWall(wall)}
   const q=pairsOf(p),set=hallSurface(wall.x,wall.z),trimSet=surface(chunkAt(wall.x,wall.z),'roof'),trim=look.t||'#efe7d6',kind=wallKinds[look.w||'brick'],color=look.c||'#9c4636',bay=look.bay||3.1;
   const facing=look.front?(typeof look.front==='string'?(x,z,l)=>compass[look.front](x,z)&&l>(look.least||4):look.front):null;
-  let spot=doorSpot(p,bay,(nx,nz,l,x,z)=>(!facing||facing(nx,nz,l))&&openFront(x,z,nx,nz))||doorSpot(p,bay,facing)||(facing?longest(q,facing):doorSpot(p,bay))||longest(q,()=>true);
-  if(look.at!==undefined)spot=slide(spot,look.at);else if(!look.ped&&!look.extra&&!look.tower&&!look.bows)spot=toWalk(spot,bay);
-  const step=max(elevation(spot.x+spot.nx*.1,spot.z+spot.nz*.1),elevation(spot.x+spot.nx,spot.z+spot.nz)),base=look.base??.5,floor=step+base;
+  let spot=look.spot||doorSpot(p,bay,(nx,nz,l,x,z)=>(!facing||facing(nx,nz,l))&&openFront(x,z,nx,nz))||doorSpot(p,bay,facing)||(facing?longest(q,facing):doorSpot(p,bay))||longest(q,()=>true);
+  if(!name&&abs(look.at)>spot.l/2-1){look.at=0;look.bows=look.tower=null}
+  if(look.at!==undefined)spot=slide(spot,look.at);else if(!look.spot&&!look.ped&&!look.extra&&!look.tower&&!look.bows)spot=toWalk(spot,bay);
+  if(!look.spot)spot=besidePassage(spot);
+  if(!name){
+    // A house with no name keeps its porch, bay and tower off the streets, and has no door against its neighbour.
+    if(look.door&&!openFront(spot.x,spot.z,spot.nx,spot.nz))look.door=null;
+    if(postsOnWalk(spot,{w:spot.l+abs(spot.mid)*2+1,d:1.6})){look.bows=look.tower=null;if(look.door)look.door={kind:'surround'}}
+  }
+  const step=max(elevation(spot.x+spot.nx*.1,spot.z+spot.nz*.1),elevation(spot.x+spot.nx,spot.z+spot.nz)),base=look.base??.5,floor=look.floorAt??step+base;
   const n=look.f||3,tall=Array.isArray(look.H)?look.H:Array(n).fill(look.H||3.3),wins=Array.isArray(look.win)?look.win:[look.win||'sash'],winAt=i=>wins.length<3?wins[min(i,wins.length-1)]:i===0?wins[0]:i===tall.length-1?wins.at(-1):wins[1];
   const top=floor+tall.reduce((a,b)=>a+b,0),front=(u,v)=>[spot.x+spot.ux*(u+spot.mid)+spot.nx*v,spot.z+spot.uz*(u+spot.mid)+spot.nz*v];
   Object.assign(spot,{y:step,floor});
@@ -79,6 +88,13 @@ function raiseHall(look,p,holes,wall,name,packed){
   // ---------- Walls
   // Storeys of one height and window make one band.
   const bands=[];tall.forEach((h,i)=>{const w=winAt(i),c=look.cs?.[i]??color,last=bands.at(-1);if(last&&last.h===h&&last.w===w&&last.c===c&&!look.ground)last.n++;else bands.push({h,w,c,n:1,i})});
+  const cornice=look.cor??(look.roof==='flat'?'':'plain'),eaveAt=look.roof==='flat'?top+(look.par??.7)-(look.corDrop??.55):top-.34;
+  eaveLine=cornice?eaveAt-.38:null;
+  const cellar=(look.base??0)>=.8&&look.cellar!==0&&['sash','two','one','many','segment','pair','triple','tudor'].includes(winAt(0));
+  if(look.pav){
+    const v=look.pav,u=v.u??0;pavilion(hall,front,v,{y:step-.9,eaveAt,cornice});
+    if(abs(u+spot.mid)<v.w/2){spot.x+=spot.nx*v.d;spot.z+=spot.nz*v.d;hall.out=v.d}
+  }
   const rounds=[[q,false],...hall.holes.map(h=>[[...h].reverse(),true])];
   for(const [line,inner] of rounds)eachEdge(line,(a0,b0,i)=>{
     const [a,b]=[a0,b0],l=hypot(b[0]-a[0],b[1]-a[1]);if(l<.05)return;
@@ -86,7 +102,8 @@ function raiseHall(look,p,holes,wall,name,packed){
     const own=look.side?.({a,b,l,nx,nz,i,inner,front:isFront,hall})||null,foundation=look.baseColor||'#a59b8d',baseKind=wallKinds[look.baseWall||(kind===2||kind===3?'brick':'plain')];
     // Where the ground falls away, storeys go on below.
     const h0=tall[0],more=max(0,floor0((floor-base-low+.5)/h0)),y0=floor-more*h0;
-    hallWall(set,a,b,low-.6,y0,own?.baseColor||foundation,baseKind,null);
+    const under=own&&'win' in own&&!own.win||own?.plain||l<2.4?null:cellar&&{kind:'attic',trim:look.wt||trim,bay,count:own?.count??max(1,round(l/(own?.bay||look.bays?.[0]||bay))),w:.95,h:.46,sill:base-.62,floor:12,tone:look.tone||0};
+    hallWall(set,a,b,low-.6,y0,own?.baseColor||foundation,baseKind,under||null,y0-base);
     let y=floor;
     bands.forEach((band,j)=>{
       const w=own&&'win' in own?(Array.isArray(own.win)?own.win[min(band.i,own.win.length-1)]:own.win):band.w,step=own?.bay||look.bays?.[band.i]||bay,from=j?y:y0,to=y+band.h*band.n+(j===bands.length-1&&look.roof==='flat'?look.par??.7:0);
@@ -108,13 +125,21 @@ function raiseHall(look,p,holes,wall,name,packed){
   });
   if(look.baseBand!==0)moulding(trimSet,q,floor-.12,floor+.1,.07,look.baseColor||'#b5aa9a');
   for(const i of look.belt||[])moulding(trimSet,q,hall.levels[i]-.14,hall.levels[i]+.14,.09,look.beltColor||trim);
+  // A second cornice lower down, with an attic storey over it.
+  if(look.mid){const y=hall.levels[look.mid];moulding(trimSet,q,y-.34,y,.07,trim);moulding(trimSet,q,y,y+.3,.42,trim);brackets(trimSet,q,y,.7,.2,.2,.32,trim)}
+  // Ivy: a ragged green patch, flat on the front, for each [u, width, height].
+  for(const [u,w,h] of look.ivy||[]){
+    const n=max(6,round(h/.45)),r=k=>(sin(k*12.9898+u*3.1)*43758.5453%1+1)%1,o=spot.x*0+(hall.out||0),L=[],R=[];
+    for(let i=0;i<=n;i++){const k=i/n,g=w/2*(1-k*k*.55),[x,z]=front(u-g*(.45+.75*r(i)),o+.07),[X,Z]=front(u+g*(.45+.75*r(i+40)),o+.07),y=step-.1+h*k;L.push([x,y,z]);R.push([X,y,Z])}
+    for(let i=0;i<n;i++){skyTint.set('#4c6a3a').multiplyScalar(.86+.26*r(i+9));roofFace(trimSet,[L[i],R[i],R[i+1],L[i+1]],skyTint)}
+  }
   if(look.quoin)quoins(trimSet,q,floor+.12,top-.3,look.quoin===true?trim:look.quoin);
-  const cornice=look.cor??(look.roof==='flat'?'':'plain');
   if(cornice){
-    const deep=look.corDeep||({plain:.3,dentil:.42,mod:.55,bracket:.6,none:0})[cornice],y=look.roof==='flat'?top+(look.par??.7)-(look.corDrop??.55):top-.34;
+    const deep=look.corDeep||({plain:.3,dentil:.42,mod:.55,bracket:.6,none:0})[cornice],y=eaveAt;
     moulding(trimSet,q,y-.38,y,.07,look.ct||trim);moulding(trimSet,q,y,y+.36,deep,look.ct||trim);
     if(cornice==='dentil')brackets(trimSet,q,y,.42,.17,.2,.24,look.ct||trim);if(cornice==='mod')brackets(trimSet,q,y,.85,.24,.24,.42,look.ct||trim);if(cornice==='bracket')brackets(trimSet,q,y,look.gap||1.5,.2,.62,.5,look.ct||trim);
   }
+  eaveLine=null;
   // ---------- Roof
   const box=fitBox(p),slate=look.rc||'#5b595e',cover=wallKinds[look.rw||'slate'];hall.box=box;
   let reach=top;const roofAt=(u,v)=>[u*box.cx-v*box.cz,u*box.cz+v*box.cx];
@@ -122,6 +147,7 @@ function raiseHall(look,p,holes,wall,name,packed){
   if(look.roof==='flat'){
     const y=top+(look.par??.7);capRoof(set,q,y-.16,look.rc||'#a9a49a',holes);moulding(trimSet,q,y-.05,y+.1,.09,look.cope||trim);
     const rim=inset(p,.35);if(rim){skyTint.set(look.cope||trim);const o=pairsOf(rim);eachEdge(q,(a,b,i)=>{const c=o[i],d=o[(i+1)%o.length];roofFace(trimSet,[[a[0],y+.1,a[1]],[b[0],y+.1,b[1]],[d[0],y+.1,d[1]],[c[0],y+.1,c[1]]],skyTint);roofFace(trimSet,[[c[0],y-.16,c[1]],[d[0],y-.16,d[1]],[d[0],y+.1,d[1]],[c[0],y+.1,c[1]]],skyTint)})}
+    if(look.bal)railings(trimSet,[...q,q[0]],y+.1,.85,look.bal===true?trim:look.bal);
     reach=y;
   }else if(look.roof==='mansard'||look.roof==='deck'){
     const rise=look.rise||(look.roof==='deck'?2:2.9);hall.crown=mansard(set,q,top,rise,slate,cover,look.deep||(look.roof==='deck'?3.2:.95),look.top||'#6d6a6c');reach=top+rise;
@@ -130,8 +156,14 @@ function raiseHall(look,p,holes,wall,name,packed){
   }else if(look.roof!=='none'){
     capRoof(set,q,top,slate,holes);
     const pitch=look.pitch||.62,wings=look.wings||wingsOf(q,box,look.limit||6);
-    for(const w of wings)hall.wings.push(wingRoof(set,roofAt,w,top,pitch,{kind:look.roof||'hip',color:slate,slate:cover,gable:look.gc||color,gableKind:wallKinds[look.gw||look.w||'brick'],over:look.over??.45,foot:wall.base,plan:q,
+    // `roof2` is the kind of the lesser wings: hipped ones show no gable on the front of the main one.
+    for(const w of wings)hall.wings.push(wingRoof(set,roofAt,w,top,pitch,{kind:hall.wings.length&&look.roof2||look.roof||'hip',color:slate,slate:cover,gable:look.gc||color,gableKind:wallKinds[look.gw||look.w||'brick'],over:look.over??.45,foot:wall.base,plan:q,
       gableWin:look.gwin===0?null:{kind:look.gwin||'round',trim,w:look.gwin&&look.gwin!=='round'?1.3:1.1,h:look.gwin&&look.gwin!=='round'?1.9:1.1,sill:.9,tone:0}}));
+    // A flat walk along the ridge behind a balustrade.
+    if(look.walk)for(const w of hall.wings)if(w.u1-w.u0>9&&w.kind!=='jerkin'){
+      const g=1.5,slope=w.kind==='gambrel'?w.rise*.32/(w.half*.66):w.pitch,y=w.y+w.rise-g*slope,a=w.u0+max(1.1,w.run?w.run-g+.3:0),b=w.u1-max(1.1,w.run?w.run-g+.3:0),o=[w.at(a,w.mid-g),w.at(b,w.mid-g),w.at(b,w.mid+g),w.at(a,w.mid+g)];
+      prism(trimSet,o,y-.5,w.y+w.rise+.06,slate);railings(trimSet,[...o,o[0]],w.y+w.rise+.06,.8,look.walk===true?trim:look.walk);
+    }
     if(look.bal&&hall.wings.length)railings(trimSet,[...q,q[0]],top+.02,.8,look.bal===true?trim:look.bal);
   }
   wall.h=reach-wall.base;hall.reach=reach;
@@ -143,10 +175,10 @@ function raiseHall(look,p,holes,wall,name,packed){
       const m=max(1,round(l/d.gap));for(let k=0;k<m;k++){const u=(k+.5)*l/m;dormer(set,trimSet,a[0]+ux*u-uz*.3,a[1]+uz*u+ux*.3,uz,-ux,top+.32,{h:min(1.75,(reach-top)*.66),back:1.1,...style})}
     });
     else for(const w of hall.wings)for(const s of [-1,1]){
-      const back=look.roof==='gambrel'?.45:d.back??1.5,v=w.mid+s*(w.half-back),m=max(1,floor0((w.u1-w.u0-(w.run?w.run*1.1:1.6))/d.gap)),y=w.y+(look.roof==='gambrel'?.75:back*w.pitch);
+      const back=look.roof==='gambrel'?.45:d.back??1.5,v=w.mid+s*(w.half-back),m=max(1,floor0((w.u1-w.u0-(w.run?w.run*1.1:1.6))/d.gap)),y=w.y+(look.roof==='gambrel'?(back+.22)/(w.half*.34+.22)*w.rise*.68+.2:back*w.pitch);
       for(let k=0;k<m;k++){
         const mid=(w.u0+w.u1)/2,u=mid+(k-(m-1)/2)*d.gap,[x,z]=w.at(u,v),[X,Z]=w.at(u,w.mid+s*(w.half+1.2)),nl=hypot(X-x,Z-z),nx=(X-x)/nl,nz=(Z-z)/nl;
-        if(!outside(X,Z)||outside(x,z)||outside((x+X)/2-nx*.7,(z+Z)/2-nz*.7)||d.front&&nx*spot.nx+nz*spot.nz<.8||hall.wings.some(o=>o!==w&&inWing(o,x,z)))continue;
+        if(!outside(X,Z)||outside(x,z)||outside((x+X)/2-nx*1.2,(z+Z)/2-nz*1.2)||d.front&&nx*spot.nx+nz*spot.nz<.8||!(look.roof2&&w===hall.wings[0])&&hall.wings.some(o=>o!==w&&inWing(o,x,z)))continue;
         dormer(set,trimSet,x,z,nx,nz,y-.3,{h:1.45,back:min(w.half-back+.2,2.1/w.pitch),...style});
       }
     }
@@ -155,8 +187,8 @@ function raiseHall(look,p,holes,wall,name,packed){
     const list=typeof look.chim==='number'?Array.from({length:look.chim},(_,i)=>look.chim===1?.32:i/(look.chim-1)*.84-.42):look.chim,c=look.chimColor||(kind===1?color:'#94503f');
     const w=hall.wings[0];
     for(const t of list){
-      const [k,s]=Array.isArray(t)?t:[t,.12];
-      if(w){const [x,z]=w.at((w.u0+w.u1)/2+(w.u1-w.u0)*k,w.mid+w.half*s*2),[ax,az]=w.at(0,0),[bx,bz]=w.at(1,0);chimney(set,trimSet,x,z,bx-ax,bz-az,top,w.y+w.rise+1.3,look.chimW||1.2,.72,c)}
+      const [k,s,up=1.3]=Array.isArray(t)?t:[t,.12];
+      if(w){const [x,z]=w.at((w.u0+w.u1)/2+(w.u1-w.u0)*k,w.mid+w.half*s*2),[ax,az]=w.at(0,0),[bx,bz]=w.at(1,0);chimney(set,trimSet,x,z,bx-ax,bz-az,top,w.y+w.rise+up,look.chimW||1.2,.72,c)}
       else{const u=(box.a+box.b)/2,v=(box.c+box.d)/2,wide=box.b-box.a>box.d-box.c,[x,z]=wide?roofAt(u+(box.b-box.a)*k,v+(box.d-box.c)*s):roofAt(u+(box.b-box.a)*s,v+(box.d-box.c)*k);if(!outside(x,z))chimney(set,trimSet,x,z,box.cx,box.cz,reach-1,reach+1.9,look.chimW||1.2,.72,c)}
     }
   }
@@ -180,12 +212,12 @@ function raiseHall(look,p,holes,wall,name,packed){
   if(look.roof==='flat'&&!look.extra&&!look.cup&&tall.length>2&&areaOf(p)>420){const {x,z}=plotOf(hall),o=[[0,0],[-6,0],[6,0],[0,-6],[0,6]].find(([u,v])=>[[-3,-2.4],[3,-2.4],[3,2.4],[-3,2.4]].every(([a,b])=>insidePolygon(p,x+u+a,z+v+b)&&!holes.some(h=>insidePolygon(h,x+u+a,z+v+b))));if(o)roofBox(hall,{at:[x+o[0],z+o[1]],w:5,d:3.8,h:2.5,c:kind===1?color:'#a49d92',wall:kind===1?'brick':'panel'})}
   // ---------- Doorway
   // A building in several pieces has its door in the largest.
-  const part=campusData.buildings.some(b=>b[3]===name&&b[2]!==packed&&areaOf(unpack(b[2]))>areaOf(p));
+  const part=name&&campusData.buildings.some(b=>b[3]===name&&b[2]!==packed&&areaOf(unpack(b[2]))>areaOf(p));
   const door=part?null:look.door===undefined?{kind:'surround'}:look.door&&(typeof look.door==='string'?{kind:look.door}:look.door);hall.door=door;
   if(door&&(door.kind==='porch'||door.kind==='portico')&&postsOnWalk(spot,door))hall.door={kind:'hood',w:2.2,color:door.color};
   if(door&&!ownEntrance.has(name)&&!shopsBy(wall))openDoor(hall,spot);
   if(look.sign)hallSign(hall,look.sign);
-  if(!part)hallPlans.set(name,hall);
+  if(!part&&!look.quiet)hallPlans.set(name||wall,hall);
 }
 const areaOf=p=>{let a=0;for(let i=0,n=p.length;i<n;i+=2)a+=p[i]*p[(i+3)%n]-p[(i+2)%n]*p[i+1];return abs(a)/2};
 const hallPlans=new Map(),floor0=v=>Math.floor(v);
@@ -194,6 +226,11 @@ function openDoor(hall,spot){
   const {set,trimSet,door,trim,look}=hall;hall.porch??=spot;
   raisePorch(set,trimSet,spot,{color:look.dt||trim,roof:look.rc||'#5b595e',...door});
   if(door.kind!=='glass'&&!look.dark)kept.push([spot.x+spot.nx*2,spot.z+spot.nz*2,1.8]);
+  // A lantern on either side of the door.
+  if(hall.name&&door.lamps!==0&&['surround','fan','hood','arch'].includes(door.kind)){
+    const w=(door.w||{surround:2.1,fan:1.9,hood:2,arch:4.6}[door.kind])/2+(door.kind==='arch'&&door.w?.62:0)+.42;
+    for(const s of [-1,1])wallLantern(hall,s*w);
+  }
 }
 const inWing=(w,x,z)=>{const [ox,oz]=w.at(0,0),[ax,az]=w.at(1,0),[bx,bz]=w.at(0,1),u=(x-ox)*(ax-ox)+(z-oz)*(az-oz),v=(x-ox)*(bx-ox)+(z-oz)*(bz-oz);return u>w.u0&&u<w.u1&&abs(v-w.mid)<w.half};
 // The longest wall that faces the right way, for buildings with no street in front.
@@ -227,7 +264,21 @@ function cornerTower(hall,{at,u=0,v=0,r=2.6,n=10,up=2,cap='cone',capH=4,win='one
   moulding(trimSet,q,high-.1,high+.26,corbel||.28,trim);const o=ring(r+.3),y=high+.26,slate=rc||look.rc||'#5b595e';
   if(cap==='flat')prism(trimSet,ring(r),high,high+.5,trim);
   else{eachEdge(o,(a,b)=>slopeFace(set,[[a[0],y,a[1]],[b[0],y,b[1]],[x,y+capH,z]],slate));lathe(trimSet,x,z,[[.1,y+capH-.3],[.06,y+capH+1.1],[0,y+capH+1.2]],5,['#6f7f78'])}
-  skyWall(ring(max(r,1.12)),hall.wall.base,y,name);if(cap!=='flat')skyWall(ring(max(r*.5,1.12)),hall.wall.base,y+capH*.5,name);
+  partWall(ring(max(r,1.12)),hall.wall.base,y,name);if(cap!=='flat')partWall(ring(max(r*.5,1.12)),hall.wall.base,y+capH*.5,name);
+}
+// A middle part of a wall that steps forward a little, all the way up. `at` runs along the wall (u) and out of it (v).
+function pavilion({look,set,trimSet,tall,levels,floor,top,color,trim,wall},at,v,{y,eaveAt,cornice}){
+  const u=v.u??0,x0=u-v.w/2,x1=u+v.w/2,bay=look.bay||3.1,pts=[at(x0,0),at(x0,v.d),at(x1,v.d),at(x1,0)],mat=wallKinds[v.wall||look.w||'brick'],face=v.c||color;
+  tall.forEach((h,i)=>{const y0=levels[i],k=[].concat(v.win??look.win??'sash'),w=k[min(i,k.length-1)],up=i===tall.length-1&&look.roof==='flat'?(look.par??.7):0,n=v.count??max(1,round(v.w/bay));
+    for(let e=0;e<3;e++){
+      const l=e===1?v.w:v.d;if(!i)hallWall(set,pts[e],pts[e+1],y,floor,look.baseColor||'#a59b8d',0,null);
+      hallWall(set,pts[e],pts[e+1],y0,y0+h,face,mat,e===1&&w&&w!=='none'?{...paneOf(w,h,l/n,v.t||look.wt||trim,look,v.pane?.[w]||look.pane?.[w]),count:n}:null,y0);
+      if(up)hallWall(set,pts[e],pts[e+1],y0+h,y0+h+up,face,mat,null);
+    }});
+  if(v.quoin)quoins(trimSet,pts,floor+.12,top-.3,v.quoin===true?trim:v.quoin);
+  if(cornice){const w=look.ct||trim,o=(e,a,b)=>prism(trimSet,oblong(at,x0-e,x1+e,-.1,v.d+e),a,b,w);o(.07,eaveAt-.38,eaveAt);o(look.corDeep||.35,eaveAt,eaveAt+.36)}
+  for(const i of look.belt||[])prism(trimSet,oblong(at,x0-.09,x1+.09,-.05,v.d+.09),levels[i]-.14,levels[i]+.14,look.beltColor||trim);
+  if(v.d>.6)solidPart(pts,wall.base,top-wall.base);
 }
 // Letters on the front: [text, u, height above the floor, width, ink, paper].
 function hallSign(hall,[text,u,y,w,ink='#f4ecd8',paper='#4c3329',h=.7]){

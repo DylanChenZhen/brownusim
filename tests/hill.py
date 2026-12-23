@@ -74,18 +74,18 @@ def river(page,errors):
 
 def walls(page,errors):
     r=page.evaluate("""()=>{
-      const {barriers,wallsAt,wallsIn,touching,entersWall}=sim;let n=0,lost=0,missed=0,early=0,rays=0;
+      const {barriers,wallsAt,wallsIn,touching,entersWall}=sim;const same=b=>w=>w===b||w.whole===b;let n=0,lost=0,missed=0,early=0,rays=0;
       let seed=7;const rnd=(a,b)=>{seed=seed*48271%2147483647;return a+(b-a)*seed/2147483647};
       for(let i=0;i<1500;i++){
         const b=barriers[Math.floor(rnd(0,barriers.length))],x=rnd(b.l-1,b.r+1),z=rnd(b.n-1,b.s+1),hit=touching(b,x,z,.51);
-        // The grid finds each wall that a body can touch.
-        if(hit){n++;lost+=!wallsAt(x,z).includes(b)}
+        // The grid finds each wall that a body can touch: itself, or its pieces around a passage.
+        if(hit){n++;lost+=!wallsAt(x,z).filter(same(b)).some(w=>touching(w,x,z,.51))}
         // A line that is said to miss a wall never passes through it. One that enters it does so at its face, though
         // at a flat angle to a corner the answer may come a little early.
         const dx=rnd(-30,30),dz=rnd(-30,30),t=entersWall(b,x,z,dx,dz,.24);rays++;
         if(t===Infinity){for(let k=0;k<=60;k++)if(touching(b,x+dx*k/60,z+dz*k/60,.05)){missed++;break}}
         else if(t>.001&&!touching(b,x+dx*t,z+dz*t,.36))early++;
-        else lost+=!wallsIn(Math.min(x,x+dx)-1,Math.max(x,x+dx)+1,Math.min(z,z+dz)-1,Math.max(z,z+dz)+1).has(b);
+        else lost+=![...wallsIn(Math.min(x,x+dx)-1,Math.max(x,x+dx)+1,Math.min(z,z+dz)-1,Math.max(z,z+dz)+1)].some(same(b));
       }
       return {n,lost,rays,missed,early,polygons:barriers.filter(b=>b.poly).length}}""")
     print('Walls',r)

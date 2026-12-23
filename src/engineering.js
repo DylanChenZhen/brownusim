@@ -130,7 +130,9 @@ function engineeringResearchCenter(){
   };
   entrance(6,-13.69,4.55,'ENGINEERING RESEARCH CENTER');
   entrance(5,4.1,4.7,'HAZELTINE COMMONS');
-  entrance(3,.94,2.68,'345 BROOK STREET');
+  // Around the corner, under the west end of the building: see passages.js.
+  {const p=passages.find(p=>p.name===name),[x,z]=p.at(6,p.half);fronts[3]=group(campus,x,0,z,atan2(p.uz,-p.ux));fronts[3].userData.within=true}
+  entrance(3,0,2.68,'345 BROOK STREET');
   entrance(1,.57,3.35,'BROWN ENGINEERING');
   entrance(11,3.25,3.2,'BARUS & HOLLEY');
 

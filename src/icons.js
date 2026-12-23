@@ -43,8 +43,12 @@ const pathsSVG={
  pot:'<path d="M7.5 3h9M8.5 3c0 3-4.5 4.2-4.5 9.2C4 17.5 8 21 12 21s8-3.5 8-8.8C20 7.2 15.5 6 15.5 3M12.5 6.5 10.8 10l2.6 1.8-1.7 3.7"/>',
  lock:'<rect x="5" y="10.5" width="14" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
  hanger:'<path d="M9.5 6.2A2.5 2.5 0 1 1 12 8.7V11L2.8 17.2A1 1 0 0 0 3.4 19h17.2a1 1 0 0 0 .6-1.8L12 11"/>',
+ face:'<circle cx="12" cy="13" r="8.5"/><path d="M4.6 8.6A3 3 0 1 1 9 5m10.4 3.6A3 3 0 1 0 15 5M9 11.8v.6m6-.6v.6M12 15v1.4m0 0q-1.4 1.6-3 .6m3-.6q1.4 1.6 3 .6"/>',
+ cap:'<path d="M3 15a9 8.5 0 0 1 18 0Zm0 0q-1.6 3.4 2.5 3.4H14q4 0 7-3.4M12 6.5V5"/>',
+ dice:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8.2 8.2h.01m7.6 0h.01M12 12h.01m-3.8 3.8h.01m7.6 0h.01" stroke-width="2.8"/>',
+ bookmark:'<path d="M6 3h12v18l-6-4.6L6 21Z"/>',
  flag:'<path d="M5 22V3q4-2 8 0t8 0v10q-4 2-8 0t-8 0"/>',
  retry:'<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6M4 3.5v5.1h5.1"/>',
 };
 const icon=(id,n=22)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+(pathsSVG[id]||'')+'</svg>';
-const crest='<svg viewBox="0 0 58 70" class="crest" aria-hidden="true"><g stroke="#4a271c" stroke-width="1.5" stroke-linejoin="round"><path d="M11 17 4 12l10 .6-4-8 9 5 1-8 6 7 4-8 3 8 8-7-.4 9 9-5-4 8 8-.7-8 6Z" fill="#f7b834"/><path d="M18 19a11 11 0 0 1 22 0" fill="#ffda53"/><path fill="#fffdf1" d="M3 17h52v24q0 18-26 27Q3 59 3 41Z"/><path fill="#bf1e25" stroke="none" d="M23 18h12v16h19v11H35v19l-6 2.8-6-2.8V45H4V34h19Z"/>'+[[13.5,26.5],[44.5,26.5],[15,52],[43,52]].map(([x,y])=>'<g transform="translate('+x+' '+y+')" stroke-width="1.1"><path d="M0-4q3-2 6-1v9q-3-1-6 1-3-2-6-1v-9q3-1 6 1v9"/><path d="M-4-2h2m-2 2h2m4-2h2M2 0h2"/></g>').join('')+'</g></svg>';
+const crest='<svg viewBox="0 0 58 70" class="crest" aria-hidden="true"><g stroke="#2a1a14" stroke-width="1.7" stroke-linejoin="round"><path d="M11 17 4 12l10 .6-4-8 9 5 1-8 6 7 4-8 3 8 8-7-.4 9 9-5-4 8 8-.7-8 6Z" fill="#ffc72c"/><path d="M18 19a11 11 0 0 1 22 0" fill="#ffd968"/><path fill="#fbf7ec" d="M3 17h52v24q0 18-26 27Q3 59 3 41Z"/><path fill="#c00404" stroke="none" d="M23 18h12v16h19v11H35v19l-6 2.8-6-2.8V45H4V34h19Z"/>'+[[13.5,26.5],[44.5,26.5],[15,52],[43,52]].map(([x,y])=>'<g transform="translate('+x+' '+y+')" stroke-width="1.1"><path d="M0-4q3-2 6-1v9q-3-1-6 1-3-2-6-1v-9q3-1 6 1v9"/><path d="M-4-2h2m-2 2h2m4-2h2M2 0h2"/></g>').join('')+'</g></svg>';

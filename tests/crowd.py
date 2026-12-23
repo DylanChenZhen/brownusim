@@ -26,11 +26,11 @@ SETUP="""()=>{
 def run(page, errors):
     js=page.evaluate
     js(SETUP)
-    # Walkers fill the paths near Bruno, who looks west, and farther ahead of him than behind, clear of walls, and are drawn in three calls.
+    # Walkers fill the paths near Bruno, who looks west, and farther ahead of him than behind, clear of walls, and are drawn in a few shared calls.
     js("sim.teleport(4.6,0,Math.PI/2);run(20)")
     busy=js("""()=>{const out=sim.walkers.filter(p=>p.shown);
         return [out.length,out.filter(p=>!p.seat&&sim.isBlocked(p.x,p.z,.12,.38)).length,out.every(p=>Math.hypot(p.x-sim.player.x,p.z-sim.player.z)<(p.x<sim.player.x+20?140:80)),
-            [sim.crowd.boxes,sim.crowd.balls,sim.crowd.shades].every(m=>m.isInstancedMesh&&m.visible)]}""")
+            [sim.crowd.cast.near,sim.crowd.cast.far,sim.crowd.shades].every(m=>m.isInstancedMesh&&m.visible&&m.count>0)]}""")
     assert busy[0]>=18 and busy[1]<=1 and busy[2:]==[True,True],busy
     night=js("()=>{sim.state.hour=2;const a=sim.walkers.length;sim.teleport(4.6,0,1.57);run(1);sim.teleport(0,-184,0);run(3);const n=sim.walkers.filter(p=>p.shown).length;sim.state.hour=15.5;return [n,a]}")
     assert night[0]<=night[1]*.3,night

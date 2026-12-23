@@ -4,12 +4,13 @@ function makePostcard(world,lens,w,h,title,place,line,caption){
   const card=document.createElement('canvas'),c=card.getContext('2d');
   const pad=round(w/46),bar=round(w*27/230),W=w+2*pad,H=h+pad+bar;
   card.width=W;card.height=H;
-  c.fillStyle='#fff8e7';c.fillRect(0,0,W,H);
+  c.fillStyle=paperColor;c.fillRect(0,0,W,H);
   drawCamera(c,world,lens,w,h,pad);
   // Set the type and the little letter seal in the same coordinate system
   // for river, stadium and campus cards.
+  inkFrame(c,pad,pad,w,h,'#2a1a14',max(3,w/420),7);
   c.translate(pad,pad+h);c.scale(w/1380,bar/162);
-  const ink='#3e251b',red='#981d26',gold='#efbd62',paper='#fff6dc';
+  const ink='#2a1a14',red='#c00404',gold='#ffc72c',paper=paperColor;
   const text=(s,x,y,font,color,align,limit)=>{
     c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';c.font=font;
     c.fillText(s,x,y,limit);
@@ -17,17 +18,17 @@ function makePostcard(world,lens,w,h,title,place,line,caption){
   c.fillStyle=red;c.beginPath();c.arc(54,81,51,0,TAU);c.fill();
   c.strokeStyle=gold;c.lineWidth=2;c.beginPath();c.arc(54,81,43,0,TAU);c.stroke();
   text('B',53,85,'bold 61px Georgia,serif',paper,'center',74);
-  text(title,132,65,'bold 55px Georgia,serif',ink,'left',560);
-  text(line,135,116,'bold 25px Arial,sans-serif',red,'left',555);
-  text(place,1370,68,'bold 43px Georgia,serif',red,'right',649);
-  text(caption,1370,116,'bold 25px Arial,sans-serif',ink,'right',649);
+  text(title,132,65,'850 61px '+lettering,ink,'left',560);
+  text(line,135,116,'600 27px '+lettering,red,'left',555);
+  text(place,1370,68,'750 48px '+lettering,red,'right',649);
+  text(caption,1370,116,'600 27px '+lettering,ink,'right',649);
   return card;
 }
 function drawCamera(c,world,lens,w,h,pad=0){
   const size=renderer.getSize(new T.Vector2()),pixel=renderer.getPixelRatio();
   try{
     renderer.setSize((w+.01)/pixel,(h+.01)/pixel,false);
-    renderer.render(world,lens);
+    drawScene(world,lens);
     c.drawImage(renderer.domElement,pad,pad,w,h);
   }finally{
     renderer.setSize(size.x,size.y,false);
@@ -78,7 +79,7 @@ function framePhoto(){
     bruno.head.rotation.y=-.17;
     bruno.arms[0].rotation.set(.18,0,-.32);
     bruno.arms[1].rotation.set(.32,0,2.37);
-    bruno.legs[0].rotation.x=.11;bruno.legs[1].rotation.x=-.16;
+    bruno.legs[0].rotation.x=.11;bruno.legs[1].rotation.x=-.16;straighten(bruno);bruno.fores[0].rotation.x=.4;bruno.setMood('glad');bruno.face(state.time,true);
   }
 }
 function leavePhoto(){
@@ -96,7 +97,7 @@ function savePostcard(){
     const card=makePostcard(playScene(),camera,w,h,'Brown University',spot,'Providence, Rhode Island',state.season+'  ·  '+timeText());
     downloadCanvas(card,'Brown-'+spot);fx('stamp');toast('Postcard captured','camera');prefs.stats.cards++;save();
   }finally{
-    renderer.render(playScene(),camera);
+    drawScene(playScene(),camera);
   }
 }
 function photoKey(e){

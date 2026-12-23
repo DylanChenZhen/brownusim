@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 import json
 import math
-from preview import browser, sync_playwright
+from preview import GREEN, browser, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from serve import Campus, FIELDS, MARGIN, LOOKS, MODES, ROOM_LIMIT, shared_page
@@ -56,7 +56,7 @@ def run(b):
         page.set_default_timeout(12000)
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('console',lambda m:m.type=='error' and m.text.startswith('Frame error') and errors.append(m.text))
-        page.goto('http://127.0.0.1:8176/')
+        page.goto('http://127.0.0.1:8176/'+GREEN)
         page.wait_for_selector('#loading',state='hidden')
         page.keyboard.press('t')
         page.click('#join')
@@ -109,7 +109,7 @@ def run(b):
     e=context.new_page()
     e.set_default_timeout(12000)
     e.on('pageerror',lambda x:errors.append(str(x)))
-    e.goto('http://127.0.0.1:8176/')
+    e.goto('http://127.0.0.1:8176/'+GREEN)
     e.wait_for_selector('#loading',state='hidden')
     e.keyboard.press('t')
     e.click('#join')
@@ -131,7 +131,7 @@ def limits(b):
     js("()=>{sim.prefs.eyes=true;sim.prefs.look='boater,,scarf,';sim.render()}")
     mine=js("sim.myState()")
     seen="""p=>{sim.party.joined=true;sim.syncPeers({slot:0,peers:[{slot:1,x:3,y:0,z:4,a:0,speed:0,mode:0,...p}]});sim.peerMotion(.1);
-        const {body,cap}=sim.party.others.get(1),on=[];body.traverse(o=>{if(o.name.startsWith('wear-')&&o.visible)on.push(o.name.slice(5))});
+        const {body,cap}=sim.party.others.get(1),on=[];body.traverse(o=>{if(/^wear/.test(o.name)&&o.visible)on.push(o.userData.is)});
         return [body.visible,cap.visible,on.sort().join()]}"""
     assert mine["look"]==2+16 and mine["look"]<LOOKS,mine
     assert js(seen,dict(look=0))==[True,False,""] and js(seen,dict(look=1+4+128))==[True,False,"beanie,cape,shades"],js(seen,dict(look=133))

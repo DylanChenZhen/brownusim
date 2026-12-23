@@ -34,17 +34,19 @@ function buildAtlas(){
   for(const w of waters)on('water').add(w.p);
   for(const d of decks){const {x,z,X,Z,ux,uz,left,right}=d;on('deck').add([x-uz*left,z+ux*left,X-uz*left,Z+ux*left,X-uz*right,Z+ux*right,x-uz*right,z+ux*right])}
   for(const w of walks)on(w.k==='f'?'path':w.k==='w'?'walk':w.k==='s'?'steps':'crossing').add(w.p,false);
+  for(const p of passages)on('through').add([p.x,p.z,...p.at(p.l,0)],false);
   for(const r of roads)on('road'+(r.k==='u'||r.k==='l'?'r':r.k)+round(r.w)).add(r.p,false);
   atlas.halls=[];
   // Hand-made halls are drawn from their walls, all others from their outlines.
   for(const b of footprints)if(!b.map&&!b.surveyed){const brown=onGrounds(b.x,b.z);on(brown?'hall':'house').add(boxOutline(b))}
-  for(const [,,packed,name,holes] of campusData.buildings){
+  for(const [kind,,packed,name,holes] of campusData.buildings){
+    if(kind==='t')continue;
     const p=unpack(packed);let x=0,z=0,l=Infinity,r=-Infinity,n=Infinity,s=-Infinity,area=0;
     for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
       x+=p[i];z+=p[i+1];l=min(l,p[i]);r=max(r,p[i]);n=min(n,p[i+1]);s=max(s,p[i+1]);area+=p[j]*p[i+1]-p[i]*p[j+1];
     }
     x/=p.length/2;z/=p.length/2;
-    const brown=onGrounds(x,z)&&!/ Bank$/.test(name),q=on(brown?'hall':'house');
+    const brown=name&&brownBuilding(name)||onGrounds(x,z)&&!/ Bank$/.test(name),q=on(brown?'hall':'house');
     q.add(p);for(const h of holes||[])q.add(unpack(h));
     if(name)atlas.halls.push({name,x:(l+r)/2,z:(n+s)/2,l,r,n,s,area:abs(area)/2,brown,poly:p});
   }
@@ -92,6 +94,13 @@ function paintCity(c,v,plain=false){
   // A short shadow lifts the buildings off the page.
   if(s>1){const d=min(1.6,2.6*px);c.save();c.translate(d,d);fill('house','#6b452a2b');fill('hall','#6b452a3a');c.restore()}
   fill('house',ink.house,line?ink.houseLine:null,.8*px);fill('hall',ink.hall,line?ink.hallLine:null,.9*px);
+  // Ways through buildings: their walks go on, narrower and dashed under the roof.
+  if(s>1){c.lineCap='butt';c.setLineDash([1.5,.75]);stroke('through','#f6e8cd',max(1.5,1.5*px));c.setLineDash([]);c.lineCap='round'}
+  // The iron fence of the front campus, open at its gates.
+  if(s>.9){
+    c.strokeStyle=ink.hallLine;c.lineWidth=max(.45,1.3*px);c.beginPath();
+    for(const p of fenceLines)for(let i=0;i<p.length;i+=2)i?c.lineTo(p[i],p[i+1]):c.moveTo(p[0],p[1]);c.stroke();
+  }
   if(s>1.15){c.globalAlpha=plain?.8:min(.72,(s-1)*.9);fill('tree',ink.tree);c.globalAlpha=1}
 }
 
@@ -101,18 +110,24 @@ const shortNames={'164 Angel':'164 Angell Street','Perry and Marty Granoff Cente
   'Sarah Doyle Center for Women and Gender':'Sarah Doyle Center','The Center for the Study of Slavery and Justice (CSSJ)':'Center for the Study of Slavery and Justice',
   'Salomon Center for Teaching':'Salomon Center','John D. Rockefeller Jr. Library':'Rockefeller Library','Brown Fox Point Early Childhood Education Center':'Fox Point Early Childhood Center',
   'First Baptist Church in America':'First Baptist Church','Bayard Ewing Building, RISD Architecture Building':'Bayard Ewing Building','Soldiers Memorial Gate':'Soldiers Arch','John O. Pastore Federal Building and Post Office':'Pastore Federal Building',
-  'United States Federal Building and Courthouse':'Federal Courthouse','Dr. Martin Luther King, Jr. Elementary School':'King Elementary School','Kennedy Plaza Intermodal Transportation Center':'Kennedy Plaza'};
+  'United States Federal Building and Courthouse':'Federal Courthouse','Dr. Martin Luther King, Jr. Elementary School':'King Elementary School','Kennedy Plaza Intermodal Transportation Center':'Kennedy Plaza',
+  // The map data has older or clipped names for these; the university's own list has the names in use.
+  BERT:'85 Waterman Street','Prince Engineering Lab':'Lassonde Innovation and Design Hub','North House':'111 Brown Street','219 Bowen':'Plantations House','Theatre Arts Building':'50 John Street','Wellness Center & Residence Hall':'Sternlicht Commons',
+  'German Department':'190 Hope Street',Dyer:'Dyer House',Feinstein:'Feinstein House',Steinert:'Steinert Center','67 George':'67 George Street','180 George':'180 George Street','182 George':'182 George Street',Goddard:'Goddard House',Wayland:'Wayland House',
+  '86 Waterman':'86 Waterman Street','169 Angell':'169 Angell Street',Annex:'155 George Street Annex','BioMed Center ACF':'BioMed Center, 173 Meeting Street'};
 const calledShort=n=>(shortNames[n]??n).replace(/'/g,'’');
 // The landmarks that stand at one of the halls on the map, so a hall isn't named twice.
 const hallOf={university:'University Hall',sayles:'Sayles Hall',faunce:"Stephen Robert '62 Campus Center",jcb:'John Carter Brown Library',slater:'Slater Hall',salomon:'Salomon Center for Teaching',
   manning:'Manning Hall',carrie:'Carrie Tower',hay:'John Hay Library',rock:'John D. Rockefeller Jr. Library',arch:'Soldiers Memorial Gate',scili:'Sciences Library',lindemann:'Lindemann Performing Arts Center',
   granoff:'Perry and Marty Granoff Center for the Creative Arts',engineering:'Engineering Research Center',
-  ratty:'Sharpe Refectory',nelson:'Nelson Fitness Center',meeting:'First Baptist Church in America',ladd:'Ladd Observatory'};
+  ratty:'Sharpe Refectory',nelson:'Nelson Fitness Center',meeting:'First Baptist Church in America',ladd:'Ladd Observatory',
+  museum:'Chace Center',waterman:'Waterman Street Building',collegebuilding:'College Building',markethouse:'Market House',fleet:'Hospital Trust Building'};
 // Quads and greens by their real bounds, which stop short of the streets: [name, west, east, north, south, least scale].
 const quads=[['Quiet Green',-104,-62,-90,86,.8],['Main Green',-62,50,-52,86,.6],['Simmons Quad',78,222,-48,62,.8],['The Walk',96,150,-182,-104,1.2],['Pembroke Campus',38,226,-484,-326,.42],['Wriston Quad',40,160,102,262,.7],
-  ['Keeney Quad',-78,24,186,262,1.2],['Graduate Center',136,226,284,372,1.4],['Gregorian Quad',240,330,280,374,1.2],['Ittleson Quad',380,500,-512,-425,.8],['Athletic Complex',372,612,-612,-372,.55],['Prospect Terrace Park',-304,-268,-502,-386,.6]];
+  ['Keeney Quad',-78,24,186,262,1.2],['Graduate Center',136,226,284,372,1.4],['Gregorian Quad',240,330,280,374,1.2],['Ittleson Quad',380,500,-512,-425,.8],['Athletic Complex',372,612,-612,-372,.55],['Prospect Terrace Park',-304,-268,-502,-386,.6],
+  ['RISD Museum',-404,-325,-112,-19,.9],['RISD Quad',-306,-183,-171,-118,.9]];
 const parksBig=['Memorial Park','Market Square','Burnside Park','Roger Williams National Monument','Mary Elizabeth Sharpe Park','RISD Beach','Brown Street Playground','Gaebe Commons','Riverwalk','Sciences Park','Pembroke Field','Campanella Field'];
-const shopKinds={restaurant:'Restaurant',cafe:'Café',bank:'Bank',fast_food:'Quick bites',bar:'Bar',pub:'Pub',library:'Library',theatre:'Theater',cinema:'Cinema',ice_cream:'Ice cream',pharmacy:'Pharmacy',hairdresser:'Hair salon',clothes:'Clothes',books:'Bookstore',convenience:'Convenience store',gift:'Gifts'};
+const shopKinds={restaurant:'Restaurant',cafe:'Café',bank:'Bank',fast_food:'Quick bites',bar:'Bar',pub:'Pub',library:'Library',theatre:'Theater',cinema:'Cinema',ice_cream:'Ice cream',pharmacy:'Pharmacy',hairdresser:'Hair salon',clothes:'Clothes',books:'Bookstore',convenience:'Convenience store',gift:'Gifts',post_office:'Post office'};
 const shopList=()=>atlas.shops??=campusData.shops.map(([name,kind,x,z])=>({name:name.replace(/'/g,'’').replace(/;/g,' / '),kind:shopKinds[kind]??'Shop',x:x/10,z:z/10}));
 const shortStreet=n=>n.replace(/ Street$/,' St').replace(/ Avenue$/,' Ave').replace(/ Boulevard$/,' Blvd').replace(/ Place$/,' Pl').replace(/ Court$/,' Ct').replace(/ Lane$/,' Ln').replace(/ Terrace$/,' Ter').replace(/ Parkway$/,' Pkwy');
 // The pieces of each named street joined into long lines, [{name,k,w,p,l}], longest first.
@@ -188,7 +203,7 @@ function allNames(){
   if(atlas.names)return atlas.names;
   if(!atlas.layers)buildAtlas();
   const out=[],add=(style,text,x,z,rank,from,to=99,more)=>out.push({style,text,x,z,rank,from,to,...more});
-  for(const [t,x,z] of [['COLLEGE HILL',-190,-560],['FOX POINT',330,520],['DOWNTOWN',-640,130],['MOUNT HOPE',-60,-1240]])add('hood',t,x,z,1,0,.95);
+  for(const [t,x,z] of [['COLLEGE HILL',-190,-560],['RISD',-372,-88],['FOX POINT',330,520],['DOWNTOWN',-640,130],['MOUNT HOPE',-60,-1240]])add('hood',t,x,z,1,0,.95);
   const known=new Set(locations.map(p=>p.name));
   for(const [name,l,r,n,s,from] of quads)if(!known.has(name))add('quad',name,(l+r)/2,(n+s)/2,4,from);
   for(const a of covers)if(parksBig.includes(a.name)){let l=Infinity,r=-Infinity,n=Infinity,s=-Infinity;for(let i=0;i<a.p.length;i+=2){l=min(l,a.p[i]);r=max(r,a.p[i]);n=min(n,a.p[i+1]);s=max(s,a.p[i+1])}
@@ -205,6 +220,7 @@ function allNames(){
   }
   const halls=new Set(atlas.halls.map(h=>h.name.replace(/'/g,'’')));
   for(const s of shopList())if(!halls.has(s.name)&&s.x>mapWest+20&&s.x<mapEast-20)add('shop',s.name,s.x,s.z,9,2.4,99,{dot:true});
+  for(const [name,x,z] of gateNames)add('shop',name,x,z,5.6,1.7,99,{dot:true});
   return atlas.names=out.sort((a,b)=>a.rank-b.rank||(b.length??0)-(a.length??0));
 }
 // Names for one step of zoom. Each keeps a strip of small squares free of others; the strips are laid out at the
@@ -265,7 +281,7 @@ function namesAt(step,places,others,key){
   atlas.labels.set(id,out);return out;
 }
 // Landmarks named first when the map is far out.
-const pinRank={main:0,ladd:1,gates:1,riverwalk:1,ittleson:2,pembroke:1,thayer:2,wriston:2,university:2,meeting:2,sayles:3,rock:3,hay:3,lindemann:3,scili:3,ratty:3,nelson:4};
+const pinRank={main:0,ladd:1,gates:1,riverwalk:1,ittleson:2,pembroke:1,thayer:2,wriston:2,university:2,meeting:2,sayles:3,rock:3,hay:3,lindemann:3,scili:3,ratty:3,nelson:4,museum:2};
 const pinSize=s=>s<.55?4:s<1.2?6:s<2?8.5:10.5;
 function writeNames(c,v,list,skip,alpha){
   const {s,w,h,dpr}=v;

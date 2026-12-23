@@ -115,7 +115,8 @@ function wetNear(l,n,r,s){
 function clearWay(x,z,X,Z,pad){
   const hit=b=>{
     if(b.r<min(x,X)-pad||b.l>max(x,X)+pad||b.s<min(z,Z)-pad||b.n>max(z,Z)+pad)return false;
-    if(b.h+(b.base??0)-min(elevation(x,z),elevation(X,Z))<=.12&&b!==closedGate)return false;
+    const low=min(elevation(x,z),elevation(X,Z));if(b.h+(b.base??0)-low<=.12&&b!==closedGate)return false;
+    if(b.underside&&b.base+b.underside-max(elevation(x,z),elevation(X,Z))>2.35)return false; // Under an arch.
     return b.poly?nearOutline(b.poly,x,z,X,Z,pad):entersWall(b,x,z,X-x,Z-z,pad)<=1;
   };
   if(hit(closedGate))return false;

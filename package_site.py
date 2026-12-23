@@ -3,11 +3,11 @@ from pathlib import Path
 
 import build
 
-HEAD = '<head><meta name="campus-online" content="/api/campus">'
+HEAD = '<head><meta name="campus-online" content="/api/campus"><meta name="campus-boards" content="/api/scores">'
 
 
 def site_page(html):
-    # As in serve.py, only <head> gains a tag: the inline script, and so its CSP hash, stays as built.
+    # As in serve.py, only <head> gains tags: the inline script, and so its CSP hash, stays as built.
     return html.replace('<head>', HEAD, 1)
 
 

@@ -1,9 +1,19 @@
+// ---------- Pen and paper for the city map: Brown's brick for its halls, taupe for the rest, ink around both.
+Object.assign(ink,{land:'#f1e8d6',grounds:'#f3dfbf',park:'#c7d39a',wood:'#b3c587',pitch:'#aec27c',track:'#d59a78',parking:'#e4d9c4',plaza:'#ebdcc0',
+  water:'#a9c6d0',shore:'#4d6d78',casing:'#a08b74',lane:'#fbf7ec',street:'#fbf7ec',avenue:'#fbe7b4',main:'#f8d680',house:'#dccdb3',houseLine:'#8d7a68',
+  hall:'#c4553f',hallLine:'#2a1a14',path:'#b58a62',walk:'#dccbab',steps:'#6b5244',tree:'#8fa765',text:'#2a1a14',streetText:'#5c463a',hallText:'#6d1410',parkText:'#41561f',waterText:'#2b5666',halo:'#fbf7ec'});
+for(const s of streetStyles)s[1]=ink[{t:'street',s:'avenue',p:'avenue',m:'main'}[s[0]]??'lane'];
+for(const [k,font,color] of [['hood','800 16px ','#6b5244'],['place','700 13.5px ',ink.text],['quad','700 14px ',ink.parkText],['park','600 13px ',ink.parkText],['water','600 13.5px ',ink.waterText],['hall','700 12.5px ',ink.hallText],['house','600 12px ',ink.streetText],['shop','600 12px ','#8a4310'],['big','600 13px ',ink.streetText],['small','600 12px ',ink.streetText]])
+  Object.assign(labelStyle[k],{font:font+lettering,color});
+// Names measured before the lettering had arrived are measured again.
+function lettered(){atlas.widths.clear();atlas.labels.clear();mini.tile=null;mapTime=-1;$('plan')?.redraw?.()}
+
 // ---------- Markers, shared by the minimap and the campus map
 // Hues and lightness stay apart for common colour-blindness, and bears (diamonds) and the waypoint (ring) differ in
 // shape too.
-const markColors={pot:'#54301c',place:'#d55e00',visited:'#8c8178',bear:'#f2b01e',found:'#7c4fa6',waypoint:'#d4148a',you:'#1b5787'};
+const markColors={pot:'#54301c',place:'#c5500a',visited:'#8c8178',bear:'#f2b01e',found:'#7c4fa6',waypoint:'#d4148a',you:'#003c71'};
 const pinIcons={main:'Summer',quiet:'Summer',amphi:'Summer',wriston:'Summer',pembroke:'Summer',ittleson:'Summer',jcb:'book',hay:'book',rock:'book',scili:'book',bookstore:'book',thayer:'cup',faunce:'cup',ratty:'cup',jos:'cup',
-  gates:'flag',carrie:'bell',ladd:'scope',lindemann:'music',sayles:'music',riverwalk:'flame'};
+  gates:'flag',carrie:'bell',ladd:'scope',lindemann:'music',sayles:'music',riverwalk:'flame',museum:'star',risdbeach:'Summer',fleet:'book'};
 const inkedIcons=new Map();
 // An interface icon as a picture for the canvas. It loads in a moment; the map draws again when it has.
 function inkedIcon(id){
@@ -20,14 +30,14 @@ function drawMark(c,x,y,r,color,shape){
   if(shape==='diamond'){const q=r*1.25;c.moveTo(x,y-q);c.lineTo(x+q,y);c.lineTo(x,y+q);c.lineTo(x-q,y);c.closePath()}
   else if(shape==='square')c.rect(x-r*.9,y-r*.9,r*1.8,r*1.8);
   else c.arc(x,y,r,0,TAU);
-  c.strokeStyle='#fff7e5';
+  c.strokeStyle=paperColor;
   if(shape==='ring'){c.lineWidth=r*1.15;c.stroke();c.lineWidth=r*.62;c.strokeStyle=color;c.stroke();return}
-  c.lineWidth=max(2,r*.46);c.stroke();c.fillStyle=color;c.fill();
-  if(shape==='diamond'){c.lineWidth=max(.8,r*.13);c.strokeStyle='#4a2c1b';c.stroke()}
+  c.lineWidth=max(3,r*.62);c.stroke();c.fillStyle=color;c.fill();
+  c.lineWidth=max(1,r*.17);c.strokeStyle=inkColor;c.stroke();
 }
 function drawBear(c,x,y,r,color){
   c.lineJoin='round';c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r*.72,y+r*.72);c.lineTo(x,y+r*.42);c.lineTo(x-r*.72,y+r*.72);c.closePath();
-  c.lineWidth=r*.42;c.strokeStyle='#fff';c.stroke();c.fillStyle=color;c.fill();
+  c.lineWidth=r*.5;c.strokeStyle=paperColor;c.stroke();c.lineWidth=r*.2;c.strokeStyle=inkColor;c.stroke();c.fillStyle=color;c.fill();
 }
 function drawRoute(c,points,at,width,color,dash){
   if(points.length<2)return;
@@ -70,22 +80,22 @@ function drawMini(){
     const seen=prefs.visited.includes(p.id);drawMark(c,...q,seen?9:10.5,seen?markColors.visited:markColors.place);
   }
   for(const p of bears){const q=at(p);if(inside(q,182))drawMark(c,...q,12,prefs.bears.includes(p.id)?markColors.found:markColors.bear,'diamond')}
-  for(const p of potsNear(70)){const q=at(p);if(inside(q))drawMark(c,...q,7.5,markColors.pot)}
+  for(const p of potsNear(26)){const q=at(p);if(inside(q))drawMark(c,...q,7.5,markColors.pot)}
   drawBuses(c,at,inside);
   // Friends and the waypoint wait at the rim while they are farther off.
   const rim=(p,r)=>{const [x,y]=at(p),d=hypot(x-m,y-m);return d<r?[x,y]:[m+(x-m)/d*r,m+(y-m)/d*r]};
   for(const a of party.others.values())if(a.target&&!a.target.busy)drawMark(c,...rim(a.target,168),11,jerseys[a.slot],'square');
   if(state.target)drawMark(c,...rim(state.target,168),12,markColors.waypoint,'ring');
   const north=state.yaw+gridTurn,nx=m+sin(north)*166,ny=m-cos(north)*166;
-  c.beginPath();c.arc(nx,ny,19,0,TAU);c.fillStyle='#fff9e9';c.fill();c.lineWidth=2;c.strokeStyle='#cdb48e';c.stroke();
-  c.fillStyle='#a61d21';c.font='bold 27px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText('N',nx,ny+2);
-  c.save();c.shadowBlur=8;c.shadowColor='#42241466';c.translate(m,m);c.rotate(state.yaw-player.facing);drawBear(c,0,0,27,'#b31c20');c.restore();
+  c.beginPath();c.arc(nx,ny,19,0,TAU);c.fillStyle=paperColor;c.fill();c.lineWidth=2.6;c.strokeStyle=inkColor;c.stroke();
+  c.fillStyle='#c00404';c.font='850 28px '+lettering;c.textAlign='center';c.textBaseline='middle';c.fillText('N',nx,ny+2);
+  c.save();c.translate(m,m);c.rotate(state.yaw-player.facing);drawBear(c,0,0,27,'#c00404');c.restore();
 }
 // The nearest streets by name, upright. On a small minimap they could not be read, so there are none.
 function miniNames(c,s,at){
   if(mini.css<118)return;
   const size=round(10.5*380/mini.css),placed=[];
-  c.font='650 '+size+'px "Avenir Next","Segoe UI",Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+  c.font='650 '+round(size*1.08)+'px '+lettering;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
   const found=[];
   for(const t of mini.streets){
     // The point of the street nearest to the player, moved along until the name fits inside the circle.
@@ -160,7 +170,7 @@ function updateLocation(){
       $('stopNav').onclick=()=>{state.target=null;marker.hidden=true;updateRouteGuide()};
     }
     $('stopNav').firstChild.style.transform='rotate('+(state.yaw-a)+'rad)';
-    $('stopNav').querySelector('span').textContent=dest.name+' · '+round(guide.distance)+' m';
+    $('stopNav').querySelector('span').textContent=dest.name+' · '+round(guide.distance)+' m'+(activeOrder()?.loc===dest.id?' · '+round(hot.left)+'% hot':'');
   }else if(!state.run)marker.hidden=true;
 }
 // Explore prompts name the key for the input in use: keyboard, gamepad or touch.
@@ -193,7 +203,7 @@ function exploreHint(){
 // Offer the guided tour on a fresh arrival. Moving on immediately hands the goal back to free exploration.
 function nextGoal(){
   const order=activeOrder();
-  if(order&&!awaiting(state.near))return {target:placeById(order.loc),label:'Meet '+order.name,icon:'cup'};
+  if(order&&!awaiting(state.near))return {target:placeById(order.loc),label:'Meet '+order.name+' · '+heatName(hot.left),icon:'cup'};
   if(state.first&&!party.joined&&prefs.visited.every(id=>id==='main')&&!prefs.stamps.length&&!prefs.bears.length&&!prefs.courses.length&&!prefs.drops.length)
     return {tour:true,label:prefs.motion?'Tour Brown · 2 min':'Tour Brown',icon:'play'};
   let best,d=Infinity;
@@ -240,7 +250,7 @@ function teleport(x,z,yaw,mode=0){
 }
 function travel(p){
   if(!p)return;
-  closePanel();
+  closePanel();chillOrder();
   teleport(p.x,p.z,p.yaw);
   state.zoom=({ladd:1.32,memorial:1.2,meeting:1.62,riverwalk:1,manning:1.45,jcb:1.38,salomon:1.31,nelson:1.57,ittleson:1.13,thayer:1.13,bookstore:1.17,carrie:1.45,university:1.66,sayles:1.68,scili:1.83,lindemann:1.52,faunce:1.36,rock:1.2,hay:1.08,ratty:1.5,jos:1.34,arch:1.22,slater:1.55})[p.id]||1;
   state.pitch=({ladd:.185,memorial:-.08,meeting:.28,riverwalk:-.1,manning:.18,jcb:.166,salomon:.154,nelson:.241,ittleson:.072,thayer:.051,bookstore:.089,carrie:.222,university:.257,scili:.357,sayles:.25,faunce:.178,lindemann:.288,rock:.252,hay:.16,arch:.131,ratty:.03,slater:.205})[p.id]||.035;
@@ -270,16 +280,21 @@ const mapSynonyms={
   thayer:'shops restaurants',jos:'spicy with sandwich',lindemann:'theater theatre concert hall',
   main:'college green senior sing frisbee',faunce:'student center blue room coffee order delivery',
   rock:'rockefeller library cracked pot',hay:'magicana reading room',
-  gates:'graduation',ratty:'dining food',amphi:'stephen sondheim',riverwalk:'water fire'
+  gates:'graduation',ratty:'dining food',amphi:'stephen sondheim',riverwalk:'water fire',
+  museum:'art gallery risd museum rhode island school of design chace center radeke pendleton house farago wing buddha paintings sketch drawing',
+  waterman:'rhode island school of design risd main building edna lawrence nature lab',collegebuilding:'rhode island school of design risd helen metcalf building franklin house',
+  markethouse:'risd market square',risdbeach:'risd lawn quad homer nickerson the met frazier terrace sculpture',fleet:'risd library rhode island hospital trust 15 westminster roger mandle building'
 };
 // ---------- Places beyond the landmarks: every named building, street, park and shop on the map
 function allFinds(){
   if(atlas.finds)return atlas.finds;
   allNames();
   const out=[],have=new Set(Object.entries(hallOf).filter(([id])=>placeById(id)).map(e=>e[1])),known=new Set(locations.map(p=>normalizeSearch(p.name)));
-  const add=(name,kind,icon,x,z,words='',r=0)=>{const key=normalizeSearch(name);if(known.has(key))return;known.add(key);out.push({id:'spot:'+out.length,spot:true,name,kind,icon,x,z,r,key,words:normalizeSearch(words)})};
-  for(const h of atlas.halls)if(!have.has(h.name)&&!/Garage$|Connector$/.test(h.name))add(calledShort(h.name),h.brown?'Brown building':'Building','hall',...writingSpot(h),h.name,max(h.r-h.l,h.s-h.n)/2);
-  for(const s of shopList())add(s.name,s.kind,/Café|Bar|Pub|Rest|Quick|Ice/.test(s.kind)?'cup':s.kind==='Library'?'book':'pin',s.x,s.z,s.kind);
+  const add=(name,kind,icon,x,z,words='',r=0,fact)=>{const key=normalizeSearch(name);if(known.has(key))return;known.add(key);out.push({id:'spot:'+out.length,spot:true,name,kind,icon,x,z,r,key,fact,words:normalizeSearch(words)})};
+  for(const [name,kind,x,z,words,line] of services)add(name,kind,'pin',x,z,words,0,line);
+  for(const h of atlas.halls)if(!have.has(h.name)&&!/Garage$|Connector$/.test(h.name))add(calledShort(h.name),h.brown?'Brown building':risdBuilding(h.name)?'RISD building':'Building','hall',...writingSpot(h),h.name+' '+directoryWords(h.name),max(h.r-h.l,h.s-h.n)/2,directoryLine(h.name));
+  for(const s of shopList())add(s.name,s.kind,/Café|Bar|Pub|Rest|Quick|Ice/.test(s.kind)?'cup':s.kind==='Library'?'book':'pin',s.x,s.z,s.kind+' '+directoryWords(s.name),0,directoryLine(s.name));
+  for(const [name,x,z,fact] of gateNames){add(name,'Campus gate','flag',x,z,'fence');if(out.at(-1)?.name===name)out.at(-1).fact=fact}
   for(const [name,l,r,n,s] of quads)add(name,'Campus','Summer',(l+r)/2,(n+s)/2);
   for(const a of covers)if(a.name&&a.k==='g')add(a.name.replace('National Monument','National Memorial'),'Park','Summer',a.p[0],a.p[1]);
   for(const t of streetLines()){const [x,z]=pointAlong(t.p,t.l/2);add(t.name,'Street','map',x,z,shortStreet(t.name))}
@@ -424,18 +439,18 @@ function openMap(id){
     };
     for(const p of pins)if(p!==active)stamp(p,prefs.visited.includes(p.id)?markColors.visited:markColors.place,'',prefs.visited.includes(p.id)?'check':pinIcons[p.id]??'hall');
     if(!visible)for(const p of bears)stamp(p,prefs.bears.includes(p.id)?markColors.found:markColors.bear,'diamond','paw');
-    if(!visible&&v.s>.7)for(const p of potsNear(160))stamp(p,markColors.pot);
+    if(!visible&&v.s>.7)for(const p of potsNear(55))stamp(p,markColors.pot);
     for(const a of party.others.values())if(a.target&&!a.target.busy){
       const q=place(a.target);if(out(q))continue;
       drawMark(c,...q,7,jerseys[a.slot],'square');
-      c.font='700 12px '+sans;c.textAlign='left';c.textBaseline='middle';c.lineWidth=3.2;c.strokeStyle=ink.halo;c.strokeText(nicknames[a.slot]+' Bear',q[0]+12,q[1]);c.fillStyle=jerseys[a.slot];c.fillText(nicknames[a.slot]+' Bear',q[0]+12,q[1]);
+      c.font='700 12px '+lettering;c.textAlign='left';c.textBaseline='middle';c.lineWidth=3.2;c.strokeStyle=ink.halo;c.strokeText(nicknames[a.slot]+' Bear',q[0]+12,q[1]);c.fillStyle=jerseys[a.slot];c.fillText(nicknames[a.slot]+' Bear',q[0]+12,q[1]);
     }
     if(state.target){const q=place(state.target);if(!out(q))drawMark(c,...q,8,markColors.waypoint,'ring')}
   }
   // The chosen place has a pin, and its name on a red label kept inside the window.
   function chosen(){
     const [px,py]=place(active);if(px<-8||py<-8||px>v.w+8||py>v.h+8)return null;
-    c.font='700 14px '+sans;const w=min(v.w-16,c.measureText(active.name).width+26),h=30,under=py<78;
+    c.font='700 14px '+lettering;const w=min(v.w-16,c.measureText(active.name).width+26),h=30,under=py<78;
     return {px,py,w,h,under,x:clamp(px,w/2+8,v.w-w/2-8),y:under?py+36:py-56};
   }
   function drawChip(b){
@@ -444,23 +459,23 @@ function openMap(id){
     // Teardrop pin with its tip on the spot.
     c.beginPath();c.ellipse(px,py+1,6,2.6,0,0,TAU);c.fillStyle='#3b1c1455';c.fill();
     c.beginPath();c.moveTo(px,py);c.bezierCurveTo(px-3,py-9,px-12,py-14,px-12,py-23);c.arc(px,py-23,12,PI,0);c.bezierCurveTo(px+12,py-14,px+3,py-9,px,py);c.closePath();
-    c.fillStyle='#b3181d';c.fill();c.lineWidth=2;c.strokeStyle='#fff9eb';c.stroke();c.beginPath();c.arc(px,py-23,4.6,0,TAU);c.fillStyle='#fff9eb';c.fill();
-    c.save();c.shadowColor='#3b1c1450';c.shadowBlur=8*v.dpr;c.shadowOffsetY=2*v.dpr;c.beginPath();roundRect(c,b.x-b.w/2,b.y-b.h/2,b.w,b.h,9);c.fillStyle='#982127';c.fill();c.restore();
-    c.font='700 14px '+sans;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff9eb';c.fillText(active.name,b.x,b.y+1,b.w-18);
+    c.lineWidth=5;c.strokeStyle=paperColor;c.stroke();c.fillStyle='#c00404';c.fill();c.lineWidth=1.8;c.strokeStyle=inkColor;c.stroke();c.beginPath();c.arc(px,py-23,4.6,0,TAU);c.fillStyle='#fff9eb';c.fill();
+    const X=b.x-b.w/2,Y=b.y-b.h/2;c.fillStyle=inkColor;c.fillRect(X+3,Y+4,b.w,b.h);c.fillStyle='#c00404';c.fillRect(X,Y,b.w,b.h);inkFrame(c,X,Y,b.w,b.h,inkColor,1.6,b.w|0);
+    c.font='700 14px '+lettering;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff9eb';c.fillText(active.name,b.x,b.y+1,b.w-18);
   }
   // True north and a scale bar.
   function frameMarks(){
     const x=v.w-33,y=36;
     c.save();c.translate(x,y);
-    c.beginPath();c.arc(0,0,22,0,TAU);c.fillStyle='#fff9e9e8';c.fill();c.lineWidth=1;c.strokeStyle='#cdb48e';c.stroke();
+    c.beginPath();c.arc(0,0,22,0,TAU);c.fillStyle=paperColor;c.fill();c.lineWidth=1.6;c.strokeStyle=inkColor;c.stroke();
     c.rotate(gridTurn);
-    c.beginPath();c.moveTo(0,-7);c.lineTo(6.5,14);c.lineTo(0,9.5);c.closePath();c.fillStyle='#7d1b1e';c.fill();
-    c.beginPath();c.moveTo(0,-7);c.lineTo(-6.5,14);c.lineTo(0,9.5);c.closePath();c.fillStyle='#d0454a';c.fill();
-    c.font='700 12px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#432e20';c.fillText('N',0,-13.5);c.restore();
+    c.beginPath();c.moveTo(0,-7);c.lineTo(6.5,14);c.lineTo(0,9.5);c.closePath();c.fillStyle='#2a1a14';c.fill();
+    c.beginPath();c.moveTo(0,-7);c.lineTo(-6.5,14);c.lineTo(0,9.5);c.closePath();c.fillStyle='#c00404';c.fill();
+    c.font='800 13px '+lettering;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#432e20';c.fillText('N',0,-13.5);c.restore();
     const size=[10,20,50,100,200,500,1000].findLast(m=>m*v.s<=min(130,v.w*.3))??10,l=size*v.s,X=12,Y=v.h-foot-8;
     c.lineCap='butt';c.lineJoin='miter';
     for(const [color,width] of [['#fffaeedd',5],['#5a4131',1.8]]){c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(X,Y-6);c.lineTo(X,Y);c.lineTo(X+l,Y);c.lineTo(X+l,Y-6);c.stroke()}
-    c.font='650 11px '+sans;c.textAlign='left';c.textBaseline='alphabetic';c.lineJoin='round';c.lineWidth=3.2;c.strokeStyle='#fffaee';const text=size<1000?size+' m':'1 km';
+    c.font='650 11px '+lettering;c.textAlign='left';c.textBaseline='alphabetic';c.lineJoin='round';c.lineWidth=3.2;c.strokeStyle='#fffaee';const text=size<1000?size+' m':'1 km';
     c.strokeText(text,X+l+6,Y+2);c.fillStyle='#5a4131';c.fillText(text,X+l+6,Y+2);
   }
 
@@ -566,11 +581,12 @@ function openMap(id){
       const offerings=choices.get(p).filter(o=>filter==='all'||o.type===filter);
       if(filter!=='all'&&!offerings.length)continue;
       const name=normalizeSearch(p.name);
-      const rank=!q?0:name===q||q===p.id?1:name.includes(q)?2:offerings.some(o=>o.type!=='runs'&&matches(o))?3:offerings.some(matches)?3.2:
-        normalizeSearch(mapSynonyms[p.id]||'').includes(q)||normalizeSearch(hallOf[p.id]||'').includes(q)?4:normalizeSearch(p.area+' '+p.fact).includes(q)?6:0;
+      const rank=!q?0:name===q||q===p.id?1:name.includes(q)?2:offerings.some(o=>o.type!=='runs'&&matches(o))?3:offerings.some(matches)?4.7:
+        normalizeSearch(mapSynonyms[p.id]||'').includes(q)||normalizeSearch((hallOf[p.id]||'')+' '+directoryWords(hallOf[p.id])).includes(q)?4:normalizeSearch(p.area+' '+p.fact).includes(q)?6:0;
       if(!q||rank)results.push({p,rank});
     }
     // Streets, buildings and shops join a search of two letters or more, after any landmark with that name or activity.
+    // A campus run that starts at a landmark comes after places with the name: "mail" is the mail room before the mail cart.
     if(filter==='all'&&q.length>1)for(const p of allFinds()){
       const rank=p.key===q?3.5:p.key.startsWith(q)?4.5:p.key.includes(' '+q)?5:p.words.includes(q)?5.5:p.key.includes(q)?7:0;
       if(rank)results.push({p,rank});

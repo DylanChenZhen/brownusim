@@ -8,13 +8,13 @@ function landing(g,w,depth,steps=4,run=.38){
   for(let i=1;i<steps;i++)blockMesh(box(g,i%2?'#d5c4ad':'#c9baa9',0,h-.15*i-.075,depth+(i-.5)*run,w,.15,run+.002));
   return h;
 }
-function paneledDoor(g,x,y,z,w,h,trim='#295049',glazed=false){
+function paneledDoor(g,x,y,z,w,h,trim='#295049',glazed=false,panel='#643d30'){
   const f=group(g,x,y,z);
   box(f,trim,0,h/2,.06,w,h,.18);
   for(let side of [-1,1]){
     const mid=side*w/4;
     if(glazed)box(f,glassMat,mid,h*.57,.165,w*.41,h*.74,.05);
-    else for(let j=0;j<3;j++)box(f,'#643d30',mid,(j+.5)*h/3,.16,w*.39,h*.27,.09);
+    else for(let j=0;j<3;j++)box(f,panel,mid,(j+.5)*h/3,.16,w*.39,h*.27,.09);
     box(f,'#dfbb6e',side*w*.092,h*.44,.24,.062,.56,.07);
   }
 }
@@ -45,7 +45,7 @@ function shieldRelief(f,x,y,z,w){
 }
 function manningHall(){
   const g=building(-42,-42,13.2,23.7,14.3,-PI/2);
-  const stucco='#d5b794',trim='#f3dfbc',base='#b6a18e';
+  const stucco='#e0c4a6',trim='#eed9bd',base='#c0ac98';
   box(g,stucco,0,5.63,0,13.2,11.26,23.7);
   box(g,base,0,.69,0,13.42,1.38,23.9);
   for(const s of [-1,1]){
@@ -62,34 +62,29 @@ function manningHall(){
     cyl(p,trim,0,4.55,0,.866,9.1,.694,24);
     for(let k=0;k<16;k++){
       const a=TAU*k/16,dx=sin(a),dz=cos(a);
-      rod(p,'#debf97',[dx*.847,0,dz*.847],[dx*.693,8.95,dz*.693],.064,.049,5).castShadow=false;
+      rod(p,'#d2b392',[dx*.847,0,dz*.847],[dx*.693,8.95,dz*.693],.064,.049,5).castShadow=false;
     }
     cyl(p,trim,0,9.07,0,.76,.37,.95,24);
     box(p,trim,0,9.41,0,1.96,.33,1.96);
     blockMesh(p);
   }
-  for(const s of [-1,1]){
-    box(front,trim,s*1.66,4.84,.13,.36,7.99,.24);
-    box(front,base,s*.681,6.49,.046,1.2,3.19,.11);
-    box(front,trim,s*.681,6.49,.081,.98,2.96,.12);
-  }
-  box(front,trim,0,4.74,.16,3.62,.21,.28);
-  box(front,trim,0,8.89,.22,4.11,.46,.61);
-  paneledDoor(front,0,h,.03,2.82,3.75,'#402b25');
+  // Tall dark green doors in a plain frame.
+  box(front,trim,0,h+2.75,.08,3.7,5.5,.2);box(front,trim,0,h+5.6,.16,4.1,.3,.4);
+  for(const s of [-1,1]){box(front,'#2f4238',s*.76,h+2.6,.2,1.46,5.1,.12);for(let k=0;k<6;k++)for(const u of [-.34,.34])box(front,'#22332b',s*.76+u,h+.5+k*.84,.27,.5,.62,.04)}
+  ball(front,'#d9b260',.16,h+1.2,.32,.07);
   const back=group(g,0,0,0,PI);entry(back,11.87,1,6);
   for(const x of [-4.18,0,4.18]){
     if(x)sash(back,x,3.5,11.88,1.6,2.7,2,trim);
     sash(back,x,8.23,11.88,1.6,3.1,2,trim);
   }
-  box(g,trim,0,10.97,2.06,13.59,1.06,28.08);
-  box(g,'#bc9978',0,11.21,2.06,13.7,.12,28.25);
-  for(let j=-3;j<=3;j++)box(front,trim,j*1.88,11.13,4.39,.51,.61,.2);
-  pediment(g,0,11.75,2.06,14.12,2.64,28.69,trim,stucco);
-  box(front,slateRoof(),0,11.63,2.1,13.9,.09,4.24);
+  box(g,trim,0,10.6,2.06,13.5,1.1,28);box(g,stucco,0,11.45,2.06,13.4,.9,27.9);box(g,'#a5836a',0,11.1,2.06,13.7,.12,28.2);
+  // Three grooved blocks to a group, over a row of drops.
+  for(let j=-3;j<=3;j++){for(const k of [-.24,0,.24])box(front,trim,j*2.1+k,11.5,4.36,.16,.78,.14);box(front,trim,j*2.1,11,4.36,.74,.09,.16)}
+  pediment(g,0,12.05,2.06,14.3,2.9,28.9,trim,stucco);
 }
 function johnCarterBrown(){
   const g=building(44,72,20.6,23.4,12.9,-PI/2);
-  const limestone='#e6d4b5',molding='#ffefcf',granite='#afa699',tile=pick(['#9d3e28','#a6402e','#ac4a34']);
+  const limestone='#d3cab8',molding='#e3dccb',granite='#aaa396',tile=pick(['#8f4a3a','#96503f','#884435']);
   box(g,limestone,0,4.65,0,20.6,9.3,23.4);
   for(const [y,h,c,w] of [[.6,1.2,granite,.18],[1.29,.19,molding,.31],[8.54,.26,molding,.23],[9.34,.55,molding,.48]])
     box(g,c,0,y,0,20.6+w,h,23.4+w);
@@ -109,40 +104,35 @@ function johnCarterBrown(){
   }
   const back=group(wing,0,0,0,PI);entry(back,9.07,1,5);
   for(const s of [-1,1])for(const x of [4.4,8.6])sash(back,x*s,4.7,9.07,1.75,4.1,1,granite);
+  // Two broad piers with a pair of columns between them, under a pediment; plain walls with one window on either side.
   const f=group(g,0,0,11.73),h=landing(f,9.86,3.12,6);
   for(const s of [-1,1]){
-    box(f,limestone,s*7,4.94,.95,5.9,8.6,2.33);
-    blockMesh(box(f,granite,s*7,.57,1,6,1.13,2.51),9.42);
-    for(let i=0;i<8;i++)box(f,'#cab896',s*7,1.57+i*.9,2.118,5.92,.032,.02);
-    for(const y of [1.3,7.61])box(f,molding,s*7,y,2.08,6.19,.23,.42);
-    sash(f,s*7.42,4.5,2.12,1.44,3.47,1,granite);
+    box(f,limestone,s*5.05,4.94,.95,2.1,8.6,2.33);blockMesh(box(f,granite,s*5.05,.57,1,2.3,1.13,2.51),9.42);
+    for(let i=0;i<8;i++)box(f,'#b9b09d',s*5.05,1.57+i*.9,2.118,2.12,.032,.02);
+    for(const y of [1.3,7.61])box(f,molding,s*5.05,y,1.98,2.3,.23,.5);
+    sash(f,s*8.2,4.5,.02,1.5,3.3,1,granite);box(f,molding,s*8.2,6.5,.12,2.3,.22,.34);
     const p=group(f,s*2.27,h,1.59);
-    column(p,0,0,6.86,.59,molding);
-    for(let j of [-1,1]){
+    column(p,0,0,6.86,.55,molding);
+    for(const j of [-1,1]){
       cyl(p,limestone,j*.55,6.44,.17,.246,1.39,.246,14).rotation.x=PI/2;
       ring(p,molding,j*.55,6.44,.881,.168,.037,14);
     }
     blockMesh(p);
     // A pair of bronze lamps stand clear of the main flight.
     const lamp=group(f,s*5.27,0,3.16);
-    blockMesh(box(lamp,granite,0,.59,0,.89,1.19,.91));
-    cyl(lamp,'#49534b',0,1.91,0,.14,1.49,.096);
-    cyl(lamp,'#49534b',0,2.66,0,.19,.29,.36);
-    ball(lamp,lampGlow,0,3.02,0,.39,.5,.39);
-    cyl(lamp,'#49534b',0,3.51,0,.45,.16,.09);
+    blockMesh(box(lamp,granite,0,.59,0,1,1.19,.95));
+    cyl(lamp,'#6d9384',0,1.4,0,.3,.4,.2);cyl(lamp,'#6d9384',0,2.6,0,.12,2.2,.08);cyl(lamp,'#6d9384',0,3.75,0,.19,.2,.3);ball(lamp,lampGlow,0,4.15,0,.36,.38,.36);
   }
-  box(f,'#7b644e',0,4.18,.07,6.8,6.63,.19);
-  box(f,glassMat,0,4.2,.18,6.64,6.46,.12);
-  for(let j=-2;j<=2;j++)box(f,granite,j*1.54,4.2,.27,.082,6.5,.1);
-  for(const y of [3.92,5.67])box(f,granite,0,y,.28,6.63,.081,.07);
-  paneledDoor(f,0,h,.31,3.05,3.01,'#594234',true);
-  box(f,limestone,0,8.47,1.42,20.67,1.6,2.84);
-  plane(f,label('JOHN  CARTER  BROWN  LIBRARY','#644b37','',71,1408),0,8.48,2.865,16.8,1.29);
-  for(let i=-20;i<=20;i++)box(f,molding,i*.495,9.37,2.81,.223,.28,.39);
-  pediment(f,0,9.73,1.22,21.75,3.59,3.68,molding,'#ccb596');
-  for(const s of [-1,1])for(let i=0;i<7;i++)
-    ball(f,limestone,s*(1.65+i*.545),10.69-.05*i,3.065,.18,.67-i*.055,.16).rotation.z=-s*.71;
-  shieldRelief(f,0,11.1,3.145,2.24);
+  // Bronze doors in a stone frame, in the shade of the porch.
+  box(f,'#a59d8c',0,4.6,.05,7.9,7.4,.12);box(f,molding,0,h+2.35,.16,3.6,4.7,.24);box(f,molding,0,h+4.85,.3,4.1,.34,.6);
+  paneledDoor(f,0,h,.24,2.4,3,'#4a2f24');box(f,'#33454f',0,h+3.7,.32,2.3,1.2,.08);for(const x of [-.6,0,.6])box(f,'#4a2f24',x,h+3.7,.38,.06,1.2,.06);
+  box(f,limestone,0,8.47,1.12,12.5,1.6,2.6);
+  plane(f,label('JOHN  CARTER  BROWN  LIBRARY','#5c4a3a','',71,1408),0,8.4,2.44,10.6,.82);
+  for(let i=-12;i<=12;i++)box(f,molding,i*.495,9.37,2.45,.223,.28,.39);
+  pediment(f,0,9.73,.9,13.2,2.7,3.4,molding,limestone);
+  for(const s of [-1,1])for(let i=0;i<6;i++)
+    ball(f,molding,s*(1.3+i*.52),10.4-.05*i,2.64,.15,.52-i*.055,.14).rotation.z=-s*.71;
+  shieldRelief(f,0,10.75,2.68,1.6);
 }
 
 // The round heads at Rogers Hall are glazed right up to the arches.
@@ -157,121 +147,55 @@ function fanlight(f,x,y,z,r,trim,spokes=6){
   }
   box(g,trim,0,0,.155,2*r,.089,.067);
 }
+// The auditorium stands behind the smaller entrance block of 1862, with its round-headed windows and black cornice.
 function salomonCenter(){
-  const g=building(42,-44,23.6,17,13.2,-PI/2),trim='#d9bd98',dark='#724237';
-  // The auditorium sits behind the smaller nineteenth-century entrance block.
-  const auditorium=building(58,-44,27.4,31.6,13,-PI/2);
-  facade(auditorium,27.4,11.63,31.6,redTex);
-  box(auditorium,'#b59882',0,.61,0,27.6,1.22,31.8);
-  box(auditorium,trim,0,4.87,0,27.6,.2,31.8);
-  box(auditorium,trim,0,11.67,0,27.9,.36,32.1);
-  hip(auditorium,28.1,32.3,11.8,3,.3,slateRoof());
-  for(const side of [-1,1]){
-    const face=group(auditorium,0,0,0,side*PI/2);
-    for(let j=-3;j<=3;j++){
-      sash(face,j*4.2,7.6,13.72,1.6,3.6,1,trim);arch(face,trim,j*4.2,9.4,13.74,.9,.26,.26);
-      if(j%2)sash(face,j*4.2,2.9,13.72,1.5,2,1,trim);
-      if(j<3)box(face,'#8c342b',(j+.5)*4.2,5.8,13.78,.7,11.5,.4);
-    }
+  const g=building(42,-44,23.6,17,13.2,-PI/2),tan='#cbb08c',black='#2f2d30',brick='#a05140';
+  const auditorium=building(58,-44,27.4,31.6,13,-PI/2),look={base:1.2,c:brick,t:tan,wt:'#d6bd98',baseColor:'#a99a88',baseWall:'ashlar',ct:black,cor:'mod',corDeep:.95,rc:'#4c4c52',roof:'hip',limit:1};
+  dress(auditorium,{...look,H:[4,6.4],win:['one','arch'],pane:{one:{w:1.4,h:2,sill:.9},arch:{w:1.6,h:4.4,sill:.7}},bay:4.2,belt:[1],beltColor:'#8a4636',pitch:.18,cor:'plain',corDeep:.5});
+  const rear=group(auditorium,0,0,0,PI),out=group(rear,0,0,15.8);stoop(out,4,1.2,6);portal(out,1.2,{w:1.9,h:2.4,leaf:'#5b3626',frame:tan,head:'hood'});
+  g.userData.dressed=true;dressed.push({g,wall:g.userData.hall,look:{...look,H:[4.4,5],win:['arch','arch'],pane:{arch:{w:1.55,h:3.3,sill:.75}},bay:4.3,pitch:.24,belt:[],cor:'bracket',gap:.95,side:({front})=>front?{count:5}:{count:2}},
+    q:[[10.81,8.5],[-10.81,8.5],[-10.81,-1.18],[10.81,-1.18]]});
+  const f=group(g,0,0,8.5);
+  // Stone heads of alternate length over every arch.
+  for(let j=-2;j<=2;j++)for(const y of [1.2,5.6]){
+    if(!j&&y<2)continue;const x=j*4.324,top=y+.75+3.3-.775;
+    arch(f,tan,x,top,.02,.8,.34,.16);for(const s of [-1,1])box(f,tan,x+s*1,top-.12,.08,.44,.34,.16);box(f,tan,x,y+.66,.12,2,.18,.3);
   }
-  const front=group(g,0,0,3.66);
-  facade(front,21.62,10.12,9.69);
-  box(front,'#b59882',0,.61,0,21.85,1.22,9.85);
-  hip(front,23.1,11.22,10.37,3.19,.52,slateRoof());
-  const rear=group(auditorium,0,0,0,PI);entry(rear,15.83,1,4);
-  for(const side of [-1,1]){
-    const face=group(front,0,0,0,side*PI/2);
-    for(let j=-1;j<=1;j++)for(const y of [2.83,7.14])sash(face,j*3.04,y,10.83,1.43,y<4?2.05:2.8,1,trim);
-    for(let k=1;k<=3;k++)for(const y of [3.04,7.34])sash(rear,side*k*3.7,y,15.82,1.48,2.61,0,trim);
-  }
-  const f=group(g,0,0,8.53);
-  for(let j=-2;j<=2;j++){
-    const x=j*4.21;
-    if(j){
-      sash(f,x,2.62,0,1.9,1.7,0,trim);
-      box(f,trim,x,2.62,.17,.07,1.7,.05);box(f,trim,x,2.5,.17,1.9,.07,.05);box(f,trim,x,1.68,.18,2.5,.2,.4);
-      fanlight(f,x,3.46,.05,.95,trim,4);arch(f,trim,x,3.46,.02,.95,.26,.24);
-    }
-    box(f,trim,x,6.62,.071,2.54,2.63,.21);
-    box(f,glassMat,x,6.69,.185,2.13,2.53,.03);
-    box(f,trim,x,5.36,.18,2.96,.25,.48);
-    for(const d of [-.37,.37])box(f,trim,x+d,6.67,.22,.068,2.55,.06);
-    box(f,trim,x,6.92,.21,2.19,.071,.057);
-    fanlight(f,x,7.94,.11,1.08,trim);
-    arch(f,trim,x,7.94,.02,1.08,.29,.35);
-    // Alternating voussoirs make the round-headed openings legible at a distance.
-    for(let k=0;k<9;k++){
-      const a=(k+.5)*PI/9;
-      box(f,k===4?white:dark,x+1.23*cos(a),7.94+1.23*sin(a),.38,.22,.3,.039).rotation.z=a-PI/2;
-    }
-  }
-  for(let j=-11;j<=11;j++)box(f,dark,j*.95,9.8,.26,.26,.56,.69);
-  box(front,dark,0,10.09,0,22.64,.25,10.73);
-  box(front,dark,0,10.3,0,23,.18,11.19);
-  const h=landing(f,5.64,.95,5);
-  // Round-headed doors in a stone frame under a flat hood.
-  paneledDoor(f,0,h,.06,2.1,2.16,'#50342b');fanlight(f,0,h+2.2,.06,1,trim,4);arch(f,trim,0,h+2.2,.02,1,.3,.3);
-  box(f,trim,0,4.38,.22,4.1,.34,.5);box(f,trim,0,4.63,.36,4.5,.18,.84);
-  for(const side of [-1,1]){
-    box(f,trim,side*1.6,h+1.63,.2,.56,3.26,.46);box(f,trim,side*1.6,h+.14,.24,.66,.28,.56);
-    rod(f,dark,[side*2.56,1.51,.24],[side*2.56,.92,2.49],.044);
-    for(let k=0;k<3;k++)cyl(f,dark,side*2.56,1.01-.18*k,.43+k,.043,1.08);
-  }
+  const h=landing(f,4.6,.95,8,.34);
+  paneledDoor(f,0,h,.06,2,2.2,'#5b3626');fanlight(f,0,h+2.24,.06,.96,'#33454f',4);arch(f,tan,0,h+2.24,.02,.96,.42,.34);
+  for(const s of [-1,1]){box(f,tan,s*1.42,h+1.7,.2,.6,3.4,.5);box(f,tan,s*1.42,h+3.36,.24,.76,.26,.6);rod(f,iron,[s*2.16,h+.9,.6],[s*2.16,1.1,3.2],.04);for(const [z,y] of [[.6,h],[3.2,.2]])box(f,iron,s*2.16,y+.42,z,.06,.9,.06)}
+  box(f,tan,0,h+3.62,.3,3.7,.36,.66);box(f,black,0,h+3.88,.44,4.2,.18,1);
 }
+// Slater Hall, 1879: red brick and brownstone, five steep gables on either front and two deep porches.
 function slaterHall(){
-  const g=building(-42,42,23.2,17,17.32,-PI/2),terracotta='#c27450',tan='#d9ad82',burgundy='#702f28';
-  facade(g,23.2,11.93,17,redTex);
-  box(g,'#a88770',0,.62,0,23.39,1.24,17.17);
-  for(const [y,h,c] of [[1.26,.2,tan],[4.47,.19,terracotta],[7.96,.28,tan],[11.45,.19,terracotta],[11.89,.4,burgundy]])
-    box(g,c,0,y,0,23.6,h,17.38);
-  const slate=slateRoof();
-  hip(g,24.48,18.1,12.03,5.8,.58,slate);
-  for(const s of [-1,1]){
-    const side=group(g,0,0,0,s*PI/2);
-    for(let j=-2;j<=2;j++)for(let k=0;k<3;k++)sash(side,j*3.25,2.96+k*3.46,11.63,1.25,2.1,1,tan);
-    box(g,burgundy,s*9.12,14.31,0,1.21,6.89,1.91);
-    box(g,terracotta,s*9.12,17.87,0,1.53,.42,2.13);
-  }
-  for(const front of [true,false]){
-    const f=group(g,0,0,0,front?0:PI);
-    for(const side of [-1,1]){
-      // A pair of high brick gables over the grouped attic windows.
-      const bay=group(f,side*7.13,0,8.23);
-      facade(bay,6.77,12.46,1.81,brickTex);
-      blockMesh(box(bay,'#ab8568',0,.62,0,6.97,1.25,2.05),12.49);
-      for(const y of [4.39,7.97,11.43,12.38])box(bay,tan,0,y,.31,7.09,.15,1.73);
-      pediment(bay,0,12.57,-1.07,7.67,4.46,4.18,burgundy,'#a04432');
-      for(const x of [-.69,.69])sash(bay,x,13.84,1.03,.79,1.57,1,tan);
-      for(const x of [-1.71,0,1.71])for(const y of [2.88,6.19,9.75])sash(bay,x,y,.94,1.17,2.01,1,tan);
-      for(let j=0;j<6;j++)box(bay,terracotta,(j-2.5)*.82,11.93,.975,.49,.49,.135).rotation.z=PI*.25;
-      for(const x of [1.23,2.77])for(const y of [6.21,9.72])sash(f,side*x,y,8.54,1.09,2.03,1,tan);
-      if(!front)continue;
-      const porch=group(f,side*2.11,0,8.56),h=landing(porch,3.84,1.77,4);
-      paneledDoor(porch,0,h,.02,2.14,2.61,'#4c2b23');
-      fanlight(porch,0,3.15,0,1.12,tan);
-      for(const s of [-1,1]){
-        const post=group(porch,s*1.54,h,1.34);
-        column(post,0,0,2.44,.268,tan);blockMesh(post);
-        box(porch,terracotta,s*1.53,3.01,1.17,.82,.21,1.34);
+  const g=building(-42,42,23.2,17,17.32,-PI/2),stoneRed='#8c4a3a',tan='#c9a58a',dark='#6b3a30';
+  dress(g,{base:1.25,H:[3.85,3.75,3.6],c:'#a34c39',t:stoneRed,wt:tan,win:['one','one','one'],pane:{one:{w:1.2,h:2.15,sill:.7}},bay:2.5,belt:[1,2],baseColor:'#8d6a5b',baseWall:'ashlar',cellar:0,cor:'dentil',corDeep:.32,
+    roof:'gable',limit:1,pitch:.62,rc:'#5b5e63',gwin:0,chim:[[-.485,.17,2.2],[-.485,-.17,2.2],[.485,.17,2.2],[.485,-.17,2.2],[-.14,.06,1.4],[.14,.06,1.4]],chimW:1.5,
+    side:({l})=>l<2?{win:'none'}:l>4.9&&l<5.4?{count:2}:l<4?{count:1}:l<8?{count:4}:null,
+    extra:h=>{
+      for(const at of [h.front,rearOf(h,17)]){
+        for(const s of [-1,1]){
+          const place=k=>(u,v)=>at(u+s*k,v);
+          frontGable(h,place(9.05),{w:5.1,pitch:1.42,deep:6.4,win:'arch',ww:1.15,wh:2,sill:.6});
+          frontGable(h,place(4.85),{w:2.7,pitch:1.5,deep:3.6,win:'arch',ww:.95,wh:1.6,sill:.25,out:-.4});
+        }
+        frontGable(h,at,{w:6.4,pitch:1.55,deep:8,win:'pair',ww:2,wh:2,sill:.7});
       }
-      for(let k=0;k<3;k++)arch(porch,[tan,burgundy,terracotta][k],0,3.04,.35,1.21+k*.22,.226,1.21+.13*k);
-      box(porch,terracotta,0,4.9,.73,3.97,.24,1.79);
+    }},stepped(11.6,[[6.5,8.5],[3.2,8.1],[-3.2,8.5],[-6.5,8.1],[-11.6,8.5]]));
+  for(const front of [0,1])for(const side of [-1,1]){
+    // A flight between low walls up to a round arch on thick little columns.
+    const porch=group(g,0,0,0,front*PI),f=group(porch,side*4.85,0,8.1),h=landing(f,2.9,1.5,8,.33);
+    box(f,'#2a1c19',0,h+1.6,.05,2.2,3.2,.08);paneledDoor(f,0,h,.06,1.7,2.3,'#7a4a36');fanlight(f,0,h+2.36,.06,.84,tan,4);
+    for(const s of [-1,1]){
+      const post=group(f,s*1.32,h,1.1);cyl(post,stoneRed,0,1.05,0,.24,1.6,.22);box(post,stoneRed,0,.14,0,.62,.28,.62);box(post,dark,0,1.98,0,.66,.3,.66);blockMesh(post);
+      box(f,stoneRed,s*1.32,h+2.1,.5,.62,.3,1.3);box(f,stoneRed,s*1.68,h/2,1.9,.34,h+.3,3.2);
     }
-    if(!front){
-      entry(f,8.54,1.07,4);
-      for(const s of [-1,1])sash(f,s*2.82,2.84,8.57,1.1,2,1,tan);
-    }
-    box(f,burgundy,0,12.17,8.32,8.5,.41,1.14);
-    for(let j=-3;j<=3;j++)box(f,tan,j*.98,11.72,8.7,.32,.39,.16);
-    const attic=group(f,0,12.01,7.44);
-    box(attic,burgundy,0,.97,0,3.28,1.94,2.11);
-    for(const s of [-1,1])sash(attic,s*.65,.97,1.07,.94,1.43,0,tan);
-    hip(attic,3.8,2.68,1.9,1.16,.42,slate);
+    for(let k=0;k<3;k++)arch(f,[dark,stoneRed,tan][k],0,h+2.2,.1,1.02+k*.24,.25,1.3+.1*k);
+    box(f,stoneRed,0,h+4.02,.75,3.5,.24,1.6);box(f,dark,0,h+4.2,.75,3.7,.12,1.75);
   }
 }
-
 function sharpeRefectory(){
-  const g=building(57,134,47,22,15,-PI/2),green='#19493e',trim='#ffeecf';
+  const g=building(57,134,47,22,15,-PI/2),green='#28444c',trim='#e6dcc4';
   facade(g,47,10.84,22,redTex);
   box(g,'#af947f',0,.55,0,47.3,1.13,22.19);
   box(g,trim,0,10.68,0,47.64,.62,22.58);
@@ -297,12 +221,12 @@ function sharpeRefectory(){
   const f=group(g,0,0,11.05),h=landing(f,17,2.72,5);
   for(const i of [-1,0,1]){
     const bay=group(f,4.69*i,h,.1);
-    box(bay,green,0,4.02,0,4.25,8.11,.29);
-    box(bay,glassMat,0,4.13,.155,3.99,7.85,.06);
-    for(let j=-2;j<=2;j++)box(bay,green,j*.69,5.38,.19,.09,5.33,.08);
-    for(let k=0;k<6;k++)box(bay,green,0,3.29+.91*k,.19,4.09,.076,.083);
-    paneledDoor(bay,0,0,.21,3.04,3.21,green,true);
-    box(bay,trim,0,3.34,.35,4.43,.3,.68);
+    // Brick, a tall window of many panes in a pale frame, and green doors under it.
+    box(bay,'#8a5548',0,4.12,0,4.6,8.24,.29);box(bay,trim,0,3.75,.12,3.6,7.5,.2);
+    box(bay,glassMat,0,5.55,.2,3.2,3.6,.08);
+    for(let j=-2;j<=2;j++)box(bay,trim,j*.64,5.55,.26,.07,3.6,.06);for(let k=-2;k<=2;k++)box(bay,trim,0,5.55+k*.72,.26,3.2,.07,.06);
+    paneledDoor(bay,0,0,.16,3.1,3.1,green,false,'#1d343b');
+    box(bay,trim,0,3.4,.3,3.7,.4,.5);
   }
   for(const i of [-1.5,-.5,.5,1.5]){
     const col=group(f,i*4.69,h,1.61);
@@ -313,11 +237,13 @@ function sharpeRefectory(){
   }
   box(f,trim,0,9.81,1.26,17.12,1.73,3.03);
   for(let j=-19;j<=19;j++)box(f,stone,j*.43,10.47,2.79,.22,.28,.29);
-  plane(f,label('SHARPE  REFECTORY','#69402f','',68,988),0,9.71,2.82,12.8,1.38);
-  pediment(f,0,10.91,-.28,18,3.29,6.81,trim,'#f4deba');
-  shieldRelief(f,0,12.19,3.17,1.93);
-  for(let s of [-1,1])for(let j=0;j<7;j++){
-    ball(f,'#d3a357',s*(1.49+.44*j),11.65+sin(j*.59)*.39,3.123,.149,.43-.019*j,.137).rotation.z=-s*.84;
+  plane(f,label('SHARPE  REFECTORY','#69503f','',68,988),0,9.6,2.82,8.4,.9);
+  pediment(f,0,10.91,-.28,18,3.6,6.81,trim,'#d8ccb0');
+  // Gold scrolls on either side of a round seal.
+  cyl(f,'#3f5f78',0,12.35,3.2,.74,.1,.74,24).rotation.x=PI/2;ring(f,'#d3a357',0,12.35,3.27,.74,.1);ball(f,'#d3a357',0,12.35,3.25,.32,.32,.06);
+  for(const s of [-1,1])for(let j=0;j<4;j++){
+    const x=s*(1.55+j*1.12),r=.52-j*.085,y=11.95-j*.17+(j%2?.12:0);ring(f,'#d3a357',x,y,3.22,r,.085);ball(f,'#d3a357',x,y,3.22,r*.34,r*.34,.08);
+    ball(f,'#d3a357',x+s*.52,y-.2,3.2,.36,.1,.07).rotation.z=-s*.5;
   }
   // Raised octagonal lantern, visible from across the quad.
   const top=group(g,0,13.32,8.83);
@@ -338,27 +264,22 @@ function sharpeRefectory(){
 
 function rockefellerLibrary(){
   const W=63,D=49,g=building(-136.5,36,W,D,18.9,PI/2);
-  const quartz='#d5c9ae',aggregate='#bcae9a',steel='#3d4c50';
-  box(g,glassMat,0,9,0,W-1.2,18,D-1.2);
-  for(let s=0;s<4;s++){
-    const side=group(g,0,0,0,s*PI/2);
-    const n=s%2?10:13,w=s%2?D:W,d=s%2?W/2:D/2;
-    for(let j=0;j<=n;j++){
-      const x=w*(j/n-.5);
-      for(const t of [-1,1]){
-        if(!j&&t<0||j===n&&t>0)continue;
-        const pier=box(side,quartz,x+t*.358,9,d-.25,.48,18,1.41);
-        if(!s&&abs(x)<10)blockMesh(pier);
-      }
-      if(j>0)for(let k=1;k<=3;k++)box(side,aggregate,x-k*1.23,11.18,d-.38,.138,13.46,.49);
-    }
-    for(const y of [4.76,9.03,13.31,17.66]){
-      box(side,aggregate,0,y,d-.25,w-.18,.99,1.08);
-      box(side,quartz,0,y+.53,d-.22,w-.19,.17,1.12);
-    }
-  }
-  box(g,quartz,0,18.24,0,W+.44,.41,D+.42);
-  box(g,steel,0,18.76,0,W*.72,.73,D*.6);
+  // Three floors of pale concrete over a glazed one: narrow windows in pairs, and deep fins between the bays.
+  const quartz='#d6cfc0',aggregate='#c0b8a8',steel='#3d4c50';
+  dress(g,{base:.35,H:[4.55,4.2,4.2,4.2],w:'concrete',c:'#cfc8b8',ws:['panel'],cs:['#4d585b'],t:quartz,wt:'#8f897b',win:['curtain','slit','slit'],pane:{slit:{w:.8,h:2.9,sill:.65}},bay:2.44,roof:'flat',par:1,cor:'none',baseBand:0,rc:'#a49e92',cellar:0,cope:quartz,
+    extra:h=>{
+      const T=h.trimSet,[,L1]=h.levels;moulding(T,h.q,L1-.42,L1+.16,1.15,quartz);
+      eachEdge(h.q,(a,b)=>{
+        const l=hypot(b[0]-a[0],b[1]-a[1]),at=axes(a[0],a[1],(b[0]-a[0])/l,(b[1]-a[1])/l),n=round(l/4.88);
+        for(let k=0;k<=n;k++){const u=k*l/n;prism(T,oblong(at,u-.17,u+.17,-1.05,.05),L1+.16,h.top+1,quartz)}
+        for(const y of [h.levels[2],h.levels[3]])prism(T,oblong(at,0,l,-.5,.05),y-.2,y+.14,quartz);
+        prism(T,oblong(at,-1.05,l+1.05,-1.05,.05),h.top+.7,h.top+1.1,quartz);
+        // Thin upright fins in front of the ground floor, clear of the entrance.
+        const front=(b[1]-a[1])/l*h.spot.nx+(a[0]-b[0])/l*h.spot.nz>.8,m=round(l/1.22);
+        for(let k=0;k<=m;k++){const u=k*l/m;if(!front||abs(u-l/2)>10.6)prism(T,oblong(at,u-.09,u+.09,-.5,.05),h.wall.base-.5,L1-.42,aggregate,false)}
+      });
+      roofBox(h,{v:-24,w:W*.6,d:D*.5,h:2.6,c:'#a9a294',wall:'concrete'});
+    }});
   const f=group(g,0,0,D/2+.04),h=landing(f,18.79,1.97,6);
   for(let s of [-1,1]){
     box(f,steel,s*5.1,h+1.71,.17,5.42,3.72,.32);
@@ -376,7 +297,7 @@ function rockefellerLibrary(){
 }
 function sciencesLibrary(){
   const g=building(86,-70,24,24,54.8);
-  const cement='#c8bca7',formwork=form('formwork',()=>paintTexture(texture(384,512,(c,w,h)=>{
+  const cement='#ccbfac',formwork=form('formwork',()=>paintTexture(texture(384,512,(c,w,h)=>{
     // Long vertical marks from board-formed concrete and a row of form ties.
     c.fillStyle='#cec2ae';c.fillRect(0,0,w,h);
     for(let i=0;i<24;i++){
@@ -391,107 +312,99 @@ function sciencesLibrary(){
     }
   },true)));
   box(g,glassMat,0,26.78,0,21.8,53.61,21.8);
-  for(let x of [-9.08,9.08])for(let z of [-9.08,9.08])box(g,cement,x,27.26,z,6.11,54.52,6.11);
+  for(let x of [-9.08,9.08])for(let z of [-9.08,9.08])box(g,cement,x,28.7,z,6.11,57.4,6.11);
   for(let i=0;i<4;i++){
     const f=group(g,0,0,0,i*PI/2);
     for(let j=-3;j<=3;j++)box(f,'#536062',j*1.54,26.72,10.94,.071,53.45,.09);
-    for(let floor=0;floor<14;floor++){
-      const y=4.16+floor*3.72;
-      box(f,cement,0,y,11.25,12.46,1.76,1.09);
-      box(f,'#8a8176',0,y-1,11.15,12.39,.24,1.11);
+    for(let floor=0;floor<12;floor++){
+      const y=5.6+floor*3.44;
+      box(f,cement,0,y,11.25,12.46,1.3,1.09);
+      box(f,'#8a8176',0,y-.74,11.15,12.39,.2,1.11);
     }
-    for(const s of [-1,1])patterned(f,formwork,s*9.08,27.26,12.16,6.11,54.52,6.11,false);
+    // A blank, ribbed panel hides the plant floors at the top.
+    box(f,'#a59b8b',0,46,11.1,12.4,2.6,.5);box(f,'#d3c5ae',0,50.2,11.2,12.4,6.4,.9);
+    for(let i=-9;i<=9;i++)box(f,'#b9ab95',i*.62,50.2,11.68,.12,6.2,.08).castShadow=false;
+    for(const s of [-1,1])patterned(f,formwork,s*9.08,28.7,12.16,6.11,57.4,6.11,false);
   }
-  box(g,cement,0,53.54,0,23.18,1.93,23.19);
-  box(g,'#746f69',0,54.62,0,19.16,.24,19.16);
+  box(g,cement,0,53.8,0,23,.8,23);
+  box(g,'#746f69',0,54.62,0,16,1.6,16);
   modernDoors(86,-58.49,0,'SCIENCES  LIBRARY');
 }
 
-// White marble, with tall round-headed windows over a plain ground floor and a balustrade along the roof.
+// John Hay Library, 1910: pale marble in three storeys, one tall arch in the middle, a deep cornice and a balustrade.
 function johnHay(){
-  const w=39,d=31,g=building(-128,-32,w,d,17.4,PI/2),marble='#ece4d4',joint='#cdc3b0',edge='#f8f1e2';
-  box(g,marble,0,7.2,0,w,14.4,d);
-  for(const [y,h,e] of [[.55,1.1,.34],[4.62,.34,.4],[12.5,.34,.3],[13.9,.4,.9],[14.35,.5,1.3]])box(g,edge,0,y,0,w+e,h,d+e);
-  for(let y=1.5;y<4.4;y+=.62)box(g,joint,0,y,0,w+.05,.05,d+.05);
-  box(g,'#8f8a80',0,14.7,0,w-1,.3,d-1);hip(g,w-8,d-8,14.8,2.4,.5,'#6f7a76');
-  for(let i=0;i<4;i++){
-    const W=i%2?d:w,D=i%2?w/2:d/2,f=group(g,0,0,0,i*PI/2),n=i%2?2:3,gap=(W-4.4)/(2*n);
-    for(let j=-n;j<=n;j++){
-      const x=j*gap;
-      if(j||i){
-        sash(f,x,2.75,D+.02,1.7,1.9,1,joint);
-        sash(f,x,7.6,D+.02,2.3,4.6,2,joint);
-      }else{box(f,joint,0,7.6,D,3.1,4.6,.2);sash(f,0,7.6,D+.06,2.3,4.6,2,joint)}
-      fanlight(f,x,9.92,D+.04,1.16,edge);arch(f,edge,x,9.92,D+.03,1.18,.3,.34);
-      box(f,edge,x,11.4,D+.14,.44,.62,.36);box(f,edge,x,5.12,D+.16,2.9,.2,.4);
-      if(j<n)for(const k of [-.34,.34]){box(f,edge,x+(.5+k*.45)*gap,8.6,D+.1,.5,7.6,.3);box(f,edge,x+(.5+k*.45)*gap,12.2,D+.14,.7,.34,.4)}
-    }
-    // Balustrade.
-    box(f,edge,0,15.86,D+.3,W+.7,.2,.42);box(f,edge,0,14.75,D+.3,W+.7,.3,.42);
-    for(let x=-W/2;x<=W/2+.1;x+=.62)box(f,edge,x,15.3,D+.3,.2,.9,.2).castShadow=false;
-    for(let j=-n;j<n;j++)box(f,edge,(j+.5)*gap,15.35,D+.3,.8,1.2,.5);
-  }
-  const f=group(g,0,0,d/2),h=landing(f,8.2,1.5,6);
-  paneledDoor(f,0,h,.08,2.5,3.1,'#4b3a2c');
-  box(f,edge,0,h+3.62,.5,4.6,.44,1.1);pediment(f,0,h+3.84,.42,4.9,1.1,1.1,edge,marble);
+  const w=39,d=31,g=building(-128,-32,w,d,17.4,PI/2),marble='#d3cfc5',edge='#ddd9cf',joint='#b3aea2';
+  dress(g,{base:1.1,H:[3.7,5.1,4.1],w:'ashlar',c:marble,t:edge,wt:'#8f8f88',baseColor:'#b9b4a8',baseWall:'ashlar',win:['one','many','one'],pane:{one:{w:1.7,h:2.2,sill:.95},many:{w:1.9,h:3.5,sill:.8}},bay:5.4,
+    belt:[1],roof:'flat',par:1.7,parColor:marble,corDrop:1.75,cor:'mod',corDeep:1.05,rc:'#8f8a80',pil:{w:.8,out:.26,c:edge,from:1,stop:.5,all:true},cellar:0,
+    side:({front})=>front?{count:7}:null,
+    extra:h=>{
+      const T=h.trimSet,at=h.front,y=h.levels[1],o=(a,b,c,e,lo,hi,col=edge)=>prism(T,oblong(at,a,b,c,e),lo,hi,col);
+      wallPanel(T,at(2.5,0),at(-2.5,0),y+.2,h.top-.5,marble,.04);
+      archPanel(T,at,0,.08,1.75,y+.5,h.top-1,edge);archPanel(T,at,0,.13,1.35,y+.7,h.top-1.4,glassDark);
+      for(const u of [-.45,.45])o(u-.04,u+.04,0,.18,y+.7,h.top-1.6);for(let k=1;k<6;k++)o(-1.32,1.32,0,.18,y+.7+k*.95,y+.76+k*.95);
+      o(-.35,.35,0,.4,h.top-1.3,h.top-.4);o(-2.2,2.2,0,.4,y+.2,y+.5);
+      // Balusters show as dark slots in the parapet, between panels over the pilasters.
+      eachEdge(h.q,(a,b)=>{const l=hypot(b[0]-a[0],b[1]-a[1]),f=axes(a[0],a[1],(b[0]-a[0])/l,(b[1]-a[1])/l),n=round(l/5.5);
+        for(let k=0;k<n;k++)for(let i=0;i<9;i++){const u=(k+.5)*l/n+(i-4)*.42;prism(T,oblong(f,u-.07,u+.07,-.05,.02),h.top+.55,h.top+1.35,'#827d72',false)}});
+      roofBox(h,{v:-16,w:22,d:14,h:1.6,c:'#8b9a96',wall:'seam'});
+    }});
+  const f=group(g,0,0,d/2),h=landing(f,8.2,1.5,7);
+  paneledDoor(f,0,h,.1,2.4,3,'#4b3a2c');
+  box(f,edge,0,h+1.7,.04,3.5,3.4,.2);box(f,edge,0,h+3.5,.4,4.4,.4,1);box(f,edge,0,h+3.78,.44,4.8,.18,1.2);
   for(const s of [-1,1]){
-    const p=group(f,s*1.85,h,.62);column(p,0,0,3.42,.27,edge);blockMesh(p);
-    blockMesh(box(f,marble,s*4.4,.75,1.5,.7,1.5,3.1));box(f,edge,s*4.4,1.55,1.5,.9,.14,3.3);
-    const l=group(f,s*4.4,1.6,2.4);cyl(l,'#49534b',0,.7,0,.12,1.4,.08);ball(l,lampGlow,0,1.66,0,.32,.4,.32);
+    const p=group(f,s*1.75,h,.55);column(p,0,0,3.3,.25,edge);blockMesh(p);
+    // The terrace on either side of the steps, behind a stone balustrade.
+    blockMesh(box(f,marble,s*4.4,.75,1.7,.7,1.5,3.4));box(f,edge,s*4.4,1.55,1.7,.9,.14,3.6);
+    const l=group(f,s*4.4,1.6,2.7);cyl(l,'#49534b',0,.7,0,.12,1.4,.08);ball(l,lampGlow,0,1.66,0,.32,.4,.32);
   }
-  plane(f,label('JOHN  HAY  LIBRARY','#5b4d3c','',66,1024),0,13.2,.17,9.6,.75);
-  entry(group(g,0,0,0,PI),d/2+.02,1,4);
+  plane(f,label('JOHN  HAY  LIBRARY','#5b564c',edge,66,1024),0,h+3.5,.92,4.1,.34);
+  const back=group(g,0,0,0,PI),out=group(back,0,0,d/2);stoop(out,4,1.1,5);portal(out,1.1,{w:1.8,h:2.5,leaf:'#4b3a2c',frame:edge});
 }
-// Four storeys of plain brick with chimneys at both ends and two front doors on either side.
+// Hope College, 1822: four storeys of plain dark brick, tall chimneys on the end walls and two arched doors a side.
 function hopeCollege(){
-  const w=37.2,d=15,g=building(0,0,w,d,18,-PI/2),h=13.7;
-  facade(g,w,h,d,brickTex);
-  box(g,'#b09a84',0,.5,0,w+.2,1,d+.2);
-  for(const [y,t,e] of [[h-.2,.36,.5],[h+.1,.26,.95]])box(g,white,0,y,0,w+e,t,d+e);
-  hip(g,w+1,d+1,h+.2,3.6,.84,'#4a474d');
-  for(const s of [-1,1])for(const z of [-3.4,3.4]){
-    box(g,'#8a3628',s*(w/2-1.1),h+2.2,z,1.5,4.8,2.2);box(g,stone,s*(w/2-1.1),h+4.66,z,1.72,.2,2.42);
-  }
-  for(let i=0;i<4;i++){
-    const f=group(g,0,0,0,i*PI/2),D=i%2?w/2:d/2;
-    for(let k=0;k<4;k++)for(let j=i%2?-1:-5;j<=(i%2?1:5);j++){
-      const x=j*(i%2?4.1:3.2);
-      if(!(i%2)&&abs(j)===3&&!k)continue;
-      sash(f,x,2.75+k*3.2,D+.02,1.25,k===3?1.6:2.1,i%2?1:2,white);box(f,stone,x,4+k*3.2-(k===3?.2:0),D+.08,1.7,.24,.18);
-    }
-    if(!(i%2))for(const s of [-1,1])entry(group(f,s*9.6),D+.02,.9,4);
-  }
+  const w=37.2,d=15,g=building(0,0,w,d,18,-PI/2),lime='#d8cdb6';
+  dress(g,{base:.9,H:[3.35,3.3,3.2,2.6],c:'#83473a',t:lime,win:['one','one','one'],pane:{one:{w:1.2,h:2,sill:.65}},bay:3.1,cor:'dentil',corDeep:.5,roof:'hip',limit:1,pitch:.34,rc:'#55565c',baseColor:'#a79e90',baseWall:'ashlar',cellar:0,
+    side:({l})=>l>20?{count:12}:{count:4},chim:[[-.47,.21,3.2],[-.47,-.21,3.2],[.47,.21,3.2],[.47,-.21,3.2]],chimW:1.7});
+  for(let i=0;i<2;i++)for(const s of [-1,1]){const f=group(group(g,0,0,0,i*PI),s*7.75,0,d/2);stoop(f,3,.9,4);portal(f,.9,{w:1.35,h:2.2,leaf:'#3a2a26',frame:lime,head:'fan'})}
 }
-// Rhode Island Hall: a stuccoed temple front to the west and a wing towards the Main Green.
+// Rhode Island Hall, 1840: a pale stuccoed block with flat pilasters and a pediment on every end.
 function rhodeIslandHall(){
-  const w=21.4,d=13,tan='#d6bb93',trim='#f3e6cb',base='#a9977f',h=9.4;
+  const w=21.4,d=13,stucco='#dbd6ca',line='#7d6a5b',door='#b58a52';
   const g=building(0,0,w,d,13,-PI/2),wing=building(12.5,.45,12.6,12,12.6,PI/2);
-  for(const [b,W,D] of [[g,w,d],[wing,12.6,12]]){
-    box(b,tan,0,h/2,0,W,h,D);box(b,base,0,.5,0,W+.2,1,D+.2);
-    for(const [y,t,e] of [[h-.9,.2,.24],[h-.1,.44,.7]])box(b,trim,0,y,0,W+e,t,D+e);
-  }
-  hip(g,w+1,d+1,h+.1,3.7,.999,'#55504f');gableRoof(wing,13.4,12.6,h+.1,3.6,'#55504f');
-  for(const s of [-1,1])pediment(group(g,0,0,0,s*PI/2),0,h+.1,w/2+.06,d+1,3.7,.5,trim,tan);
-  pediment(wing,0,h+.1,6.1,13.4,3.6,.5,trim,tan);
-  const wall=(f,D,xs,skip)=>{for(const x of xs)for(const [y,t] of [[2.9,2.5],[6.7,2.8]])if(x!==skip||y>3)sash(f,x,y,D+.02,1.5,t,2,trim)};
-  const pilasters=(f,D,xs)=>{for(const x of xs){box(f,trim,x,h/2+.2,D+.1,.8,h-.8,.3);box(f,trim,x,h-.72,D+.14,1.1,.34,.44)}};
-  const front=group(g,0,0,d/2),back=group(g,0,0,-d/2,PI);
-  wall(front,0,[-8.4,-4.9,0,4.9,8.4],0);pilasters(front,0,[-10.2,-6.7,6.7,10.2]);
-  wall(back,0,[-8.4,8.4]);pilasters(back,0,[-10.2,10.2]);
-  for(const s of [-1,1]){
-    const side=group(g,0,0,0,s*PI/2);wall(side,w/2,[-3.6,0,3.6]);pilasters(side,w/2,[-6,-1.8,1.8,6]);
-    const flank=group(wing,0,0,0,s*PI/2);wall(flank,6.3,[-3.2,.4,4]);pilasters(flank,6.3,[-1.4,2.2,5.6]);
-  }
-  wall(wing,6,[-4,0,4],0);pilasters(wing,6,[-5.9,-2,2,5.9]);
-  const porch=landing(front,8.4,3.1,5);
-  for(const x of [-3.5,-1.25,1.25,3.5]){const c=group(front,x,porch,2.6);column(c,0,0,5.2,.42,trim);blockMesh(c)}
-  box(front,trim,0,porch+5.5,1.6,8.7,.66,3.2);pediment(front,0,porch+5.82,1.55,9.2,1.7,3.3,trim,tan);
-  paneledDoor(front,0,porch,.05,2.2,3.2,'#3b4a40');
-  entry(wing,6.02,1,4);
+  const look={base:.75,H:[4.1,4.6],w:'plain',c:stucco,t:'#e4dfd3',wt:'#8d8779',win:['one','one'],pane:{one:{w:1.35,h:2.5,sill:.65}},bay:4,baseColor:'#bdb6a8',cellar:0,cor:'plain',corDeep:.6,
+    pil:{w:.8,out:.2,c:stucco,all:true,stop:1.35},roof:'gable',limit:1,pitch:.4,rc:'#8a9092',rw:'seam',gwin:0,gc:'#d3cdbf',
+    // A frieze over the pilasters, between two brown lines.
+    extra:h=>{moulding(h.trimSet,h.q,h.top-1.4,h.top-.7,.26,'#e4dfd3');moulding(h.trimSet,h.q,h.top-1.5,h.top-1.38,.36,line);moulding(h.trimSet,h.q,h.top-.76,h.top-.66,.42,line)}};
+  dress(g,{...look,chim:[[-.42,.1]],chimW:1.1,side:({l})=>l>20?{count:5}:{count:3}});dress(wing,{...look,side:({l})=>l<12.1?{count:3}:null});
+  // The door towards the Main Green is in the left bay.
+  const east=group(wing,-4,0,6);stoop(east,3,.75,4);portal(east,.75,{w:1.25,h:2.5,leaf:door,frame:'#cfc8b9',light:.7});
+  for(const s of [-1,1]){box(east,iron,s*1.15,3,.3,.2,.34,.2);ball(east,lampGlow,s*1.15,2.96,.3,.12)}
+  const west=group(g,0,0,d/2);stoop(west,4,.75,4);portal(west,.75,{w:1.7,h:2.6,leaf:'#4a4038',frame:'#cfc8b9',light:.7,head:'hood'});
 }
-// The ribbed metal box floats above a glass ground floor.
+// A band of glass floats over a paved court, and a white cube of fluted metal stands on it.
 function lindemannCenter(){
-  modern(0,0,60,30,22,0,'metal');
+  const W=60,D=30,g=building(0,0,W,D,10.2),white='#e9e9e6',shade='#c3c6c6',cube=[-3,-1,33,25];
+  block(cube[0],cube[1],cube[2],cube[3],23.6);
+  box(g,'#6f7678',0,2.3,-1.5,W-5,4.6,D-7);
+  for(let i=-19;i<=19;i++)box(g,i%2?'#8c9294':'#7d8486',i*1.36,2.3,D/2-4.9,.9,4.6,.3);
+  box(g,'#d8d8d4',0,4.95,0,W,.5,D);box(g,glassMat,0,7.3,0,W-.5,4.2,D-.5);box(g,white,0,9.75,0,W+.3,.8,D+.3);box(g,'#c9cac7',0,10.18,0,W-1.4,.1,D-1.4);
+  for(let i=0;i<4;i++){
+    const f=group(g,0,0,0,i*PI/2),w=i%2?D:W,d=i%2?W/2:D/2,n=round(w/3);
+    for(let j=0;j<=n;j++)box(f,'#87959a',(j/n-.5)*(w-.4),7.3,d-.16,.1,4.2,.24);
+    box(f,'#87959a',0,6.3,d-.16,w-.4,.07,.2);
+    for(let j=-1;j<=1;j++)if(i%2||j)box(f,'#a9adab',j*w*.42,2.4,d-1.2,.5,4.9,.5);
+  }
+  // The cube: broad flutes with a sharp edge between them.
+  const c=group(g,cube[0],0,cube[1]);box(c,shade,0,16.8,0,cube[2]-.8,13.3,cube[3]-.8);
+  for(let i=0;i<4;i++){
+    const f=group(c,0,0,0,i*PI/2),w=cube[i%2?3:2],d=cube[i%2?2:3]/2,n=round(w/2.75);
+    for(let j=0;j<n;j++){
+      const x=((j+.5)/n-.5)*w,s=w/n;
+      box(f,white,x-s*.25,16.8,d-.3,s*.5,13.6,.2);box(f,'#dcdedd',x+s*.25,16.8,d-.3,s*.5,13.6,.2);box(f,'#f4f4f1',x+s/2,16.8,d-.12,.12,13.6,.3);
+    }
+    box(f,'#cfd2d1',0,16.6,d-.12,w,.08,.2);box(f,white,0,23.55,d-.2,w+.1,.24,.5);
+  }
+  box(c,'#b9bcbb',0,23.5,0,cube[2]-.6,.2,cube[3]-.6);
   modernDoors(0,15.4,0,'THE  LINDEMANN');
 }
 // The First Baptist Meeting House of 1775. The steeple stands at the west end, above North Main Street.
@@ -523,8 +436,13 @@ function meetingHouse(){
   const spire=group(g,0,0,front-1.1);
   block(-(front-1.1),0,6.1,6.7,54);
   box(spire,'#f1ecdc',0,12.4,0,6.4,24.8,6);
-  entry(spire,3.09,1.07,5);
-  sash(spire,0,8.44,3.04,2.12,4.57);arch(spire,stone,0,10.8,3.05,1.12,.28,.28);
+  // Pairs of columns carry the porch in front of the doors.
+  const porch=group(spire,0,0,3),h=landing(porch,6.6,2.9,5);
+  paneledDoor(porch,0,h,.06,1.9,2.9,'#f1ecdc',false,'#3a3d44');box(porch,white,0,h+3.15,.12,2.5,.3,.3);
+  for(const s of [-1,1])for(const x of [1.95,2.75]){const c=group(porch,s*x,h,2.4);column(c,0,0,3.5,.2,white);blockMesh(c)}
+  box(porch,white,0,h+3.75,1.45,6.5,.5,2.8);pediment(porch,0,h+4,1.45,6.9,1.5,3,white,'#efe9d8');
+  arch(porch,white,0,h+4.6,.02,2.6,.24,.2);
+  sash(spire,0,9.4,3.04,1.3,2.6);arch(spire,white,0,10.7,3.05,.72,.2,.28);for(const s of [-1,1])sash(spire,s*1.35,9.1,3.04,.7,2.1);
   for(const y of [12.6,16.4,23.9,24.6])box(spire,white,0,y,0,6.96,.43,6.67);
   for(const j of [-1,1]){
     box(spire,white,2.84*j,12.2,3.12,.43,24,.38);

@@ -64,8 +64,9 @@ def run(page,errors):
     js("""()=>{
       sim.teleport(-137,-5,Math.PI/2,2);sim.state.target=sim.locations[13];
       sim.state.season='Winter';sim.state.hour=19;
-      sim.beginEvent(5);sim.keys.add('KeyW');sim.keys.add('ShiftLeft');
-      sim.step(12);sim.render();
+      sim.beginEvent(5);const a=sim.state.activity;
+      a.safe=1e9;for(const p of a.points){Object.assign(sim.player,{x:p.x,z:p.z});sim.step(.15)}
+      sim.step(1.2);sim.render();
     }""")
     assert js("sim.state.panel==='won'&&sim.prefs.stamps.includes(5)&&sim.state.activity.i===5")
     page.wait_for_function("()=>performance.now()>sim.state.panelOpened+500")

@@ -75,16 +75,20 @@ def run(page,errors):
     js('sim.prefs.motion=false')
     click('#toTransit')
     assert page.is_visible('#transitTime')
-    click('#signalKey');assert 'early' in page.inner_text('#starGuide')
-    for n in range(1,4):
-        page.locator('#transitTime').fill('50')
+    # Without motion, the star is read by eye and ear, twice for each of three stars. Leaving for the dome starts over.
+    js('()=>{sim.lab.manual=true;sim.labStep(1)}')
+    page.locator('#transitTime').fill(str(js('sim.lab.info().tenth')));click('#signalKey')
+    assert 'Exactly' in page.inner_text('#starGuide') and 'Reading 2' in page.inner_text('#crossings'),(page.inner_text('#starGuide'),page.inner_text('#crossings'))
+    click('#skyBack');assert page.inner_text('#skyName')=='Saturn'
+    click('#toTransit');assert page.inner_text('#crossings')=='Star 1 / 3 · Reading 1 / 2',page.inner_text('#crossings')
+    for n in range(6):
+        js('()=>{sim.lab.manual=true;sim.labStep(1)}')
+        tenth=js('sim.lab.info().tenth');page.locator('#transitTime').fill(str(tenth+(1 if tenth<9 else -1) if n==0 else tenth))
         click('#signalKey')
-        assert js('sim.state.activity.room.crossings')==n
+        if n==0:assert 'It was %d tenths, 1 '%tenth in page.inner_text('#starGuide')
         assert 'ladd' not in js('sim.prefs.courses')
-        click('#skyBack')
-        assert page.inner_text('#skyName')=='Saturn'
-        click('#toTransit')
     assert 'Send time' in page.inner_text('#signalKey')
+    page.wait_for_timeout(600)
     click('#signalKey')
     assert js("sim.state.panel==='credit'&&!sim.state.activity&&sim.prefs.courses.includes('ladd')")
     assert js("JSON.parse(localStorage.getItem('brunos-brown-v1')).courses.includes('ladd')")
@@ -93,7 +97,7 @@ def run(page,errors):
     assert js("sim.state.panel==='transit'&&sim.state.activity.room.loc==='ladd'")
     key('Escape');key('Escape')
     assert not js('sim.state.activity') and not errors,errors
-    print('Manual timing, early press, dome return, time signal, credit, save and replay passed')
+    print('Eye-and-ear timing, near miss, dome return, time signal, credit, save and replay passed')
 
 
 def phone(b):
@@ -118,28 +122,18 @@ def phone(b):
     tap('#toTransit');tap('#pauseStar')
     fit(['meridian','pauseStar','signalKey','transitTime','skyBack','dismiss'])
     tap('#pauseStar')
-    for i in range(3):
-        # Observe each animation frame. Locator polling can wait longer
-        # than an entire transit before delivering its touch event.
-        page.evaluate("""()=>new Promise((ok,fail)=>{
-          const until=performance.now()+8500,key=document.getElementById('signalKey');
-          function watch(){
-            if(key.classList.contains('onWire'))ok();
-            else if(performance.now()>until)fail('No crossing');
-            else requestAnimationFrame(watch);
-          }
-          watch()
-        })""")
-        if i==1:
+    # Tap a steady beat on the moving star until all three have gone by. A held press counts once.
+    page.wait_for_function("document.getElementById('crossings').textContent.includes('Wire')")
+    held=False
+    for _ in range(400):
+        if 'Send time' in page.inner_text('#signalKey'):break
+        if not held and 'Wire 2' in page.inner_text('#crossings'):
             box=page.locator('#signalKey').bounding_box()
-            page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
-            page.mouse.down()
-            page.wait_for_timeout(790)
-            assert 'Past' in page.inner_text('#crossings')
-            page.mouse.up()
-        else:tap('#signalKey')
-        result=page.inner_text('#crossings')
-        assert result.startswith(str(i+1)+' /'),result
+            page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);page.mouse.down()
+            page.wait_for_timeout(300);page.mouse.up();held=True
+        if 'Star 1' in page.inner_text('#crossings') and 'Wire 1' in page.inner_text('#crossings'):tap('#signalKey')
+        page.wait_for_timeout(150)
+    page.wait_for_timeout(600)
     tap('#signalKey')
     assert page.inner_text('#panelTitle')=='Astronomy & time'
     assert not errors,errors

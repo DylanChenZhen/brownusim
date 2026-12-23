@@ -162,46 +162,47 @@ function stadiumSet(r){
 // their vertex buffers across the section and owns only the instance data.
 function bandPart(kind){
   return form('bandPart'+kind,()=>{
-    const g=new T.Group(),brass='#f3be37',shine='#ffee8b',red='#ce2432',coat='#4e2e29',pants='#fdf6dd';
+    const f=new BearShape(),add=(p,c)=>f.skin(p,c),brass='#f3be37',shine='#ffee8b',red='#ce2432',coat='#4e2e29',pants='#fdf6dd';
     if(kind<0){
-      box(g,pants,0,-.366,0,.217,.73,.23);
-      box(g,coat,0,-.674,.05,.224,.15,.348);
+      add(tube([[.03,.08,.095],[-.05,.1,.11],[-.34,.085,.095],[-.66,.092,.108]],9),pants);
+      add(put(orb(.082,.07,.16,9,6,(x,y,z)=>[x,max(y,-.6),z]),0,-.71,.055),coat);
     }else{
-      const skin=['#ffbc82','#8b4e2e','#d78e5d','#f7cd9d'][kind%4],section=floor(kind/4);
-      box(g,coat,0,1.12,0,.593,.744,.373);
-      box(g,red,0,1.345,.192,.175,.37,.043);
-      box(g,brass,-.193,1.303,.193,.092,.084,.034);
-      ball(g,skin,0,1.726,0,.26,.274,.254);
-      ball(g,'#3b241f',0,1.798,-.097,.275,.267,.229);
-      const hat=ball(g,red,.022,1.954,0,.332,.152,.343);
-      hat.rotation.z=-.19;
-      cyl(g,shine,.06,2.09,0,.044,.067);
+      const skin=['#ffbc82','#8b4e2e','#d78e5d','#f7cd9d'][kind%4],hair=['#573524','#1d1716','#2a1f1c','#a4663a'][kind%4],section=floor(kind/4);
+      add(tube([[.74,.2,.15],[.9,.205,.15],[1.1,.225,.16],[1.28,.265,.165],[1.4,.24,.14],[1.46,.13,.1]],12,2.5),coat);
+      add(tube([[1.42,.082,.085],[1.58,.076,.08]],9),skin);add(tube([[1.44,.11,.1],[1.5,.1,.1]],9),red);
+      add(put(tube([[.8,.05,.02],[1.4,.12,.02]],8,4),0,0,.158),red);
+      for(let i=0;i<4;i++)for(const s of [-1,1])add(put(orb(.017,.017,.012,6,4),s*(.045+.017*i),.88+.14*i,.184),brass);
+      add(put(orb(.215,.25,.222,13,9,(x,y,z)=>{const j=max(0,-y);return [x*(1-.24*j*j),y,z*(1-.14*j)+.05*j]}),0,1.74,.01),skin);
+      add(put(orb(.232,.258,.236,13,9,(x,y,z)=>{const k=y<lerp(-.5,.42,easeIn((z+.12)/.6))?.8:1;return [x*k,y*(y<0?k:1),z*k]}),0,1.748,-.006),hair);
+      if(kind%4===1||kind%4===3)add(tube([[1.84,.2,.13,0,-.1],[1.6,.21,.11,0,-.115],[1.42,.15,.06,0,-.15]],10),hair);
+      // A brown and red straw hat of the band's kind, tipped to one side.
+      add(put(tube([[0,.225,.225],[.004,.36,.36],[.026,.365,.365],[.034,.24,.24]],16),.015,1.885,0,0,0,-.15),'#f1dba4');
+      add(put(tube([[.03,.225,.225],[.15,.215,.215],[.158,.19,.19]],16),.015,1.885,0,0,0,-.15),'#f1dba4');add(put(tube([[.035,.234,.234],[.09,.229,.229]],16),.015,1.885,0,0,0,-.15),red);
       for(let s of [-1,1]){
-        box(g,'#321c17',s*.096,1.734,.238,.051,.051,.024);
-        const shoulder=[s*.342,1.38,0],elbow=[s*.413,1.07,.166];
+        add(put(orb(.02,.036,.016,6,5),s*.084,1.75,.207),'#1d1310');
+        add(put(orb(.095,.06,.1,9,6),s*.27,1.4,0),brass);
         const hand=[s*.176,section===2?1.29:1.518,.476];
-        rod(g,coat,shoulder,elbow,.115);rod(g,coat,elbow,hand,.098);
-        ball(g,skin,...hand,.107,.099,.095,0);
-        if(section===2)rod(g,cream,hand,[s*.092,1.23,.788],.022);
+        add(cord([[s*.27,1.38,0],[s*.36,1.16,.09],[s*.36,1.13,.2],[s*.27,(1.13+hand[1])/2+.06,.36],hand],[.085,.08,.076,.066,.054],8),coat);
+        add(put(orb(.068,.07,.075,8,6),...hand),skin);
+        if(section===2)add(bar(hand,[s*.092,1.23,.788],.015),cream);
       }
       if(section===2){
-        cyl(g,red,0,1,.59,.353,.37);
-        for(const y of [.826,1.18])cyl(g,cream,0,y,.59,.38,.052);
-        for(let i=0;i<10;i++)box(g,brass,.36*sin(i*TAU/10),1,.59+.36*cos(i*TAU/10),.028,.35,.028);
+        add(put(tube([[-.185,.353],[.185,.353]],20),0,1,.59),red);
+        for(const y of [.826,1.18])add(put(tube([[-.026,.38],[.026,.38]],20),0,y,.59),cream);
+        for(let i=0;i<10;i++)add(put(crate(.028,.35,.028),.36*sin(i*TAU/10),1,.59+.36*cos(i*TAU/10)),brass);
       }else if(section===1){
-        ring(g,brass,.108,1.4,-.139,.607,.082,16);
-        rod(g,brass,[.618,1.6,-.149],[.64,2.173,.043],.082,.173);
-        rod(g,shine,[.64,2.17,.043],[.637,2.45,.448],.142,.436,16);
-        rod(g,'#9e591d',[.637,2.452,.45],[.637,2.46,.465],.35,.35,16);
-        rod(g,brass,[0,1.62,.24],[.6,1.466,.232],.041);
+        add(put(hoop(.607,.075,24,8),.108,1.4,-.139),brass);
+        add(cord([[.618,1.5,-.149],[.66,1.86,-.1],[.64,2.173,.043]],[.082,.12,.16],10),brass);
+        add(put(tube([[0,.13],[.2,.17],[.38,.27],[.5,.44],[.515,.43],[.4,.1]],20),.64,2.17,.02,.98),shine);
+        add(bar([0,1.64,.24],[.6,1.466,.232],.041),brass);
       }else{
-        rod(g,brass,[0,1.638,.233],[0,1.686,.941],.052,.062);
-        rod(g,shine,[0,1.686,.917],[0,1.72,1.25],.065,.232);
-        rod(g,'#a05718',[0,1.72,1.245],[0,1.721,1.263],.175);
-        for(let i=0;i<3;i++)cyl(g,brass,0,1.578,.481+i*.124,.041,.3);
+        add(bar([0,1.638,.233],[0,1.686,.941],.045,.05,9),brass);
+        add(put(tube([[0,.05],[.12,.07],[.24,.13],[.32,.232],[.33,.225],[.25,.06]],16),0,1.686,.93,PI/2-.1),shine);
+        add(put(cord([[-.0,0,-.2],[0,-.11,-.16],[0,-.11,.16],[0,0,.2]],.03,7),0,1.65,.6),brass);
+        for(let i=0;i<3;i++)add(put(tube([[-.13,.03],[.13,.03],[.14,.022]],8),0,1.59,.481+i*.1),brass);
       }
     }
-    fuse(g);return g.children[0].geometry;
+    return f.painted();
   });
 }
 function recruitBand(r,count){

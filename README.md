@@ -2,12 +2,14 @@
 
 **[Open the game](index.html)** in a desktop browser with WebGL 2. Download the file first if you're viewing this page in a code repository. The standalone file includes the entire 3D world, the game engine, music and artwork. Single-player runs offline.
 
+The title page has everything in one place: **Play**, or **Continue** once there is progress, **Customize Bruno**, **Play online**, the leaderboards, the tour, settings and sound. **Settings → Title screen** brings it back. Add `#green` to the address to skip it.
+
 Start on the Main Green as Bruno. Choose **Tour Brown** or press **G** when you first arrive to see a year on College Hill. You can also open the **Brown University** panel, then **Take a tour**. Pick **Go inside**, **Explore here** or **Play event** at a stop to take over. On a small phone, use **Tour**.
 
-- Walk, bike, drive a cart or glide between 29 campus and Providence landmarks. Open the map with **M** to explore College Hill street by street, or search it for a hall, street, shop or activity.
+- Walk, bike, drive a cart or glide between 37 campus and Providence landmarks. Open the map with **M** to explore College Hill street by street, or search it for a hall, street, shop or activity.
 - Race the clock on seven campus runs, on foot, by bike, cart and glider or swinging. Catch a bus and ride on its roof, or press **X** to see campus through Bruno’s eyes.
 - Meet eight fictional students on campus paths. Wave, hear their tips and follow them to their favorite spots.
-- Walk into Sayles Hall, the Blue Room, the John Hay Library, the Lindemann or Ladd Observatory. Change a stage layout, zoom in on Saturn or set a clock by the stars.
+- Walk into Sayles Hall, the Blue Room, the John Hay Library, the Lindemann, Ladd Observatory or the RISD Museum. Change a stage layout, zoom in on Saturn, set a clock by the stars or sketch a great wooden Buddha.
 - Play six traditions from Convocation to Commencement. Steer a WaterFire boat on the Providence River or draw a halftime formation for the Brown Band.
 - Find four bear sculptures, try five Open Curriculum field studies, deliver café orders and save postcards or a personalized yearbook page.
 - Hunt for Professor Carberry’s 24 cracked pots on lawns and rooftops. Dress Bruno up in the dressing room and earn 25 honors in the record book.
@@ -23,7 +25,7 @@ See the **[play guide](GUIDE.md)** for controls, a first walk, the rewards and t
 python3 build.py        # bundles vendor/three.js + src/*.js + style into index.html
 ```
 
-Only Python's standard library is needed to build. Edit the files in `src/` and rerun the build after each change. The generated `index.html` also includes [Three.js](vendor/three.module.min.js) and its [MIT license](vendor/LICENSE). A static host can serve just this file for solo play.
+Only Python's standard library is needed to build. Edit the files in `src/` and rerun the build after each change. The generated `index.html` also includes [Three.js](vendor/three.module.min.js) and its [MIT license](vendor/LICENSE), and [League Spartan](vendor/LeagueSpartan.woff2), cut to Latin letters, under the [SIL Open Font License](vendor/LeagueSpartan-OFL.txt). `python3 tools/make_strokes.py` redraws the pen strokes of the interface in `src/strokes.css`. A static host can serve just this file for solo play.
 
 Run `python3 package_game.py` to create `Brunos-Brown.zip` with the playable page, source, guide, optional LAN server and tests. Extract the archive before opening `index.html`. The separate 42-second video preview is optional.
 
@@ -43,13 +45,40 @@ For gamepads, open `index.html` directly or use `localhost` or HTTPS. Many brows
 
 On [brownusim.vercel.app](https://brownusim.vercel.app/), choose **Play online** on the campus or press **T**. You join whoever is there. A campus holds eight bears, and the next one opens when it is full. A downloaded copy opens the site first, where progress starts fresh.
 
-- Other players see a coloured bear, its outfit, position, travel mode and wave. There are no names, accounts or chat.
+- Other players see a coloured bear, its outfit, position, travel mode and wave. There are no names, accounts or chat. Three initials appear on the leaderboards, if a player chooses to post.
 - The server keeps positions in memory only. It uses the network address to limit connections, and forgets it when the last one closes.
 - Building visits, events and the journal stay personal. Bear Relay is for local groups only.
 
 A push to `main` deploys the site. `vercel.json` publishes the page made by `package_site.py`, without the rest of the repository. `api/campus.py` runs the online campus, with its rules in `online.py`. Vercel ends each connection after five minutes at most, and the game reconnects by itself.
 
 Vercel may start a second copy of the server when it is busy. To let players on different copies meet, add a Redis database from the Vercel Marketplace to the project, so that `REDIS_URL` is set, and redeploy.
+
+## Leaderboards
+
+**Journal → Leaderboards** has a board for each game with a fair result: the seven runs, the six traditions, WaterFire, disc catch, Read Bruno’s mind, the sketching class at the RISD Museum and three field studies. Without a server the boards show your own best five results on this device. That is also what a downloaded copy does, and it never sends a request.
+
+On the site they are shared by everyone, for this week and for all time. That needs a database, which has to be set up once:
+
+1. In the Vercel dashboard, open the project’s **Storage** tab, choose **Create Database** and pick **Upstash for Redis**. Connect it to this project without a custom prefix. (`vercel integration add upstash/upstash-kv` does the same.)
+2. Check under **Settings → Environment Variables** that `REDIS_URL` or `KV_URL` is there for Production.
+3. Redeploy.
+4. Open `https://brownusim.vercel.app/api/scores`. It answers `{"boards":"ready"}`. Before that it says that no store is configured, and the game keeps to boards on the device.
+
+The online campus uses the same database to join players on different servers. If Preview deployments get the address too, their boards stay separate.
+
+**How it is put together.** `leaderboard.py` holds the table of games and every rule, `store.py` talks to Redis, `api/scores.py` connects them on Vercel, and `src/boards.js` draws the boards. `build.py` copies the table into the game. To add a board, add a line to the table, have the game call `boardStart(id)` as it begins, and put `${boardLine(id, result, tie)}` on its result. The id is the name of the record in the save. When a game’s rules change, raise its `rules` number: that starts an empty board and refuses results from pages with the old rules.
+
+**What is kept.** A row has three letters, the colour of a bear, the result and when it came, under a hash of a secret that stays in the player’s browser. Nothing is posted until the player agrees, and **Settings → Leaderboards** turns it off or removes the rows. A network address is kept as a keyed hash for ten minutes at most, to limit requests. A board holds 1,000 rows, and a weekly one expires a day after its week.
+
+**Cheating.** Scores come from the player’s own browser, so this can’t be prevented, only made dull. The server refuses results that are impossible by the game’s rules, results that come sooner than they take to play, second rows and floods of requests. A patient person who writes their own requests can still post a perfect result that they never played. To look at a board and take a row off it:
+
+```sh
+vercel env pull .env.boards && export "$(grep '^REDIS_URL=' .env.boards)" && rm .env.boards
+python3 tools/scores.py run2-lecture      # rows, with each player's code at the end
+python3 tools/scores.py remove PLAYER     # every row of that player; add a game's id for one row
+```
+
+Offensive triples are listed in `leaderboard.py`. One added later is hidden from rows already there.
 
 ## Play together on a local network
 
@@ -60,6 +89,8 @@ python3 serve.py --host 192.168.1.20  # listen on one network interface only
 ```
 
 Open the server address on each device. In **Settings → Explore together**, choose **Join campus**. Use the bear list to meet another player and wave with **R**. Up to eight people share free roam. Building visits, campus events and journal progress are individual. Stop the server with Ctrl+C.
+
+The group has leaderboards of its own, with one for Bear Relay. They last until the server stops, or longer with `--scores FILE`.
 
 For a cooperative challenge, choose **Join Bear Relay** in the group panel. Two to eight players take turns waving at the four sculptures. [Follow the relay](GUIDE.md#play-a-bear-relay-with-friends) and save a team photo with your finish time.
 
@@ -84,9 +115,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python tests/run.py
 ```
 
-The runner refreshes a stale build, then checks the simulation, routes, student walks, doors, camera, controls, saves, recovery, souvenirs, room activities, the performance hall, Ladd’s telescope and time service, postcards, photo walks and poster exports, the 16-stop tour, WaterFire, Brown Band, campus runs, bus rides, cracked pots, honors, the dressing room, the first-person view, phone layouts, multiplayer, online play, Bear Relay, content policy, frame pacing and shader warm-up.
+The runner refreshes a stale build, then checks the simulation, routes, student walks, doors, camera, controls, saves, recovery, souvenirs, room activities, the performance hall, Ladd’s telescope and time service, postcards, photo walks and poster exports, the 16-stop tour, WaterFire, Brown Band, campus runs, bus rides, cracked pots, honors, the dressing room, the first-person view, phone layouts, multiplayer, online play, Bear Relay, leaderboards, content policy, frame pacing and shader warm-up.
 
-Run a suite separately with `.venv/bin/python tests/tour.py`, for example. Build first when running individual suites. The HTTP checks in `tests/server.py` use the standard library. If the environment forbids binding a loopback port, they exercise the HTTP client and handler through in-memory streams and print a notice. The two-player test uses two browser pages and the relay's actual state logic with intercepted requests.
+Run a suite separately with `.venv/bin/python tests/tour.py`, for example. Build first when running individual suites. The HTTP checks in `tests/server.py` use the standard library. If the environment forbids binding a loopback port, they exercise the HTTP client and handler through in-memory streams and print a notice. The leaderboard checks need no Redis: `tests/boards.py` answers its protocol itself on a loopback port. The two-player test uses two browser pages and the relay's actual state logic with intercepted requests.
 
 On macOS the tests try the GPU (ANGLE over Metal) and switch to Chromium’s software renderer, SwiftShader, if Metal is unavailable. Other systems use SwiftShader by default. Set `BROWN_TEST_GL=swiftshader` or `BROWN_TEST_GL=gpu` to choose. To use a specific Chromium executable, set `BROWN_TEST_BROWSER` to its absolute path. `tests/performance.py` reports frame time, the main and shadow passes' CPU time, draw calls and shader programs at eight places and events, for both renderers or the one named (`gpu` or `swiftshader`).
 

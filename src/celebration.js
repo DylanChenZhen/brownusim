@@ -10,6 +10,9 @@ function celebrationCrowd(a,arrange){
     return p;
   }
   arrange(recruit);
+  // The figures are drawn as a crowd (folk.js), and whatever they hold or stand on in batches of its own.
+  const cast=new Cast(a.temp,actors.length);
+  for(const p of actors){p.person=p.body.children.find(o=>o instanceof Person);p.person.joints();p.person.removeFromParent();p.person.dispose();dressPerson(p.look)}
   ensemble.traverse(o=>{
     if(!o.isMesh)return;
     const mat=o.material.isMeshLambertMaterial&&!o.material.map?solid:batchCopies.get(o.material)??o.material;
@@ -42,7 +45,8 @@ function celebrationCrowd(a,arrange){
         body.position.y=.081*max(0,sin(t*6.7+phase))*focus;
         hands[0].rotation.z=-.19-focus*(2.11+.46*swing);
         hands[1].rotation.z=phase<3?.26:1.97+.37*swing;
-        hands[0].rotation.x=hands[1].rotation.x=-.33;
+        hands[0].rotation.x=hands[1].rotation.x=-.33;hands[0].userData.bend=hands[1].userData.bend=.3;
+        feet[0].userData.bend=feet[1].userData.bend=.12+.1*swing;
         continue;
       }
       let sway=sin(beat*.5+phase);
@@ -55,7 +59,8 @@ function celebrationCrowd(a,arrange){
       if(!onStage)body.position.y=max(0,wave)*(cheer?.15:.062);
       for(let i=0;i<2;i++){
         const side=i*2-1;
-        feet[i].rotation.x=side*wave*(dance?.28:cheer?.1:.04);
+        feet[i].rotation.x=side*wave*(dance?.28:cheer?.1:.04);feet[i].userData.bend=max(0,side*wave)*(dance?.5:.25);
+        hands[i].userData.bend=dance?.35:role==='sing'?.5:.3+.25*max(0,side*wave);
         if(onStage){
           hands[i].rotation.x=-1.23+.32*side*wave;hands[i].rotation.z=-side*.21;
         }else if(dance){
@@ -71,6 +76,7 @@ function celebrationCrowd(a,arrange){
       }
     }
     ensemble.updateMatrixWorld(true);
+    cast.begin();for(const p of actors){p.face.rotation.x=p.role==='band'?.15:-.06;cast.add(p.body.matrixWorld,p.person.angles(),p.look)}cast.end();
     for(const {mesh,items} of parts.values()){
       items.forEach((o,i)=>mesh.setMatrixAt(i,o.matrixWorld));
       mesh.instanceMatrix.needsUpdate=true;
@@ -150,17 +156,11 @@ function liveBand(a,stage){
     cone.rotation.z=.59;
     ball(pivot,i%2?goldMat:lightPaper,.21,-.31,0,.32,.32,.32);
     const flare=new T.Sprite(form('stageGlow'+i,()=>new T.SpriteMaterial({map:glow,transparent:true,depthWrite:false,
-      blending:T.AdditiveBlending,color:i%3===0?'#ffc3dc':abs(i)%3===1?'#85faff':'#ffd477'})));
+      ...addLight,color:i%3===0?'#ffc3dc':abs(i)%3===1?'#85faff':'#ffd477'})));
     pivot.add(flare);flare.position.set(.56,-.57,0);a.stageLights.push(flare);
   }
 }
-function textureForGlow(){
-  return form('warmFlare',()=>texture(128,128,c=>{
-    const light=c.createRadialGradient(64,64,0,64,64,64);
-    for(let [k,v] of [[0,1],[.12,.68],[.35,.29],[.7,.06],[1,0]])light.addColorStop(k,'rgba(255,255,255,'+v+')');
-    c.fillStyle=light;c.fillRect(0,0,128,128);
-  }));
-}
+const textureForGlow=()=>drawnGlow();
 function stagePulse(a){
   const boost=clamp(1-(a.t-(a.strike??-1))/.52,0,1);
   a.stageLights.forEach((f,i)=>{
@@ -178,7 +178,7 @@ function lanternCanopy(a){
   const palette=['#ffd85a','#ff9582','#ffdba8','#ffaf70','#ffd36a','#ff897a'];
   a.strings=a.points.map((p,i)=>{
     const paint=form('dancePaper'+i,()=>new T.MeshBasicMaterial());
-    const pool=form('danceLight'+i,()=>new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+    const pool=form('danceLight'+i,()=>new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,...addLight}));
     const warm=new T.Color(palette[i]),dim=warm.clone().multiplyScalar(.38);
     paint.color.copy(dim);pool.color.copy(warm);pool.opacity=.16;
     return {paint,pool,warm,dim,lit:false};
@@ -228,7 +228,7 @@ function lanternCanopy(a){
     g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(bulbs.length),3));
     return g;
   });
-  const flare=form('lanternGlowMaterial',()=>new T.PointsMaterial({map:texture,vertexColors:true,size:5.6,depthWrite:false,transparent:true,blending:T.AdditiveBlending}));
+  const flare=form('lanternGlowMaterial',()=>new T.PointsMaterial({map:texture,vertexColors:true,size:5.6,depthWrite:false,transparent:true,...addLight}));
   a.temp.add(new T.Points(points,flare));
   a.bulbColors=points.attributes.color;a.sectors=shimmer;
   brightenLanterns(a);

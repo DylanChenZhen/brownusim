@@ -1,101 +1,154 @@
-// Bruno's dressing room: jerseys, hats and other finds, with a mirror. Things to wear hang on the model like the
-// graduation cap does, so they show in the yearbook, in rooms and on postcards. A look is saved as "hat,face,neck,back".
-const wearSlots=['hat','face','neck','back'];
-const wears={
-  hat:[['beanie','Beanie'],['boater','Straw boater'],['bowler','Bowler',p=>p.pots.length>=24,'Find all 24 cracked pots']],
-  face:[['shades','Sunglasses'],['specs','Round specs',p=>p.pots.length>=6,'Find 6 cracked pots']],
-  neck:[['scarf','Scarf'],['bow','Bow tie',p=>p.pots.length>=14,'Find 14 cracked pots']],
-  back:[['pack','Backpack'],['cape','Cape',p=>runs.every(r=>runKey(r) in p.best),'Finish all seven campus runs']]
-};
-const wearNames={hat:'Head',face:'Eyes',neck:'Neck',back:'Back'};
-const wearOwned=(slot,id,p=prefs)=>{const w=wears[slot].find(w=>w[0]===id);return !!w&&(!w[2]||!!w[2](p))};
-// A saved look with anything unknown or not yet earned taken off.
-const cleanLook=(look,p)=>wearSlots.map((slot,i)=>{const id=String(look).split(',')[i]??'';return wearOwned(slot,id,p)?id:''}).join();
-const worn={};
-function makeWears(){
-  const make=(id,parent,y,build)=>{const g=worn[id]=group(parent,0,y,0);g.name='wear-'+id;build(g);fuse(g);for(const m of g.children)m.castShadow=false;g.visible=false};
-  const {head,body}=bruno,red2='#ac1824';
-  make('beanie',head,0,g=>{cyl(g,'#fff2d1',0,.35,.04,.545,.17,.5,18);cyl(g,red2,0,.5,.05,.5,.19,.37,18);cyl(g,red2,0,.63,.06,.37,.1,.16,18);ball(g,'#fff2d1',0,.75,.07,.13)});
-  make('boater',head,0,g=>{cyl(g,'#ecd08c',0,.41,0,.8,.045,.8,24);cyl(g,'#ecd08c',0,.55,0,.45,.25,.44,24);cyl(g,red2,0,.48,0,.462,.1,.462,24)});
-  make('bowler',head,0,g=>{cyl(g,'#2f2723',0,.41,0,.67,.05,.7,24);cyl(g,'#2f2723',0,.51,0,.46,.17,.45,24);ball(g,'#2f2723',0,.58,0,.45,.27,.45,2);cyl(g,'#8c2a26',0,.48,0,.47,.09,.468,24)});
-  const lens=(g,c,r)=>{for(const s of [-1,1]){const o=cyl(g,c,s*.225,.07,-.563,r,.03,r,16);o.rotation.x=PI/2}};
-  make('shades',head,0,g=>{lens(g,'#1c1a20',.155);box(g,'#1c1a20',0,.12,-.57,.3,.045,.03);for(const s of [-1,1])rod(g,'#1c1a20',[s*.37,.11,-.54],[s*.58,.13,-.05],.022)});
-  make('specs',head,0,g=>{
-    for(const s of [-1,1]){ring(g,'#c99a3c',s*.225,.07,-.567,.15,.021,20);rod(g,'#c99a3c',[s*.37,.09,-.55],[s*.58,.13,-.05],.016)}
-    rod(g,'#c99a3c',[-.08,.1,-.585],[.08,.1,-.585],.016)});
-  make('scarf',body,1.33,g=>{
-    for(let i=0;i<14;i++){const a=i/14*TAU,o=box(g,i%2?'#fff2d1':red2,sin(a)*.44,.012*sin(a*3),cos(a)*.41,.215,.17,.11);o.rotation.y=a}
-    for(let i=0;i<5;i++)box(g,i%2?'#fff2d1':red2,.2+.012*i,-.13-.12*i,-.47+.012*i,.2,.12,.055)});
-  make('bow',body,1.28,g=>{for(const s of [-1,1]){const o=cyl(g,red2,s*.135,0,-.475,.15,.2,.035,4);o.rotation.set(0,PI/4*0,s*PI/2);o.scale.z*=.6}ball(g,'#8c2a26',0,0,-.49,.06)});
-  make('pack',body,.94,g=>{
-    ball(g,'#2c5a78',0,.05,.47,.33,.42,.2,2);box(g,'#234a63',0,-.1,.63,.36,.26,.12);box(g,'#f1cf72',0,.04,.695,.12,.03,.02);
-    for(const s of [-1,1]){rod(g,'#234a63',[s*.27,.4,.33],[s*.3,.3,-.33],.045);rod(g,'#234a63',[s*.3,.3,-.33],[s*.33,-.18,-.3],.045)}});
-  make('cape',body,1.3,g=>{
-    // Falls from the shoulders and flares out at the hem.
-    for(let i=0;i<7;i++){const a=(i-3)*.27,o=box(g,i%2?'#8f1a22':red2,sin(a)*.6,-.46,.36+cos(a)*.2,.2,.98,.035);o.rotation.set(-.2,a,0)}
-    for(const s of [-1,1])rod(g,'#e2a01c',[s*.42,-.02,.24],[s*.12,-.05,-.45],.03);ball(g,'#e2a01c',0,-.06,-.47,.06)});
-}
-makeWears();
+// Bruno's dressing room, where he is drawn as anybody likes him: fur, face, clothes, hats and more, on a bear who turns
+// about on a little stage. The choices themselves are in clothes.js.
 let wearing='';
-function wearLook(look=prefs.look,hat=!graduationCap.visible){
-  const key=look+hat;if(key===wearing)return;wearing=key;
-  const on=new Set(look.split(',').slice(hat?0:1));
-  for(const id in worn)worn[id].visible=on.has(id);
+// Put the saved look on Bruno, if it isn't on yet. A mortarboard goes in place of the hat.
+function wearLook(){
+  const cap=graduationCap.visible,key=prefs.look+'|'+prefs.bear+'|'+prefs.outfit+cap;if(key===wearing)return;wearing=key;
+  const look=readLook();bruno.dress(look,cap);rideMat.color.set(rideColors[look.ride][1]);
 }
-// A look as a number for other players: two bits a slot, from hat to back, 0 for nothing.
-const lookNumber=(look=prefs.look)=>look.split(',').reduce((n,id,i)=>n+(wears[wearSlots[i]].findIndex(w=>w[0]===id)+1<<2*i),0);
-function dressPeer(actor,{look,cap}){
-  const key=look+(cap?256:0);if(actor.dressed===key)return;actor.dressed=key;
-  wearSlots.forEach((slot,i)=>wears[slot].forEach(([id],n)=>actor.body.getObjectByName('wear-'+id).visible=(look>>2*i&3)===n+1&&!(cap&&!i)));
-}
-// Copies of the model for team portraits go without: the others chose their own clothes.
-function undress(model,all){for(const id in worn)if(all||wears.hat.some(w=>w[0]===id)){const o=model.getObjectByName('wear-'+id);if(o)o.visible=false}}
+const wearsNow=(rig=bruno)=>[...rig.has].filter(([k,o])=>k.startsWith('wear')&&o.visible).map(([,o])=>o.userData.is);
+// What the game before this version sent: two bits a slot, from hat to back, and 0 for anything newer than that.
+const lookNumber=(look=readLook())=>wearSlots.reduce((n,slot,i)=>n+((look[slot]<=[3,2,2,2][i]?look[slot]:0)<<2*i),0);
+const plainNumber=n=>({...plainLook(),...Object.fromEntries(wearSlots.map((slot,i)=>[slot,(n>>2*i&3)<=[3,2,2,2][i]?n>>2*i&3:0]))});
 function setWear(slot,id){
   const parts=prefs.look.split(','),i=wearSlots.indexOf(slot);
   // One hat at a time, and the mortarboard is one.
   if(slot==='hat')prefs.cap=id==='grad';
   parts[i]=id==='grad'||parts[i]===id?'':id;prefs.look=parts.join();save();
 }
+function setLook(field,n){const look=readLook();look[field]=n;writeLook(look);save()}
+// Three looks can be put aside: each is the list of choices and whether the mortarboard is on.
+const cleanCloset=s=>{
+  const out=[0,1,2].map(i=>{const n=(String(s).split(';')[i]??'').split('.').map(Number);return unpackLook(n.slice(0,-1))&&[0,1].includes(n.at(-1))?n.join('.'):''});
+  return out.some(Boolean)?out.join(';'):'';
+};
+const closetAt=i=>{const n=cleanCloset(prefs.closet).split(';')[i];if(!n)return null;const list=n.split('.').map(Number);return {look:unpackLook(list.slice(0,-1)),cap:!!list.at(-1)}};
+function keepLook(i){const all=(cleanCloset(prefs.closet)||';;').split(';');all[i]=[...packLook(),prefs.cap?1:0].join('.');prefs.closet=all.join(';');save()}
+const wearCloset=i=>{const c=closetAt(i);if(c){writeLook(c.look);prefs.cap=c.cap&&prefs.stamps.includes(5);if(prefs.cap)prefs.look=','+prefs.look.split(',').slice(1).join();save()}};
+// Something nobody chose, out of all that has been earned.
+function randomLook(random=Math.random){
+  const look=plainLook(),any=n=>floor(random()*n),maybe=(p,n)=>random()<p?1+any(n):0;
+  look.fur=random()<.7?any(9):any(furs.length);look.mark=random()<.5?any(2):any(marks.length);look.eyes=any(eyeStyles.length);look.iris=any(eyeColors.length);
+  look.ears=random()<.5?0:any(earShapes.length);look.build=random()<.5?0:any(builds.length);look.top=any(tops.length-1);
+  do look.cloth=any(clothColors.length);while(!clothOwned(look.cloth));
+  look.edge=random()<.5?0:any(edgeColors.length);look.number=random()<.4?0:1+any(100);look.shoes=any(shoes.length);look.shoeColor=any(clothColors.length+1);
+  for(const [slot,p] of [['hat',.7],['face',.4],['neck',.4],['back',.35],['held',.25]]){look[slot]=maybe(p,wears[slot].length);if(look[slot]&&!wearOwned(slot,wearOf(slot,look[slot])[0]))look[slot]=0}
+  look.accent=any(clothColors.length+1);look.ride=any(rideColors.length);return look;
+}
+const wardrobeTabs=[['fur','paw','Fur'],['face','face','Face'],['top','hanger','Top'],['hat','cap','Hats'],['more','star','Extras'],['feet','bike','Feet'],['looks','bookmark','Looks']];
+let wardrobeTab='fur';
 function wardrobePanel(turnTo){
-  let angle=typeof turnTo==='number'?turnTo:.45,raf=0;
-  const names=['Cardinal','Espresso','Gold','Blue'],locks=[,,prefs.bears.length<4&&'Find all four bears',prefs.drops.length<3&&'Finish the Blue Room run'];
-  const chip=(slot,id,name,on,lock)=>`<button class="sub" data-wear="${slot}:${id}" aria-pressed="${!!on}"${lock?' disabled title="'+lock+'"':''}>${name}${lock?'<small>'+lock+'</small>':''}</button>`;
-  const look=()=>prefs.look.split(',');
-  panel('wardrobe','Dressing room','Bruno’s wardrobe',`
-    <div class="mirror"><canvas id="mirror" width="440" height="440" role="img" aria-label="Bruno in the mirror"></canvas>
-      <input type="range" id="mirrorTurn" min="-3.2" max="3.2" step=".1" value="${angle}" aria-label="Turn Bruno around"></div>
-    <h2>Jersey</h2><div class="wearRow">${names.map((n,i)=>chip('jersey',i,n,prefs.outfit===i,locks[i])).join('')}</div>
-    ${wearSlots.map((slot,i)=>`<h2>${wearNames[slot]}</h2><div class="wearRow">${chip(slot,'','Nothing',!look()[i]&&!(slot==='hat'&&prefs.cap))}${slot==='hat'?chip('hat','grad','Graduation cap',prefs.cap,!prefs.stamps.includes(5)&&'Finish Commencement'):''}${wears[slot].map(w=>chip(slot,w[0],w[1],look()[i]===w[0],!wearOwned(slot,w[0])&&w[3])).join('')}</div>`).join('')}
+  let angle=typeof turnTo==='number'?turnTo:-.45,raf=0,then=0,spin=0,cheer=0;
+  const swatch=(field,i,name,color,color2,lock)=>`<button class="swatch" data-look="${field}:${i}" aria-label="${name}${lock?', locked: '+lock:''}" title="${name}${lock?' · '+lock:''}"${lock?' disabled':''} data-colors="${color},${color2??color}"><i></i>${lock?icon('lock',15):''}</button>`;
+  const chip=(data,name,lock)=>`<button class="sub" ${data}${lock?' disabled title="'+lock+'"':''}>${name}${lock?'<small>'+lock+'</small>':''}</button>`;
+  const row=(title,items,style='',now='')=>`<h2 id="wear-${now||title}">${title}${now?' <span data-now="'+now+'"></span>':''}</h2><div class="wearRow ${style}" role="group" aria-labelledby="wear-${now||title}">${items.join('')}</div>`;
+  const swatches=(title,field,list,at=0)=>row(title,list.map((c,i)=>swatch(field,i+at,c[0],c[1],c[2]?.startsWith?.('#')?c[2]:undefined)),'swatches',field);
+  const chips=(title,field,names)=>row(title,names.map((n,i)=>chip('data-look="'+field+':'+i+'"',n)));
+  const cloth=clothColors.map((c,i)=>chipSwatch(i)),anyColor=[['As it comes','#fff2d1','#ac1824'],...clothColors.map(c=>[c[0],c[1]])];
+  function chipSwatch(i){const c=clothColors[i],lock=!clothOwned(i)&&c[4];return `<button class="swatch" data-wear="jersey:${i}" aria-label="${c[0]}${lock?', locked: '+lock:''}" title="${c[0]}${lock?' · '+lock:''}"${lock?' disabled':''} data-colors="${c[1]},${c[1]}"><i></i>${lock?icon('lock',15):''}</button>`}
+  const wearRow=slot=>row(wearNames[slot],[chip(`data-wear="${slot}:"`,'Nothing'),...slot==='hat'?[chip('data-wear="hat:grad"','Graduation cap',!prefs.stamps.includes(5)&&'Finish Commencement')]:[],...wears[slot].map(w=>chip(`data-wear="${slot}:${w[0]}"`,w[1],!wearOwned(slot,w[0])&&w[3]))]);
+  const pages={
+    fur:swatches('Fur','fur',furs)+chips('Markings','mark',marks.map(m=>m.name))+chips('Ears','ears',earShapes.map(e=>e[0]))+chips('Build','build',builds.map(b=>b[0])),
+    face:chips('Eyes','eyes',eyeStyles)+swatches('Eye color','iris',eyeColors)+wearRow('face').replace('>Eyes<','>Glasses<'),
+    top:chips('Clothes','top',tops.map(t=>t.name))+row('Color',cloth,'swatches','cloth')+row('Trim',[swatch('edge',0,'Matching','#fff2d1','#ac1824'),...edgeColors.slice(1).map((c,i)=>swatch('edge',i+1,c[0],c[1]))],'swatches','edge')+
+      `<h2>Number</h2><div class="wearRow numberRow">${chip('data-look="number:0"','The big B')}<button class="sub" id="numberDown" aria-label="One less">−</button><input type="range" id="number" min="0" max="99" step="1" aria-label="Number on the back"><button class="sub" id="numberUp" aria-label="One more">+</button><output id="numberNow" for="number"></output></div>
+      <div class="wearRow years">${[26,27,28,29,30].map(n=>chip('data-look="number:'+(n+1)+'"','Class of ’'+n)).join('')}</div>`,
+    hat:wearRow('hat'),
+    more:wearRow('neck')+wearRow('back')+row(wearNames.held,['Nothing',...wears.held.map(w=>w[1])].map((n,i)=>chip('data-look="held:'+i+'"',n)))+swatches('Color of what he wears','accent',anyColor),
+    feet:row('Feet',shoes.map((s,i)=>chip('data-look="shoes:'+i+'"',s[1])))+swatches('Shoe color','shoeColor',anyColor)+swatches('Bike, cart and glider','ride',rideColors),
+    looks:`<p class="small">Keep up to three looks and change between them any time.</p><div class="closet">${[0,1,2].map(i=>`<div><b>Look ${i+1}</b><span data-closet="${i}"></span><button class="sub" data-keep="${i}">Keep this one</button><button class="sub" data-put="${i}">Put on</button></div>`).join('')}</div>`
+  };
+  panel('wardrobe','Dressing room','Bruno, your way',`
+    <div class="mirror"><canvas id="mirror" width="640" height="640" role="img" aria-label="Bruno on a small stage. Drag to turn him."></canvas>
+      <input type="range" id="mirrorTurn" min="-3.2" max="3.2" step=".1" value="${angle}" aria-label="Turn Bruno around">
+      <div class="mirrorRow"><button class="sub" id="surprise">${icon('dice',17)} Surprise me</button><button class="sub" id="undress">${icon('retry',16)} Classic</button></div></div>
+    <div class="wearTabs" role="tablist" aria-label="What to change">${wardrobeTabs.map(([id,i,name])=>`<button role="tab" id="tab-${id}" data-tab="${id}" aria-controls="page-${id}">${icon(i,19)}<span>${name}</span></button>`).join('')}</div>
+    <div class="wearPages">${wardrobeTabs.map(([id])=>`<div role="tabpanel" id="page-${id}" data-page="${id}" aria-labelledby="tab-${id}">${pages[id]}</div>`).join('')}</div>
     <button class="primary" id="wardrobeDone">${icon('check',18)} Looking good</button>`,'wardrobePanel');
-  const draw=()=>{raf=0;const c=$('mirror');if(c)paintMirror(c,angle)},redraw=()=>{raf||=requestAnimationFrame(draw)};
-  draw();
+  const box=$('overlay'),all=s=>[...box.querySelectorAll(s)],stage=mirror=new Mirror($('mirror'));
+  // The page's rules against inline styles leave the colours of the swatches to the script.
+  for(const b of all('[data-colors]')){const [a,c]=b.dataset.colors.split(',');b.firstChild.style.background=a===c?a:`linear-gradient(135deg,${a} 50%,${c} 50%)`}
+  const draw=now=>{
+    raf=0;if(stage!==mirror)return;
+    const live=prefs.motion;
+    if(!live||now-then>30){const dt=min(.1,(now-then)/1000);then=now;if(spin&&live){angle+=spin*dt;$('mirrorTurn').value=angle=atan2(sin(angle),cos(angle));spin*=Math.exp(-dt*3);if(abs(spin)<.05)spin=0}stage.paint(angle,live?now/1000:0,live&&cheer>now)}
+    if(live)redraw();
+  },redraw=()=>{raf||=requestAnimationFrame(draw)};
   const refresh=()=>{
-    $('overlay').querySelectorAll('[data-wear]').forEach(b=>{
-      const [slot,id]=b.dataset.wear.split(':'),now=look()[wearSlots.indexOf(slot)];
+    const look=readLook(),worn=prefs.look.split(',');
+    for(const b of all('[data-look]')){const [k,i]=b.dataset.look.split(':');b.setAttribute('aria-pressed',look[k]===+i)}
+    for(const b of all('[data-wear]')){
+      const [slot,id]=b.dataset.wear.split(':'),now=worn[wearSlots.indexOf(slot)];
       b.setAttribute('aria-pressed',slot==='jersey'?prefs.outfit===+id:id==='grad'?prefs.cap:id?now===id:!now&&!(slot==='hat'&&prefs.cap));
-    });
+    }
+    const names={fur:furs,iris:eyeColors,cloth:clothColors,edge:edgeColors,accent:anyColor,shoeColor:anyColor,ride:rideColors};
+    for(const s of all('[data-now]'))s.textContent=names[s.dataset.now][look[s.dataset.now]][0];
+    $('number').value=max(0,look.number-1);$('numberNow').textContent=look.number?look.number-1:'B';
+    for(const s of all('[data-closet]')){const c=closetAt(+s.dataset.closet);s.textContent=c?furs[c.look.fur][0]+' · '+tops[c.look.top].name:'Empty';box.querySelector('[data-put="'+s.dataset.closet+'"]').disabled=!c}
     redraw();
   };
-  $('overlay').querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>{
+  const changed=(sound='switch')=>{fx(sound);colorJersey();refresh()};
+  const openTab=(id,focus)=>{
+    wardrobeTab=id;
+    for(const b of all('[data-tab]')){const on=b.dataset.tab===id;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus({preventScroll:true});if(on)b.scrollIntoView?.({block:'nearest',inline:'nearest'})}
+    for(const p of all('[data-page]'))p.hidden=p.dataset.page!==id;
+    const c=box.querySelector('.content');c.scrollTop=min(c.scrollTop,0);
+  };
+  // Arrows move between the tabs, as LB and RB do on a gamepad (padMenu in play.js).
+  const step=(d,focus=true)=>openTab(wardrobeTabs[(wardrobeTabs.findIndex(t=>t[0]===wardrobeTab)+d+wardrobeTabs.length)%wardrobeTabs.length][0],focus);
+  box.querySelector('.wearTabs').onkeydown=e=>{const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.code];if(d){e.preventDefault();step(d)}};
+  for(const b of all('[data-tab]'))b.onclick=()=>{openTab(b.dataset.tab);fx('switch')};
+  for(const b of all('[data-look]'))b.onclick=()=>{const [k,i]=b.dataset.look.split(':');setLook(k,+i);changed()};
+  for(const b of all('[data-wear]'))b.onclick=()=>{
     const [slot,id]=b.dataset.wear.split(':');
-    if(slot==='jersey'){prefs.outfit=+id;save();colorJersey()}else setWear(slot,id);
-    fx('switch');refresh();
-  });
-  $('mirrorTurn').oninput=()=>{angle=+$('mirrorTurn').value;redraw()};
-  let at=null;const c=$('mirror');
-  c.onpointerdown=e=>{at=e.clientX;c.setPointerCapture(e.pointerId)};
-  c.onpointermove=e=>{if(at===null)return;angle+=(e.clientX-at)*.011;at=e.clientX;angle=atan2(sin(angle),cos(angle));$('mirrorTurn').value=angle;redraw()};
-  c.onlostpointercapture=()=>at=null;
-  $('wardrobeDone').onclick=closePanel;
+    if(slot==='jersey'){prefs.outfit=+id;save()}else setWear(slot,id);
+    changed();
+  };
+  const number=n=>{setLook('number',clamp(n,0,99)+1);colorJersey();refresh()};
+  $('number').oninput=()=>number(+$('number').value);
+  $('numberDown').onclick=()=>number(+$('number').value-1);$('numberUp').onclick=()=>number(+$('number').value+1);
+  for(const b of all('[data-keep]'))b.onclick=()=>{keepLook(+b.dataset.keep);changed('stamp')};
+  for(const b of all('[data-put]'))b.onclick=()=>{wearCloset(+b.dataset.put);changed()};
+  $('surprise').onclick=()=>{prefs.cap=false;writeLook(randomLook());save();cheer=performance.now()+1300;changed()};
+  $('undress').onclick=()=>{prefs.cap=false;writeLook(plainLook());save();changed()};
+  $('mirrorTurn').oninput=()=>{angle=+$('mirrorTurn').value;spin=0;redraw()};
+  let at=null,moved=0;const c=$('mirror');
+  c.onpointerdown=e=>{at=e.clientX;moved=performance.now();spin=0;c.setPointerCapture(e.pointerId)};
+  c.onpointermove=e=>{
+    if(at===null)return;const now=performance.now(),d=(e.clientX-at)*.011;angle+=d;at=e.clientX;spin=clamp(d/max(.008,(now-moved)/1000),-7,7);moved=now;
+    angle=atan2(sin(angle),cos(angle));$('mirrorTurn').value=angle;redraw();
+  };
+  c.onlostpointercapture=()=>{at=null;if(performance.now()-moved>90)spin=0};
+  state.wardrobeStep=step;
+  $('wardrobeDone').onclick=closePanel;openTab(wardrobeTab);refresh();draw(performance.now());
 }
-function paintMirror(canvas,angle){
-  const model=bruno.pivot.clone(true),c=canvas.getContext('2d'),w=canvas.width,on=new Set(prefs.look.split(','));
-  model.position.set(0,0,0);model.scale.setScalar(1);model.rotation.set(0,PI+angle,0);
-  for(let i=0;i<2;i++){const s=i?1:-1;model.getObjectByName('arm'+i).rotation.set(.12,0,.26*s);model.getObjectByName('leg'+i).rotation.set(0,0,0)}
-  model.getObjectByName('head').rotation.set(0,0,0);
-  model.getObjectByName('mortarboard').visible=prefs.cap;
-  for(const id in worn)model.getObjectByName('wear-'+id).visible=on.has(id)&&!(prefs.cap&&wears.hat.some(h=>h[0]===id));
-  const glow=c.createRadialGradient(w/2,w*.45,w*.05,w/2,w*.5,w*.62);glow.addColorStop(0,'#fff6df');glow.addColorStop(1,'#e3c594');
-  c.fillStyle=glow;c.fillRect(0,0,w,w);c.fillStyle='#5a34182e';c.beginPath();c.ellipse(w/2,w*.875,w*.2,w*.035,0,0,TAU);c.fill();
-  c.drawImage(portraitCanvas(model,w),0,0);
+// The live picture: a bear of his own on a round stage, drawn with the pen like the campus.
+let mirror=null;
+function leaveMirror(){mirror?.dispose();mirror=null}
+class Mirror{
+  constructor(canvas){
+    this.canvas=canvas;this.size=canvas.width;this.context=canvas.getContext('2d');
+    const world=this.world=new T.Scene();world.background=new T.Color('#f3e3c3');
+    world.add(new T.HemisphereLight('#fff7df','#eea888',1.9));
+    const key=new T.DirectionalLight('#fff7ee',2.3);key.position.set(-5,9,8);world.add(key);
+    const f=form('mirrorStage',()=>{const f=new BearShape();f.skin(tube([[-.34,1.52],[-.1,1.52],[-.08,1.46]],40),maroon);f.skin(tube([[-.1,1.56],[-.03,1.56],[-.0,1.53]],40),'#e2b04a');f.skin(tube([[-.02,1.42],[.006,1.42]],40),'#e3d2ae');return f.painted()});
+    this.stage=new T.Mesh(f,tinted);world.add(this.stage);
+    this.turn=group(world);this.rig=new Rig(this.turn);this.cap=graduationCap.clone(true);this.rig.head.add(this.cap);shade(this.turn,0,0,2.1,1.9,.02);
+    this.lens=new T.PerspectiveCamera(22.5,1,2,20);this.lens.position.set(0,2.3,7.4);this.lens.lookAt(0,1.24,0);this.lens.updateMatrixWorld();
+    this.target=new T.WebGLRenderTarget(this.size,this.size,inked()?{}:{colorSpace:T.SRGBColorSpace,samples:4});
+    this.pixels=new Uint8Array(this.size**2*4);this.image=this.context.createImageData(this.size,this.size);
+  }
+  paint(angle,t,cheer){
+    const {rig,size:n,pixels,image}=this,look=readLook();
+    this.cap.visible=prefs.cap;rig.dress(look,prefs.cap);this.turn.rotation.y=PI+angle;
+    poseBear(rig,{mode:0,phase:0,speed:0,t,still:!t,cheer,idle:t&&!cheer?(r,t)=>idleHabit(r,t,4+t%60,false):null});
+    if(!t)for(let i=0;i<2;i++)rig.arms[i].rotation.z=(i?1:-1)*.24;
+    rig.setMood(cheer?'glad':'calm');rig.face(t,!t);
+    drawScene(this.world,this.lens,this.target);
+    renderer.readRenderTargetPixels(this.target,0,0,n,n,pixels);
+    for(let i=0;i<n;i++)image.data.set(pixels.subarray(i*n*4,(i+1)*n*4),(n-1-i)*n*4);
+    for(let i=3;i<image.data.length;i+=4)image.data[i]=255;
+    this.context.putImageData(image,0,0);
+  }
+  dispose(){this.target.dispose();this.target=null;this.rig.dispose();renderer.renderLists.dispose?.()}
 }

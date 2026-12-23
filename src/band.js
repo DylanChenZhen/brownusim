@@ -232,7 +232,7 @@ function bandPhoto(a){
     const card=makePostcard(a.room.scene,lens,1380,888,'Brown Band','Brown Stadium','Halftime','Formation  ·  '+bandNames[a.form]);
     downloadCanvas(card,'Brown-Band');toast('Halftime postcard captured','camera');fx('stamp');
   }finally{
-    bandCamera(a);renderer.render(a.room.scene,camera);
+    bandCamera(a);drawScene(a.room.scene,camera);
   }
 }
 

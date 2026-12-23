@@ -14,6 +14,9 @@ from threading import Lock
 from time import monotonic
 from urllib.parse import urlsplit
 
+from leaderboard import Boards, Refused, read
+from store import Shelf
+
 INDEX = Path(__file__).with_name("index.html")
 ROOM_LIMIT = 8
 DEVICE_LIMIT = 3  # Bears per device. The host's own (loopback) tabs are exempt.
@@ -30,6 +33,8 @@ FIELDS = {"x": (-730 - MARGIN, 610 + MARGIN), "y": (0, 76 + MARGIN), "z": (-1440
           "a": (-math.pi - MARGIN, math.pi + MARGIN), "speed": (0, 45 + MARGIN)}
 MODES = 5  # On foot, bike, cart, glider and web swing.
 LOOKS = 256  # What a bear wears, as one number. See lookNumber() in wardrobe.js.
+# The rest of a bear's look: how many choices the game has for each part, in the order of lookFields in clothes.js.
+BEAR = (14, 9, 6, 8, 5, 4, 11, 12, 6, 101, 12, 7, 7, 7, 7, 13, 6, 13, 8)
 # Loopback, private (RFC 1918, IPv6 unique local), link-local and carrier-grade NAT, which Tailscale uses.
 NEARBY = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
                                              "169.254.0.0/16", "100.64.0.0/10", "::1/128", "fc00::/7", "fe80::/10")]
@@ -61,6 +66,13 @@ def accepts_gzip(header):
     return False
 
 
+def bear_look(look):
+    """A list of choices, one for each part. One from a newer or older game is left out, and that bear looks plain."""
+    if type(look) is not list or not 1 <= len(look) <= 32 or any(type(n) is not int or not 0 <= n < 256 for n in look):
+        raise ValueError("Invalid look.")
+    return look if len(look) == len(BEAR) and all(n < size for n, size in zip(look, BEAR)) else None
+
+
 def avatar(data):
     """What others see of a bear, checked field by field. online.py uses it too."""
     fields = {}
@@ -78,6 +90,9 @@ def avatar(data):
         raise ValueError("Invalid look.")
     fields.update(mode=mode, look=look, wave=bool(data.get("wave")), busy=bool(data.get("busy")),
                   cap=data.get("cap") is True, patch=data.get("patch") is True)
+    bear = bear_look(data["bear"]) if data.get("bear") is not None else None
+    if bear:
+        fields["bear"] = bear
     return fields
 
 
@@ -93,6 +108,7 @@ class BearRelay:
 
     def __init__(self):
         self.members = set()
+        self.done = None  # The last team time, which the leaderboard goes by.
         self.reset()
 
     def reset(self):
@@ -125,7 +141,7 @@ class BearRelay:
                 self.tags.append(p["slot"])
                 self.last = uid
                 if len(self.tags) == len(self.STOPS):
-                    self.finish = round(max(0, now - self.start), 1)
+                    self.finish = self.done = round(max(0, now - self.start), 1)
         # Keep internal player IDs out of the response. A copied list avoids
         # races with the next request while this response is being serialized.
         return {"members": sorted(peers[k][1]["slot"] for k in self.members),
@@ -238,8 +254,15 @@ class Handler(BaseHTTPRequestHandler):
             headers.append(("Content-Encoding", "gzip"))
         self.reply(page, "text/html", headers=headers)
 
+    def scores(self, data):
+        """The leaderboards of this group (boards.py). They need the room's key, like the campus."""
+        room = data.pop("room", None)
+        if not isinstance(room, str) or not room.isascii() or not secrets.compare_digest(room, self.server.campus.key):
+            raise Refused(403, "room")
+        return self.server.boards.answer(data, self.client_address[0])
+
     def do_POST(self):
-        if not self.allowed_host() or self.path != "/campus":
+        if not self.allowed_host() or self.path not in ("/campus", "/scores"):
             self.send_error(404)
             return
         if self.headers.get("Origin") != "http://" + self.headers.get("Host", ""):
@@ -252,8 +275,13 @@ class Handler(BaseHTTPRequestHandler):
             if (not 1 <= length <= 1024 or "Transfer-Encoding" in self.headers
                     or self.headers.get_content_type() != "application/json"):
                 raise ValueError("Expected a short JSON request.")
+            if self.path == "/scores":
+                self.reply(json.dumps(self.scores(read(self.rfile.read(length)))).encode(), "application/json")
+                return
             result = self.server.campus.update(json.loads(self.rfile.read(length)), client=self.client_address[0])
             self.reply(json.dumps(result).encode(), "application/json")
+        except Refused as e:
+            self.reply(json.dumps(e.answer).encode(), "application/json", e.status)
         except Crowded:
             self.reply(b'{"error":"Each device can bring three bears."}', "application/json", 409)
         except (ValueError, TypeError, OverflowError, RecursionError):
@@ -313,9 +341,12 @@ def shared_page(campus, raw=None):
     return raw.replace("<head>", '<head><meta name="campus-room" content="' + campus.key + '">', 1).encode()
 
 
-def open_campus(server):
-    """Give a server a new room and its keyed page, gzipped once up front."""
-    server.campus = Campus()
+def open_campus(server, scores=None):
+    """Give a server a new room, its leaderboards and its keyed page, gzipped once up front."""
+    server.campus = campus = Campus()
+    # The host has timed the relay itself, so only that time counts.
+    server.boards = Boards(Shelf(scores), secrets.token_hex(16), room=True,
+                           judge=lambda game, value: game != "relay" or campus.relay.done is not None and value == round(campus.relay.done * 10))
     server.page = shared_page(server.campus)
     server.zipped = gzip.compress(server.page, mtime=0)
     return server
@@ -326,10 +357,14 @@ def main():
     parser.add_argument("--lan", action="store_true", help="Also listen for players on the local network.")
     parser.add_argument("--host", metavar="ADDRESS", help="Listen on this address only, such as one network interface.")
     parser.add_argument("--port", type=int, default=8176)
+    parser.add_argument("--scores", metavar="FILE", help="Keep the group's leaderboards in this file. Without it they last until the server stops.")
     args = parser.parse_args()
     host = args.host or ("0.0.0.0" if args.lan else "127.0.0.1")
     with CampusServer((host, args.port)) as server:
-        open_campus(server)
+        try:
+            open_campus(server, args.scores)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            parser.error(args.scores + " is not a file of leaderboards.")
         port = server.server_port
         if host in ("0.0.0.0", "::", "127.0.0.1"):
             print(f"On this computer, open http://127.0.0.1:{port}")

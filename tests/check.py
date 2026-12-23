@@ -1,4 +1,5 @@
 """Play the six events with DOM controls, verify movement, discoveries and saved state."""
+from challenge import EVENT, STUDY
 from sim import test_page, sync_playwright, browser
 import re
 
@@ -63,8 +64,8 @@ def run(page,errors):
     click('[data-pref="motion"]')
     press('Escape')
     js('sim.teleport(-20,30,1.2,1);sim.state.zoom=1.3;sim.state.pitch=.11')
-    js('sim.prefs.best.snow=99;sim.prefs.best.concert=100')
-    keys=['convocation','organ','snow','concert','dance','commencement']
+    js('sim.prefs.best.snow2=1;sim.prefs.best.concert2=100')
+    keys=['convocation2','organ2','snow2','concert2','dance2','commencement2']
     def where():
         return js("[sim.player.x,sim.player.z,sim.state.mode,sim.state.yaw,sim.state.pitch,sim.state.zoom]")
     for i in [0,1,2,3,4,5]:
@@ -73,49 +74,36 @@ def run(page,errors):
         click('[data-event="%d"]'%i)
         if i in (2,3):
             assert 'Personal best' in page.inner_text('#best')
-        if i==3:assert 'Click the drum or press Space when' in page.inner_text('.instructions')
+        if i==3:assert 'Press Space for the round ones, the kick, and F for the square ones' in page.inner_text('.instructions')
         click('#beginEvent')
         if i in (1,2,3):
             # Key names show for the keyboard, gamepad buttons for a gamepad, and none on touch.
-            controls=lambda:js("['drum','replay','aimMsg'].map(id=>document.getElementById(id)?.innerHTML).concat([...document.querySelectorAll('[data-note]')].map(b=>b.textContent).join(''))")
+            controls=lambda:js("['drum','snare','replay','aimMsg'].map(id=>document.getElementById(id)?.innerHTML).concat([...document.querySelectorAll('[data-note]')].map(b=>b.textContent).join(''))")
             seen={kind:(js("k=>sim.inputKind(k)",kind),controls())[1] for kind in ('touch','gamepad','keyboard')}
             print('controls',seen)
-            if i==1:assert [seen[k][1].split('<kbd>')[-1][:5] for k in ('touch','gamepad','keyboard')]==['Repla','A</kb','Space'] and [seen[k][3] for k in ('touch','gamepad','keyboard')]==['','←↑↓→','ASDF'],seen
-            if i==2:assert seen['touch'][2]=='Tap a snowman to throw' and 'Space' in seen['keyboard'][2] and 'left stick' in seen['gamepad'][2],seen
-            if i==3:assert seen['touch'][0]=='Tap beat' and seen['keyboard'][0]=='Tap beat <kbd>Space</kbd>' and seen['gamepad'][0]=='Tap beat <kbd>A</kbd>',seen
+            if i==1:assert [seen[k][2].split('<kbd>')[-1][:5] for k in ('touch','gamepad','keyboard')]==['Repla','A</kb','Space'] and [seen[k][4] for k in ('touch','gamepad','keyboard')]==['','←↑↓→','ASDF'],seen
+            if i==2:assert seen['touch'][3]=='Tap just ahead of a snowman' and 'Space' in seen['keyboard'][3] and 'left stick' in seen['gamepad'][3],seen
+            if i==3:assert [seen[k][:2] for k in ('touch','keyboard','gamepad')]==[['<u></u>Kick'+a,'<u></u>Snare'+b] for a,b in (('',''),(' <kbd>Space</kbd>',' <kbd>F</kbd>'),(' <kbd>A</kbd>',' <kbd>X</kbd>'))],seen
         live=js("['score','prompt','feedback','aimMsg','route'].filter(id=>document.getElementById(id)).map(id=>[id,document.getElementById(id).getAttribute('aria-live')])")
         # The drums' feedback line speaks for each beat, so the score stays quiet there.
         quiet=['route']+['score']*(i==3)
         assert ['score',None if i==3 else 'polite'] in live and ['route',None] in live and len(live)==2+(i in (1,2,3)) and all(v==(None if k in quiet else 'polite') for k,v in live),live
         timer=lambda:js("document.getElementById('timer')?.textContent")
-        assert (timer()=='0.0 s · Gold '+['6.5','','','','17.0','11.5'][i]+' s') if i in (0,4,5) else timer() is None,timer()
+        assert (timer()=='0.0 s · Gold '+['18.0','','','','21.5','18.5'][i]+' s') if i in (0,4,5) else timer() is None,timer()
         assert not js("document.getElementById('timer')?.hasAttribute('aria-live')")
         print('event',i,summary())
         if i==0 or i==5:
-            page.keyboard.down('w')
-            step(7)
             # Past gold pace, the timer names the next medal still in reach.
-            assert re.fullmatch(r'7\.0 s · Silver 10\.0 s' if i==0 else r'7\.0 s · Gold 11\.5 s',timer()),timer()
-            step(15)
-            page.keyboard.up('w')
-        if i==1:
-            for j in range(3):
-                step(6)
-                for key in js('sim.phrases[%d]'%j):
-                    press('asdf'[key])
-        if i==2:
-            step(.2)
-            for _ in range(8):
-                pt=js("""()=>{const a=sim.state.activity;const o=a.targets.find(o=>o.g.visible);if(!o)return null;const v=o.g.position.clone();v.y+=1.46;v.project(sim.camera);return [(v.x+1)*innerWidth*.5,(1-v.y)*innerHeight*.5]}""")
-                if pt:page.mouse.click(*pt)
-                step(.56)
-                if summary()[4]=='won':break
+            step(7);assert timer()=='7.0 s · Gold 18.%d s'%(0 if i==0 else 5),timer()
+            step(12);assert timer()=='19.0 s · Silver %d.0 s'%(24 if i==0 else 25),timer()
+            # Nobody who stands still passes a ring. Then a nimble player takes over from the start.
+            assert js("sim.state.activity.score")==0
+            js("sim.state.activity.t=0")
+        if i==4:
+            click('#align');assert js("Math.abs(sim.state.yaw-sim.state.activity.bearing)")<1e-9
+        result=js('i=>('+EVENT+")(i,'perfect',3,true)",i);print('result',result)
         if i==3:
-            step(.7)
-            for _ in range(8):
-                press('Space')
-                step(1.4)
-            # The press that lands the last beat, then quick extra presses, keep the result on screen.
+            # Quick extra presses after the last beat keep the result on screen.
             press('Space');press('Enter')
             js("""()=>{const pad=b=>Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[{connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},(_,i)=>({pressed:i===b,value:+(i===b)}))}]});
               pad(0);sim.pollPad();pad(-1);sim.pollPad();Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[]})}""")
@@ -127,26 +115,14 @@ def run(page,errors):
             box=page.locator('#nextEvent').bounding_box()
             page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
             assert summary()[4]=='won' and js("sim.state.activity?.i")==3,'taps skipped the result'
-        if i==4:
-            step(.1)
-            for j in range(6):
-                click('#align')
-                n=js("sim.state.activity.score")
-                page.keyboard.down('w')
-                for _ in range(70):
-                    step(.12)
-                    if js("sim.state.activity.score")!=n:break
-                page.keyboard.up('w')
-                print('lantern',j,summary())
-            step(1.2)
         print('finished',summary(),errors)
         assert summary()[4]=='won',str(i)+str(summary())
         best=page.inner_text('#best')
         print('record',best,page.inner_text('#medal'))
-        assert ['Silver','Gold','Gold','Gold','Gold','Silver'][i]+' medal' in page.inner_text('#medal'),page.inner_text('#medal')
+        assert result['medal'] in (0,1) and ['Gold','Silver'][result['medal']]+' medal' in page.inner_text('#medal'),page.inner_text('#medal')
         assert 'Personal best' in best and ('New record!' in best)==(i==2),best
         value=js("sim.prefs.best[%r]"%keys[i])
-        assert isinstance(value,(int,float)) and (value<99 if i==2 else value==100 if i==3 else True),value
+        assert isinstance(value,(int,float)) and (value>1 if i==2 else value==100 if i==3 else value==result['v']),(value,result)
         assert keys[i] in js("JSON.parse(localStorage.getItem('brunos-brown-v1')).best")
         if i in (0,4,5):assert timer().startswith('%.1f s'%value),(timer(),value)
         if i==0:
@@ -154,7 +130,7 @@ def run(page,errors):
             click('#retry')
             assert js("sim.state.activity?.i")==0 and summary()[4]=='' and summary()[5]==0,summary()
             page.keyboard.down('w');step(2);page.keyboard.up('w')
-            assert summary()[0]<-100 and timer()=='2.0 s · Gold 6.5 s',(summary(),timer())
+            assert summary()[0]<-100 and timer()=='2.0 s · Gold 18.0 s',(summary(),timer())
             click('#endEvent')
         else:click('#finish')
         assert summary()[-2:]==['Winter',22]
@@ -196,25 +172,14 @@ def run(page,errors):
         click('[data-study="'+key+'"]')
         click('#fieldwork')
         assert summary()[4]=='fieldwork',summary()
+        # One move with the mouse, then the rest by a good player.
         if key=='rock':
-            page.wait_for_function("Math.abs(parseFloat(document.getElementById('pot').style.left)-50)<5")
-            click('#drop')
-            page.wait_for_timeout(535)
-            assert js("document.getElementById('coin').hidden")
-            click('#drop')
-        if key=='jos':
-            click('[data-layer="2"]')
-            for i in range(5):
-                click('[data-layer="%d"]'%i)
-            click('#serve')
+            click('#drop');page.wait_for_timeout(700);assert page.inner_text('#potHint')!='Let go before the jug reaches the gold coin.'
+        if key=='jos':click('#fill0');assert js("sim.lab.level")==1
         if key=='carrie':
-            click('#setHour')
-            for _ in range(3):
-                click('#before')
-            click('#setHour')
-        if key=='amphi':
-            for i in (0,2,1,3,1,2,0):
-                click('[data-chord="%d"]'%i)
+            click('#hour%d'%js("sim.lab.options.indexOf(sim.lab.answer)"));assert page.inner_text('#dialTime').startswith('Right!')
+        if key=='amphi':click('#pitch0')
+        print(key,js('id=>('+STUDY+")(id,'perfect',3,true,true)",key))
         assert summary()[4]=='credit', (key,summary())
         click('#doneCourse')
     assert js("sim.prefs.courses.length===4 && sim.prefs.courseBadge")
@@ -436,7 +401,7 @@ def landing(page,js,step):
     print('Landing on benches, easing and speed FOV passed')
 
 def goals(page,js,press):
-    assert js("[sim.medal(0,6.5),sim.medal(0,6.6),sim.medal(0,15.1),sim.medal(3,8),sim.medal(3,5),sim.medal(3,2),sim.medal(1,0),sim.medal(2,11)]")==[0,1,-1,0,1,-1,0,-1]
+    assert js("[sim.medal(0,18),sim.medal(0,18.1),sim.medal(0,36.1),sim.medal(3,92),sim.medal(3,78),sim.medal(3,57),sim.medal(1,94),sim.medal(2,25)]")==[0,1,-1,0,1,-1,0,-1]
     js("sim.teleport(4.6,0,Math.PI/2);sim.render()")
     near=js("(()=>{const l=sim.locations.filter(p=>!sim.prefs.visited.includes(p.id));return l.sort((a,b)=>Math.hypot(a.x-sim.player.x,a.z-sim.player.z)-Math.hypot(b.x-sim.player.x,b.z-sim.player.z))[0]})()")
     chip=lambda:js("document.getElementById('goal').hidden?null:document.getElementById('goalGo').textContent")
@@ -493,7 +458,7 @@ def crash(js,errors):
     # A broken activity throws from updateActivity on every frame until it is repaired.
     js("sim.teleport(4.6,0,Math.PI/2);sim.state.activity={i:1,t:0,done:false};sim.render()")
     assert len(errors)==1 and 'Frame error' in errors[0],errors
-    js("sim.state.activity.buttons=[];sim.render();sim.render()")
+    js("Object.assign(sim.state.activity,{buttons:[],tune:[{notes:[0],gaps:[],beat:1}],score:0,ready:true,lastKey:1e9});sim.render();sim.render()")
     assert len(errors)==1 and js("document.getElementById('glLost').hidden"),'one error is logged and play continues'
     js("delete sim.state.activity.buttons;for(let i=0;i<4;i++)sim.render()")
     assert len(errors)==5 and 'Something went wrong' in js("document.getElementById('glLost').textContent")

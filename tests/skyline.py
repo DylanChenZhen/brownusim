@@ -18,7 +18,7 @@ def run(page,errors):
     for n,least in (('Meehan Auditorium',17),('First Church of Christ, Scientist',28),('Providence County Court House',56)):
         assert walls[n][2]>=least,(n,walls[n])
     # Every added wall is big enough to swing from, stands on the ground and is found by the grid.
-    bad=js("""()=>sim.skyWalls.filter(b=>!(b.w>=2&&b.d>=2&&b.h>=5&&[b.x,b.z,b.h,b.base].every(Number.isFinite))||!sim.wallsAt(b.x,b.z).includes(b)).map(b=>[b.name,b.w,b.d,b.h])""")
+    bad=js("""()=>sim.skyWalls.filter(b=>!(b.w>=2&&b.d>=2&&b.h>=5&&[b.x,b.z,b.h,b.base].every(Number.isFinite))||!sim.wallsAt(b.x,b.z).some(w=>w===b||w.whole===b)).map(b=>[b.name,b.w,b.d,b.h])""")
     assert not bad,bad
     # Nobody stands inside one: arrival points, bears and lamps are clear, and the streets and walks stay open.
     inside=js("""()=>{

@@ -6,23 +6,26 @@ const nicknames=['Cardinal','Blue','Pine','Amber','Violet','Teal','Rose','Cocoa'
 const speedCap=45;  // The fastest speed shared with friends. serve.py's FIELDS allow up to it.
 const nameTagMaterials=[];
 function peerModel(slot){
-  const model=group(dynamic), body=bruno.pivot.clone(true);
-  body.visible=true;  // Bruno himself hides in the first-person view.
-  const coat=persistent(jerseys[slot]);
-  body.traverse(o=>{if(o.material===jerseyMat)o.material=coat});
-  model.add(body);
+  const model=group(dynamic),rig=new Rig(model),paint=persistent(rideColors[0][1]);
+  const cap=graduationCap.clone(true),patch=patch3D.clone();rig.head.add(cap);rig.arms[1].add(patch);
   const vehicles=rides.map(r=>r?.clone(true));
-  for(let i=1;i<=3;i++){vehicles[i].visible=false;model.add(vehicles[i])}
+  for(let i=1;i<=3;i++){vehicles[i].visible=false;vehicles[i].traverse(o=>{if(o.material===rideMat)o.material=paint});model.add(vehicles[i])}
   if(!nameTagMaterials[slot]){
     const map=texture(320,88,(c,w,h)=>{
       c.fillStyle=jerseys[slot];c.beginPath();roundRect(c,0,0,w,h,38);c.fill();
-      c.fillStyle='#fff9e9';c.font='bold 44px Arial';c.textAlign='center';c.fillText(nicknames[slot]+' Bear',w/2,60);
+      c.fillStyle='#fff9e9';c.font='750 48px '+lettering;c.textAlign='center';c.fillText(nicknames[slot]+' Bear',w/2,60);
     });
     nameTagMaterials[slot]=new T.SpriteMaterial({map,depthWrite:false});
   }
   const tag=new T.Sprite(nameTagMaterials[slot]);tag.scale.set(2.94,.81,1);model.add(tag);
   const shadow=shade(dynamic,0,0,2.23,2);
-  return {model,body,vehicles,tag,coat,shadow,slot,phase:0,cap:body.getObjectByName('mortarboard'),patch:body.getObjectByName('coursePatch')};
+  return {model,rig,body:rig.pivot,vehicles,tag,paint,shadow,slot,phase:0,lean:0,cap,patch};
+}
+// What a friend wears. Somebody who changed nothing, or plays an older version, comes in the colour of their seat.
+const peerLook=p=>p?.bear&&unpackLook(p.bear)||plainNumber(p?.look||0);
+function dressPeer(actor,p){
+  const key=[p.bear,p.look,p.cap]+'';if(actor.dressed===key)return;actor.dressed=key;
+  const look=peerLook(p);actor.rig.dress(look,p.cap,p.bear?null:jerseys[actor.slot]);actor.paint.color.set(rideColors[look.ride][1]);
 }
 // The relay is only as trustworthy as its host. Keep well-formed friends in distinct free slots, with numbers clamped
 // to the world and strict booleans, so a bad reply can't build endless models or put a friend somewhere impossible.
@@ -34,7 +37,7 @@ function cleanPeers(data){
     if(!p||typeof p!=='object'||!seat(p.slot)||taken.has(p.slot)||!Number.isInteger(p.mode)||p.mode<0||p.mode>=rides.length)continue;
     const q={slot:p.slot,mode:p.mode,x:num(p.x,world.minX,world.maxX),y:num(p.y,0,world.glideMax),z:num(p.z,world.minZ,world.maxZ),
       a:num(p.a,-PI,PI),speed:num(p.speed,0,speedCap),wave:p.wave===true,busy:p.busy===true,cap:p.cap===true,patch:p.patch===true,
-      look:Number.isInteger(p.look)&&p.look>=0&&p.look<256?p.look:0};
+      look:Number.isInteger(p.look)&&p.look>=0&&p.look<256?p.look:0,bear:unpackLook(p.bear)?p.bear.slice():null};
     if([q.x,q.y,q.z,q.a,q.speed].some(Number.isNaN))continue;
     taken.add(q.slot);peers.push(q);
   }
@@ -56,7 +59,7 @@ function syncPeers(data){
     actor.target=p;
   }
   for(const [slot,actor] of party.others)if(!active.has(slot)){
-    actor.model.removeFromParent();actor.shadow.removeFromParent();actor.coat.dispose();party.others.delete(slot);
+    actor.model.removeFromParent();actor.shadow.removeFromParent();actor.rig.dispose();actor.paint.dispose();party.others.delete(slot);
   }
   if($('friendCount'))$('friendCount').textContent=active.size+1;
   if(state.panel==='friends')renderRoster();
@@ -72,7 +75,8 @@ function peerMotion(dt){
     model.position.y-=elevation(model.position.x,model.position.z);
     if(model.position.distanceTo(to)>10)model.position.copy(to);
     else model.position.lerp(to,mix);
-    actor.heading=turn(actor.heading,p.a,mix);
+    const was=actor.heading;actor.heading=turn(actor.heading,p.a,mix);
+    actor.lean=lerp(actor.lean,clamp(atan2(sin(actor.heading-was),cos(actor.heading-was))/max(dt,.004),-5,5)*min(1,p.speed*.12)*.11,mix);
     // On foot a friend may stand on a bench or a step; the shadow sits on that surface.
     const {x,y,z}=model.position;
     model.position.y+=elevation(x,z);
@@ -82,22 +86,22 @@ function peerMotion(dt){
     for(let i=1;i<4;i++)vehicles[i].visible=p.mode===i;
     actor.cap.visible=!!p.cap;actor.patch.visible=!!p.patch;dressPeer(actor,p);
     tag.position.y=[2.87,3.59,3.48,4.17,3.1][p.mode];tag.visible=!state.photo;
-    body.position.y=[0,.62,.425,0,0][p.mode];
-    body.rotation.x=[0,-.12,0,-.2,p.y>.5?-.24:0][p.mode];
+    body.position.set(0,[0,.62,.425,0,0][p.mode],p.mode===1?.15:p.mode===2?.19:0);
     actor.phase+=p.speed*dt*2;
-    const parts=body.children[0].children.filter(o=>o.isGroup);
-    for(let i=0;i<2;i++){
-      let s=i?1:-1;
-      let swing=s*min(1,p.speed*.35)*sin(actor.phase);
-      parts[1+i].rotation.x=p.mode===SWING?(p.y>.5&&i?1.42:swing*.63):p.mode?1:swing*.63;
-      parts[1+i].rotation.z=p.wave&&i?2.31+sin(state.time*12)*.33:p.mode===3?s*2.19:p.mode===SWING&&p.y>.5?s*(i?2.61:1.01):s*.163;
-      body.children[i+1].rotation.x=p.mode===2?1.22:p.mode===3?-.54:p.mode===SWING&&p.y>.5?s*.62:-swing*.72;
-    }
+    // The same bear as one's own, moved by what came over the line.
+    const air=p.mode===SWING?p.y>.5:!p.mode&&p.y>groundHeight(x,z,.51,y)+.12;
+    body.rotation.x=[0,-.16,0,-.22,air?-.24:0][p.mode];
+    poseBear(actor.rig,{mode:p.mode,phase:actor.phase,speed:p.speed,air,vY:0,t:state.time,still:!prefs.motion,lean:prefs.motion?actor.lean:0,push:0,wave:p.wave});
+    if(p.mode===SWING&&air){const {arms,legs}=actor.rig;arms[1].rotation.set(1.42,0,2.61);arms[0].rotation.set(0,0,-1.01);legs[0].rotation.x=-.62;legs[1].rotation.x=.62}
+    actor.rig.setMood(p.wave?'glad':'calm');actor.rig.face(state.time+actor.slot,!prefs.motion);
+    turnWheels(vehicles[p.mode],actor.phase,actor.lean);
   }
 }
 // What the others see of this bear. In the river he is below the ground, where the host takes no position.
+// Bruno's look goes along once it is anything but the plain one.
+const sentBear=()=>{const bear=packLook();return bear.some(Boolean)?{bear}:{}};
 const myState=()=>({x:clamp(player.x,world.minX,world.maxX),y:clamp(player.y,0,world.glideMax),z:clamp(player.z,world.minZ,world.maxZ),a:atan2(sin(player.facing),cos(player.facing)),
-  mode:state.mode,speed:min(speedCap,player.speed),wave:state.wave>state.time,cap:prefs.cap,patch:prefs.courseBadge,look:lookNumber(),busy:!!state.activity});
+  mode:state.mode,speed:min(speedCap,player.speed),wave:state.wave>state.time,cap:prefs.cap,patch:prefs.courseBadge,look:lookNumber(),...sentBear(),busy:!!state.activity});
 async function exchange(leave=false){
   if(online.on||!roomKey||!party.id||(!leave&&(!party.joined||party.sending)))return;
   const id=party.id,version=relay.version;
@@ -129,7 +133,7 @@ function partyTick(now,dt){
 }
 function startParty(){
   party.id=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');
-  party.joined=true;party.last=0;party.errors=0;
+  party.joined=true;party.last=0;party.errors=0;endTitle();
   onlineBadge();say('friendCount','1');drawRelay();
 }
 function joinParty(){

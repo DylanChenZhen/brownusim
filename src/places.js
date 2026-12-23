@@ -34,6 +34,14 @@ place('meeting','First Baptist Meeting House',-449,-176.5,-1.47,'This white stee
 place('riverwalk','Providence Riverwalk',-451.2,35.6,.5,'Brown has sponsored WaterFire lightings during Family Weekend. After sunset, bonfires on the river cast reflections across the water.','Downtown Providence',13);
 place('memorial','Slavery Memorial',-77.4,-55.2,-1.9,'Martin Puryear’s 2014 memorial stands near University Hall. A broken chain rises from a half-buried dome. Its polished ends reflect the sky.','Quiet Green',9.6);
 place('ladd','Ladd Observatory',471,-1380,0,'At Hope Street and Doyle Avenue, Brown has welcomed the public to its observatory since 1891. Come inside for a simulated Tuesday night of astronomy.','Hope Street',8.6);
+// Down the hill, the Rhode Island School of Design. Sources: risd.edu, risdmuseum.org, SAH Archipedia, Buildings of New England.
+const risdPlaces=new Set(['museum','waterman','collegebuilding','markethouse','risdbeach','fleet']);
+place('museum','RISD Museum',-400.6,-40.6,-2.5,'The Rhode Island School of Design and this museum were founded together in 1877. Rafael Moneo’s Chace Center opened on North Main Street in 2008. There is another door up the hill at 224 Benefit Street.','North Main Street',7);
+place('waterman','Waterman Building',-389.15,-134.55,-2.95,'RISD’s first purpose-built home opened in 1893, and for a time held the whole school and its museum. The Edna Lawrence Nature Lab is inside, with shells, skeletons and butterflies to draw from.','Waterman Street',7);
+place('collegebuilding','College Building',-355.6,.2,-.3,'This 1936 hall climbs College Street in steps, like the hill. The gable at the bottom keeps the wall of the Franklin House, a hotel of 1823. RISD’s library was here for almost 70 years.','College Street',7);
+place('markethouse','Market House',-429.4,-8.2,-2.56,'Joseph Brown drew the plans for this market in 1773, and farmers sold below while the city met upstairs. It has belonged to RISD since 1948.','Market Square',8);
+place('risdbeach','RISD Beach',-318.6,-160.6,.55,'No sand, no sea. RISD students have called this slope the Beach since the 1980s. Come by to see what they have hung up, stacked or left standing on the grass.','RISD Quad',11);
+place('fleet','Fleet Library',-512.7,45,.68,'RISD’s library has more than 150,000 books in the banking hall of the old Rhode Island Hospital Trust Company, built in 1919. Students live in the towers above.','Downtown Providence',8);
 const placeById=id=>locations.find(p=>p.id===id);
 function addBears(){
   const sites=[

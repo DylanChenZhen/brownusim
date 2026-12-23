@@ -15,6 +15,35 @@ function roundRect(c,x,y,w,h,r){
   c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();
 }
 const V = (x,y,z)=>new T.Vector3(x,y,z);
+// Everything is lit like a drawing: a side in the light, a turned side and a dark side, each one flat tone. Changing
+// three.js's shader chunks here, before the first material, gives every material the same light, on Low too.
+{
+  const C=T.ShaderChunk,swap=(name,from,to)=>{if(!C[name].includes(from))throw Error('Shader chunk '+name);C[name]=C[name].replace(from,to)};
+  swap('lights_lambert_pars_fragment','float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',
+    `float dotNL = dot( geometryNormal, directLight.direction );
+	dotNL = .56 * smoothstep( .03, .09, dotNL ) + .3 * smoothstep( .36, .42, dotNL ) + .12 * smoothstep( .74, .8, dotNL );`);
+  // The picture's alpha tells inkPass() (ink.js) how much of a surface is in the shade, to be hatched, and which
+  // surfaces are loose shapes (leaves), whose facets get no lines, or move, and so carry no print that lies in the world. Portraits, taken flat, keep a real alpha.
+  C.lights_fragment_end+=`
+#if NUM_DIR_LIGHTS > 0
+	inkShade = 1. - saturate( dot( reflectedLight.directDiffuse, vec3( 1. ) ) / max( 1e-4, .6 * dot( BRDF_Lambert( diffuseColor.rgb ) * directionalLights[ 0 ].color, vec3( 1. ) ) ) );
+	inkShade *= 1. - smoothstep( .05, .2, max( totalEmissiveRadiance.r, totalEmissiveRadiance.g ) );
+#endif`;
+  // The edge of a shadow is a line, not a blur.
+  swap('lights_fragment_begin','? getShadow( directionalShadowMap[ i ]','? smoothstep( .3, .7, getShadow( directionalShadowMap[ i ]');
+  swap('lights_fragment_begin','vDirectionalShadowCoord[ i ] ) : 1.0','vDirectionalShadowCoord[ i ] ) ) : 1.0');
+  C.fog_pars_fragment+='\nfloat inkShade = 0.;';
+  C.fog_fragment+=`
+#ifdef OPAQUE
+	#ifdef LOOSE
+		if ( ! isOrthographic ) gl_FragColor.a = .4 - .4 * inkShade;
+	#elif defined( MOVES )
+		if ( ! isOrthographic ) gl_FragColor.a = .56 - .12 * inkShade;
+	#else
+		if ( ! isOrthographic ) gl_FragColor.a = 1. - .4 * inkShade;
+	#endif
+#endif`;
+}
 const scene = new T.Scene(), camera = new T.PerspectiveCamera(54,1,.32,2400);
 let renderer;
 try {
@@ -27,7 +56,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints>0;
-const defaults = {sound:false, volume:.8, motion:!matchMedia('(prefers-reduced-motion: reduce)').matches, labels:true, goals:true, quality:'Auto', lookSpeed:1, invertY:false, stamps:[], bears:[], visited:[], best:{}, outfit:0, drops:[], order:-1, cap:false, courses:[], courseBadge:false, flight:0, webRun:0, eyes:false, pots:[], honors:[], look:',,,', epoch:0};
+const defaults = {sound:false, volume:.8, motion:!matchMedia('(prefers-reduced-motion: reduce)').matches, labels:true, goals:true, quality:'Auto', style:'Comic', lookSpeed:1, invertY:false, stamps:[], bears:[], visited:[], best:{}, outfit:0, drops:[], order:-1, cap:false, courses:[], courseBadge:false, flight:0, webRun:0, eyes:false, pots:[], honors:[], look:',,,', bear:'', closet:'', posting:'', initials:'', boardKey:'', tops:{}, epoch:0};
 const rideModes=[0,1,2,3,4];
 const saveKey = 'brunos-brown-v1';
 // Rebuild saved progress from known fields only. With ids, also drop unknown places, bears, courses and records.
@@ -37,6 +66,7 @@ function sanitize(raw,ids){
   const real=v=>typeof v==='number'&&Number.isFinite(v);
   for(const k of ['sound','motion','labels','goals','invertY','eyes','courseBadge'])if(typeof o[k]==='boolean')p[k]=o[k];
   if(['Auto','High','Low'].includes(o.quality))p.quality=o.quality;
+  if(['Comic','Inked'].includes(o.style))p.style=o.style;
   if(real(o.lookSpeed))p.lookSpeed=clamp(o.lookSpeed,.4,2.5);
   if(real(o.volume))p.volume=clamp(o.volume,0,1);
   if(real(o.webRun))p.webRun=round(clamp(o.webRun,0,999999));
@@ -46,9 +76,20 @@ function sanitize(raw,ids){
   p.best=o.best&&typeof o.best==='object'&&!Array.isArray(o.best)?Object.fromEntries(Object.entries(o.best).filter(([k,v])=>real(v)&&v>=0&&(!ids?.best||ids.best.includes(k)))):{};
   p.drops=list(o.drops,i=>Number.isInteger(i)&&i>=0&&i<3);
   p.order=[0,1,2].includes(o.order)?o.order:-1;
-  if([0,1].includes(o.outfit)||o.outfit===2&&p.bears.length===4||o.outfit===3&&p.drops.length===3)p.outfit=o.outfit;
+  if(Number.isInteger(o.outfit)&&o.outfit>=0&&(o.outfit!==2||p.bears.length===4)&&(o.outfit!==3||p.drops.length===3)&&o.outfit<(ids?.outfits??99))p.outfit=o.outfit;
   p.cap=p.stamps.includes(5)&&o.cap===true;
   if(typeof o.look==='string')p.look=ids?ids.look(o.look,p):o.look;
+  // The rest of Bruno's look, and the looks put aside (clothes.js and wardrobe.js).
+  for(const k of ['bear','closet'])if(typeof o[k]==='string'&&o[k].length<400)p[k]=ids?ids[k](o[k]):o[k];
+  // The leaderboards (boards.js): whether to post, three letters, the secret that owns this player's rows, and the best
+  // five results of each game as [result, tie, second it came in].
+  if(/^[0-9a-f]{32}$/.test(o.boardKey)&&/^[A-Z]{3}$/.test(o.initials)){p.boardKey=o.boardKey;p.initials=o.initials}
+  if(o.posting==='off'||o.posting==='on'&&p.boardKey)p.posting=o.posting;
+  const tops=o.tops&&typeof o.tops==='object'?o.tops:{},whole=v=>Number.isSafeInteger(v)&&v>=0;p.tops={};
+  for(const [id,g] of Object.entries(boardTable)){
+    const key=id+'.'+g.rules,rows=Array.isArray(tops[key])?tops[key].filter(r=>Array.isArray(r)&&r.length===3&&r.every(whole)&&r[0]>=g.low&&r[0]<=g.high&&r[1]<=(g.tie?.[1]??0)&&r[2]<8e9):[];
+    if(rows.length)p.tops[key]=rows.slice(0,5);
+  }
   // The record book: metres and top speeds (m/s) by travel mode, seconds played and a few counts.
   const s=o.stats&&typeof o.stats==='object'?o.stats:{},count=(v,most)=>real(v)?clamp(v,0,most):0;
   p.stats={m:rideModes.map(i=>count(s.m?.[i],1e9)),top:rideModes.map(i=>count(s.top?.[i],60))};
@@ -62,27 +103,28 @@ try {prefs = sanitize(JSON.parse(localStorage.getItem(saveKey)))} catch {prefs=s
 // Another tab may have saved since. Progress merges: lists unite, the better record and an earned badge stay.
 // Resetting raises the epoch, so older progress is not revived.
 function absorb(o){
-  if(o.epoch>prefs.epoch){for(const k of ['stamps','bears','visited','courses','drops','order','best','courseBadge','flight','webRun','outfit','cap','pots','honors','look','stats','epoch'])prefs[k]=o[k];return}
+  if(o.epoch>prefs.epoch){for(const k of ['stamps','bears','visited','courses','drops','order','best','courseBadge','flight','webRun','outfit','cap','pots','honors','look','bear','closet','stats','tops','epoch'])prefs[k]=o[k];return}
   if(o.epoch<prefs.epoch)return;
   for(const k of ['stamps','bears','visited','courses','drops','pots','honors'])prefs[k]=[...new Set([...prefs[k],...o[k]])];
   for(const [k,v] of Object.entries(o.best)){
-    const high=records.find(r=>r[0]===k)?.[1],old=prefs.best[k];
+    const high=(feats[k]||[...records,...oldRecords].find(r=>r[0]===k))?.[1],old=prefs.best[k];
     if(old===undefined||(high?v>old:v<old))prefs.best[k]=v;
   }
+  for(const [k,v] of Object.entries(o.tops))prefs.tops[k]=mergeTops(k,prefs.tops[k]||[],v);
   prefs.courseBadge||=o.courseBadge;prefs.flight=max(prefs.flight,o.flight);prefs.webRun=max(prefs.webRun,o.webRun);
   for(const [k,v] of Object.entries(o.stats))prefs.stats[k]=Array.isArray(v)?v.map((n,i)=>max(n,prefs.stats[k][i])):max(v,prefs.stats[k]);
 }
 function stored(){try{const raw=localStorage.getItem(saveKey);return raw?sanitize(JSON.parse(raw),known):null}catch{return null}}
 // Settings and the outfit follow the tab that changed them last. A save writes the ones changed in this tab
 // since it last saved or synced (the dirty ones) and keeps the stored values of the rest, which this tab adopts.
-const settingKeys=['sound','volume','motion','labels','goals','quality','lookSpeed','invertY','eyes','outfit','cap','look','order'], synced={};
+const settingKeys=['sound','volume','motion','labels','goals','quality','style','lookSpeed','invertY','eyes','outfit','cap','look','bear','closet','order','posting','initials','boardKey'], synced={};
 const settle=()=>settingKeys.forEach(k=>synced[k]=prefs[k]);
 const dirty=()=>new Set(settingKeys.filter(k=>prefs[k]!==synced[k]));
 settle();
 // Merge a stored save into this tab. Returns the settings that changed here; a save from before a reset brings none.
 function sync(o){
   const mine=dirty(),stale=o.epoch<prefs.epoch,was=settingKeys.map(k=>prefs[k]);
-  if(o.epoch>prefs.epoch){mine.delete('outfit');mine.delete('cap');mine.delete('look');mine.delete('order')}
+  if(o.epoch>prefs.epoch){mine.delete('outfit');mine.delete('cap');mine.delete('look');mine.delete('bear');mine.delete('closet');mine.delete('order')}
   absorb(o);
   if(!stale)for(const k of settingKeys)if(!mine.has(k))prefs[k]=synced[k]=o[k];
   return settingKeys.filter((k,i)=>prefs[k]!==was[i]);
@@ -131,6 +173,8 @@ function group(parent,x=0,y=0,z=0,rot=0){
   let g=new T.Group();parent.add(g);g.position.set(x,y,z);g.rotation.y=rot;return g;
 }
 const mats=new Map(), geometries=new Map();
+// Light added to the picture. It leaves alone what alpha says about the surface behind it (see the shader chunks above).
+const addLight={blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor};
 function paint(color){
   if(color.isMaterial)return color;
   if(!mats.has(color))mats.set(color,new T.MeshLambertMaterial({color}));
@@ -196,7 +240,8 @@ function label(str,color='#fff1ce',bg='',size=80,width=512){
 // Bake object hierarchies into few draw calls: GPU instances for shapes used many times, one merged mesh for the
 // rest (roofs, gables, paving of every size). They are grouped by surface and region. In the campus the small
 // detail shares one group, because updateDetail() picks what is near and in view piece by piece.
-const solid = new T.MeshLambertMaterial(), tinted=new T.MeshLambertMaterial({vertexColors:true});
+const solid = new T.MeshLambertMaterial(), tinted=new T.MeshLambertMaterial({vertexColors:true}), carried=new T.MeshLambertMaterial({vertexColors:true});
+carried.defines={MOVES:''}; // For the parts of what moves: see fuse().
 // Batches draw with instanced shaders. A material that single, moving meshes share (the blob under a walker, the B
 // on a jersey) gets a copy for its batches, or three.js would work out shader parameters again every frame.
 const batchCopies=new Map(), mergeLimit=1600;
@@ -206,6 +251,7 @@ const [mergedShadow,plainShadow]=[0,1].map(()=>new T.MeshDepthMaterial({depthPac
 function batch(root,tile=220){
   root.updateWorldMatrix(true,true);
   const fixed=root===campus||root===scenery, local = root.matrixWorld.clone().invert(), sets=new Map(), tmp=new T.Matrix4(), busy=new Set();
+  const folk=gatherFolk(root,local,fixed);
   root.traverse(o=>{
     if(!o.isMesh || o.isInstancedMesh || o.userData.merged)return;
     const material=o.material,slot=material.userData.palette??-1,geo=o.geometry;
@@ -226,19 +272,20 @@ function batch(root,tile=220){
   });
   for(const c of root.children)c.parent=null;
   root.children.length=0;
+  for(const m of folk)root.add(m);
   const paved=new Set([...sets.values()].filter(s=>s.shapes.size>1&&s.mat.map&&!busy.has(s.mat)).map(s=>s.mat));
   sets.forEach(({mat,cast,near,shapes})=>{
     const rare=[...shapes].filter(([geo,list])=>mat===solid?list.length*geo.attributes.position.count<=mergeLimit&&list.every(o=>o[2]<0):paved.has(mat));
     if(rare.length>1||paved.has(mat)){
       const m=mergeShapes(rare,mat===solid?tinted:mat);
-      m.castShadow=cast;
+      m.castShadow=cast;if(!mat.depthWrite&&!mat.transparent)m.renderOrder=1;
       if(near)registerDetail(m,rare.flatMap(([geo,list])=>list.map(o=>[geo,...o])));
       root.add(m);
       for(const [geo] of rare)shapes.delete(geo);
     }
     shapes.forEach((objects,geo)=>{
       const m=new T.InstancedMesh(geo,mat,objects.length);
-      m.castShadow=cast;m.receiveShadow=true;
+      m.castShadow=cast;m.receiveShadow=true;if(!mat.depthWrite&&!mat.transparent)m.renderOrder=1;
       objects.forEach(([mtx,c],i)=>{m.setMatrixAt(i,mtx);if(c)m.setColorAt(i,c)});
       if(!m.instanceColor)m.customDepthMaterial=plainShadow;
       if(near)registerDetail(m,objects.map(o=>[geo,...o]));
@@ -278,8 +325,8 @@ function mergeShapes(shapes,mat){
 function fuse(g){
   const sets=new Map(),normal=new T.Matrix3(),v=new T.Vector3();
   for(const o of g.children){
-    if(!o.isMesh||o.material.map)continue;
-    const mat=o.material.isMeshLambertMaterial&&!o.material.userData.keep?tinted:o.material;
+    if(!o.isMesh||o.isInstancedMesh||o.material.map)continue;
+    const mat=o.material.isMeshLambertMaterial&&!o.material.userData.keep?carried:o.material;
     if(!sets.has(mat))sets.set(mat,[]);
     sets.get(mat).push(o);
   }
@@ -297,18 +344,19 @@ function fuse(g){
     }
     const geo=new T.BufferGeometry();
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new T.Float32BufferAttribute(dir,3));
-    if(mat===tinted)geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
-    const m=new T.Mesh(geo,mat);m.castShadow=list[0].castShadow;m.receiveShadow=true;g.add(m);
+    if(mat===carried)geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
+    const m=new T.Mesh(geo,mat);m.castShadow=list[0].castShadow;m.receiveShadow=m.userData.merged=true;g.add(m);
   });
 }
 function discard(g){
   g.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.userData.merged)o.geometry.dispose()});
   g.removeFromParent();
 }
-const shadeMat=new T.MeshBasicMaterial({map:texture(128,128,c=>{
-  let grad=c.createRadialGradient(64,64,0,64,64,64);
-  grad.addColorStop(0,'#160d14ed');grad.addColorStop(.46,'#301a2388');grad.addColorStop(1,'#26182500');
-  c.fillStyle=grad;c.fillRect(0,0,128,128);
+// What stands on the ground has a flat pool of shade, hatched along its near edge.
+const shadeMat=new T.MeshBasicMaterial({map:texture(256,256,c=>{
+  const p=[];for(let i=0;i<14;i++){const a=i*TAU/14,r=86+(i*37%11)-5;p.push([128+cos(a)*r,122+sin(a)*r*.98])}
+  fillShape(c,curve(p,true,4),'#2a1a1a6b');
+  const r=penRandom(5);for(let i=0;i<30;i++){const a=PI*(.02+.96*i/30),l=22+r()*30;flick(c,128+cos(a)*92-6,122+sin(a)*88+l*.36,l*.62,-l*.8,2.6,'#2a1a1a8c')}
 }),transparent:true,depthWrite:false});
 batchCopies.set(shadeMat,shadeMat.clone());
 function shade(g,x,z,w,d,y=.042){return plane(g,shadeMat,x,y,z,w,d,true)}
@@ -319,27 +367,35 @@ function persistent(c,overrides={}){
 // material and a per-instance colour that repaintPalette() refreshes, so all crowns share a few draw calls.
 const paletteMats=[];
 function paletteMat(c){const m=persistent(c);m.userData.palette=paletteMats.push(m)-1;return m}
-// Fine speckle, dark and light. Specks are sorted by tint and into eight steps of opacity and each set is filled
-// at once: a fill per speck, each parsing its own colour, took most of the startup texture time.
+// Textures are drawn with the pen of ink.js, which has random numbers of its own. The campus's layout goes on from the
+// place in its sequence that it has always had here.
+function skipRandom(n){while(n-->0)seed=(Math.imul(seed,1664525)+1013904223)>>>0}
+// The marks of a dry brush on a flat colour: a few long level pulls, a little darker or lighter.
 function grain(c,w,h,n,alpha=.08){
-  const sets=Array.from({length:16},()=>new Path2D());
-  for(let i=0;i<n;i++){
-    const tint=rnd()>.5?0:8,step=min(7,floor(rnd(0,alpha)/alpha*8));
-    sets[tint+step].rect(rnd(0,w),rnd(0,h),rnd(1,4),rnd(1,3));
-  }
-  sets.forEach((set,k)=>{c.fillStyle=(k<8?'rgba(23,20,30,':'rgba(255,253,212,')+(k%8+.5)*alpha/8+')';c.fill(set)});
+  const r=penRandom(w+h+n);skipRandom(n*6);
+  for(let i=0,k=n/330;i<k;i++)flick(c,r()*w*.9,r()*h,w*(.05+r()*.24),(r()-.5)*4,.8+r()*2.4,(i%5<3?'rgba(48,24,22,':'rgba(255,250,226,')+min(.4,alpha*(1.3+r()*1.6)).toFixed(3)+')');
 }
+// Flat bricks with broken joints. A few are darker or lighter, and here and there the pen has gone round one.
 function brickwork(base,grout,cols=8,rows=16,depth=.12){
   return texture(512,512,(c,w,h)=>{
-    c.fillStyle=grout;c.fillRect(0,0,w,h);
-    let dx=w/cols,dy=h/rows;
-    for(let j=0;j<rows;j++)for(let i=-1;i<cols;i++){
-      let x=(i+(j%2)*.5)*dx,y=j*dy;
-      c.fillStyle=base;c.fillRect(x+.7,y+1,dx-1.4,dy-2);
-      c.fillStyle=rnd()<.5?'rgba(49,17,29,'+rnd(0,depth)+')':'rgba(255,218,162,'+rnd(0,depth)+')';
-      c.fillRect(x+.7,y+1,dx-1.4,dy-2);
+    const r=penRandom(cols*rows+base.charCodeAt(2)*7),dx=w/cols,dy=h/rows,at=(i,j)=>[(i+j%2*.5)*dx,j*dy];
+    skipRandom(rows*(cols+1)*2+14000*6);
+    c.fillStyle=base;c.fillRect(0,0,w,h);
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+      const k=r();if(k>.27)continue;
+      for(const X of [0,-w]){const [x,y]=at(i,j);c.fillStyle=k<.18?'rgba(52,20,24,'+depth*(1+r()*.7)+')':'rgba(255,224,180,'+depth*1.5+')';c.fillRect(x+X,y,dx,dy)}
     }
-    grain(c,w,h,14000);
+    c.lineWidth=2;c.strokeStyle=grout;c.beginPath();
+    for(let j=0;j<rows;j++){
+      for(let x=0;x<w;){const l=w*(.12+r()*.4);c.moveTo(x,j*dy+1);c.lineTo(min(w,x+l),j*dy+1);x+=l+3+r()*9}
+      for(let i=0;i<=cols;i++)if(r()<.93){const [x]=at(i,j);c.moveTo(x%w+1,j*dy+2+r()*3);c.lineTo(x%w+1,(j+1)*dy-r()*4)}
+    }
+    c.stroke();
+    for(let n=0;n<cols*rows/26;n++){
+      const [x,y]=at(floor(r()*(cols-1)),floor(r()*(rows-1)));
+      dryLine(c,sides([[x+dx,y+1],[x+1,y+1],[x+1,y+dy]]),'rgba(40,18,20,.5)',{w:2.2,seed:n,unit:1.6});
+      if(r()<.5)hatch(c,x+dx*.15,y+dy*.85,4,dy*.62,'rgba(40,18,20,.34)',5,1.2);
+    }
   },true);
 }
 // How big a placed shape is and how far away it is still worth drawing. Roofs and the skyline show at any distance.

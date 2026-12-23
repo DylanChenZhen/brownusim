@@ -37,7 +37,7 @@ const bricks=(c,w,h)=>{
   }
 };
 const boards=(c,w,h)=>{c.fillStyle='rgba(20,20,40,.13)';for(let y=0;y<h;y+=9)c.fillRect(0,y,w,1.6)};
-const brickWall=wallArt('#a94a37',bricks,sashArt(42,34,44,68,'#f4e6cf'));
+const brickWall=wallArt('#8c5b4f',bricks,sashArt(42,34,44,68,'#f4e6cf'));
 const clapWall=wallArt('#d9d6cf',boards,sashArt(44,34,40,64,'#ffffff','#5b6a68'));
 const officeWall=wallArt('#cfc9bd',(c,w,h)=>grain(c,w,h,5000,.07),(c,g,glow)=>{
   c.fillStyle=glow?'#fff':'#3a4c5c';c.fillRect(10,30,108,72);
@@ -100,7 +100,7 @@ function markKerbs(){
     }
   };
   for(const r of roads)put(r.p,r.k==='v'?14:0);
-  for(const w of walks)if(w.k!=='x')put(w.p,2);
+  for(const w of walks)if(w.k!=='x'&&!w.through)put(w.p,2);
 }
 // A slab on a wall: `at` turns distances along and out from it into places.
 function doorBox(set,at,u,v0,v1,half,y0,y1,color){
@@ -150,8 +150,12 @@ function streetDoor(p,kind,bay,trim){
 }
 // These two models keep their original polygons for the printed map.
 const surveyedHalls=new Set(['Perry and Marty Granoff Center for the Creative Arts','Engineering Research Center']);
-function raiseBlock([kind,h10,packed,name,holePack],index){
-  if(surveyedHalls.has(name)&&sites[name])return;
+function raiseBlock(block,index){
+  if(block[0]==='t')return; // A terrace: open ground.
+  const list=pairsOf(unpack(block[2])),marks=openMarks(list,block[3]||'');buildBlock(block,index);if(marks)openPassages(list,block[3]||'',marks);
+}
+function buildBlock([kind,h10,packed,name,holePack],index){
+  if(surveyedHalls.has(name)&&sites[name]){reopenWall(blocksByName.get(name));return}
   blockSeed=index*7919%2147483646+1;roll();
   const look=skylineLooks.get(name); // Landmarks: see skyline.js.
   if(look)h10=look.h*10;
@@ -165,7 +169,7 @@ function raiseBlock([kind,h10,packed,name,holePack],index){
   const wall={x:(l+r)/2,z:(t+s)/2,w:r-l,d:s-t,l,r,n:t,s,h,base:ground,poly:p,map:true,name:name||''};
   barriers.push(wall);addWall(wall);footprints.push(wall);if(name)blocksByName.set(name,wall);
   if(kind==='r')wall.h=.01;
-  const plan=hallLooks.get(name); // Buildings with names: see halls.js.
+  const plan=name?hallLooks.get(name):unnamedLook(p,wall); // Buildings with names: see halls.js. Houses the register describes: houses.js.
   if(plan)return raiseHall(plan,p,holes,wall,name,packed);
   const facing=look?look.wall:kind==='h'||kind==='g'?(area>240&&roll()<.45?'brick':'clap'):kind==='o'||kind==='p'?(roll()<.42?'brick':'office'):kind==='s'&&roll()<.35?'office':'brick';
   const chunk=chunkAt(cx,cz),set=surface(chunk,facing),roofs=surface(chunk,'roof');
@@ -175,6 +179,7 @@ function raiseBlock([kind,h10,packed,name,holePack],index){
   const edge=(q,flip)=>{
     for(let i=0;i<q.length;i+=2){
       const j=(i+2)%q.length,a=flip?[q[j],q[j+1]]:[q[i],q[i+1]],b=flip?[q[i],q[i+1]]:[q[j],q[j+1]];
+      if(look?.skin&&!look.only(a,b)){hallWall(hallSurface(cx,cz),a,b,low-.5,top,look.tint,wallKinds[look.skin],look.win&&hypot(b[0]-a[0],b[1]-a[1])>4?look.win:null,ground);continue}
       if(look?.only&&!look.only(a,b)){roofFace(roofs,[[a[0],low-.5,a[1]],[b[0],low-.5,b[1]],[b[0],top,b[1]],[a[0],top,a[1]]],wallTint);continue}
       const len=hypot(b[0]-a[0],b[1]-a[1]);
       const bays=round(len/bay),shift=floor(roll(0,4))/4;

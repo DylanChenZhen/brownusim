@@ -82,16 +82,21 @@ def run(page, errors):
                     const r=updateRouteGuide();
                     const x=p.x,z=p.z;s.yaw=Math.atan2(x-r.next.x,z-r.next.z);step(.1);dist+=Math.hypot(p.x-x,p.z-z)
                 }
-                keys.clear();step(.3);return [s.near?.id,dist]
+                keys.clear();step(.3);const fresh=sim.hot.left;sim.tickOrder(3);return [s.near?.id,dist,fresh,sim.hot.left]
             }""")
-            assert reached[0]==place and reached[1]>40,reached
-        else:
-            js("id=>sim.travel(sim.locations.find(p=>p.id===id))",place)
+            assert reached[0]==place and reached[1]>40 and reached[2]==100 and 70<reached[3]<100,reached
+        elif i==1:
+            # A jump across the map leaves the order cold. It doesn't count, and a fresh one is a tap away.
+            js("id=>sim.travel(sim.locations.find(p=>p.id===id))",place);js('sim.render()')
+            key('f');assert js("sim.state.panel==='coldOrder'&&sim.prefs.order===-1&&sim.prefs.drops.length===1")
+            page.wait_for_function('performance.now()-sim.state.panelOpened>=500')
+            tap('#runAgain');tap('#roomAction');tap('[data-order="1"]')
+        if i:js("id=>{const p=sim.locations.find(p=>p.id===id);sim.teleport(p.x,p.z,p.yaw);sim.updateLocation()}",place)
         js('sim.render()')
         assert 'the order' in page.inner_text('#inspect')
         key('f')
         assert js("sim.state.panel==='classmate'&&sim.prefs.order===-1")
-        assert js('sim.prefs.drops.length')==i+1
+        assert js('sim.prefs.drops.length')==i+1 and 'medal' in page.inner_text('#medal') and js('i=>sim.prefs.best["drop-"+i]',i)>=72
         if i<2:tap('#runAgain')
     tap('#stayHere')
     key('j')
@@ -101,7 +106,7 @@ def run(page, errors):
     js("sim.resetProgress()")
     assert js("sim.prefs.order===-1&&!sim.prefs.drops.length&&!sim.prefs.outfit")
     assert not errors,errors
-    print('Three café orders, walking, fast travel, blue jersey and reset passed')
+    print('Three café orders, walking, one gone cold on the map, medals, blue jersey and reset passed')
 
 def phone(b):
     page=load(b,390,844,True)

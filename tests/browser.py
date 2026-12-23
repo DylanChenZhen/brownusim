@@ -119,17 +119,26 @@ def smoke(b):
     # On touch the drum is tapped: no keyboard key on it or in the instructions.
     tap('#events')
     tap('[data-event="3"]')
-    assert 'Tap the drum when' in page.inner_text('.instructions')
+    assert 'Tap Kick for the round ones and Snare for the square ones' in page.inner_text('.instructions')
     tap('#beginEvent')
-    assert page.inner_text('#drum').strip()=='Tap beat' and not page.locator('#drum kbd').count()
+    assert [page.inner_text(s).strip() for s in ('#drum','#snare')]==['Kick','Snare'] and not page.locator('.drums kbd').count()
     tap('#endEvent')
     tap('#journal')
     tap('#study')
     tap('[data-study="jos"]')
     tap('#fieldwork')
-    for i in range(5):
-        tap('[data-layer="%d"]'%i)
-    tap('#serve')
+    # Read the ticket and build what it says, order after order, by touch alone.
+    fill=[page.inner_text('#fill%d'%i).strip().lower() for i in range(5)]
+    done=0
+    while True:
+        # In one read: the last ticket can be taken away between two.
+        seen=page.evaluate("()=>{const t=document.querySelector('#ticket');return t&&[t.innerText,document.querySelector('#labRound').innerText]}")
+        if not seen:break
+        ticket=seen[0].split('From the top down: ')
+        names=[n.strip() for n in ticket[-1].split('→')]
+        if len(names)<2 or seen[1]==done:page.wait_for_timeout(60);continue
+        done=seen[1]
+        for n in names[::-1] if len(ticket)>1 else names:tap('#fill%d'%fill.index(n))
     tap('#doneCourse')
     old=page.evaluate("JSON.parse(localStorage.getItem('brunos-brown-v1'))")
     assert 'jos' in old['courses'] and 'faunce' in old['visited']

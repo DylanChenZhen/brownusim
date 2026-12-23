@@ -6,7 +6,8 @@ function riverBrief(){
     <p>Brown has sponsored evenings of WaterFire for Family Weekend. Volunteers tend the bonfires from boats as music drifts across the river.</p>
     <div class="instructions"><h2>Take the helm</h2>
       <p id="howTo"></p>
-      <p>Stay in motion for a perfect run. A souvenir photo waits at the last bridge.</p>
+      <p>From the third fire on the boat waits for nobody, and gets faster. Some rings change sides at the last moment. A souvenir photo waits at the last bridge.</p>
+      ${prefs.best.waterfire===undefined?'':'<p class="small" id="best">Personal best · '+percent(prefs.best.waterfire)+'</p>'}
     </div>
     <button class="sub" id="musicSound" data-sound="label">${soundFace(1)}</button>
     <div class="row eventActions"><button class="sub" id="allEvents">All events</button>
@@ -14,7 +15,7 @@ function riverBrief(){
   $('musicSound').onclick=toggleSound;
   $('allEvents').onclick=eventsPanel;
   $('takeHelm').onclick=()=>beginEvent(WATERFIRE);
-  briefing('takeHelm',()=>'Guide Bruno through six light rings. '+{gamepad:'Use the D-pad or left stick',keyboard:'Use A and D or the arrow keys',touch:'Tap Left or Right'}[state.input]+' to choose a side before reaching each fire. The boat waits for you if you miss a turn.');
+  briefing('takeHelm',()=>'Tend eleven fires. '+{gamepad:'Use the D-pad or left stick',keyboard:'Use A and D or the arrow keys',touch:'Tap Left or Right'}[state.input]+' to pass through the light ring beside each one. As you draw level with the fire, '+{gamepad:'press A',keyboard:'press Space',touch:'tap Toss a log'}[state.input]+' to feed it: the gold circle closes on the fire at the right moment. You have fourteen logs.');
 }
 // A curved double-ended hull with a cedar deck, ribs, gunwales and a light
 // on either side. All rigid pieces get batched before the boat starts moving.
@@ -81,7 +82,11 @@ function startWaterFire(a){
   // The river itself is a stage set (see providence.js).
   teleport(-424,67.5,west);
   buildRiverStage();
-  const w=a.water={x:-6.5,z:100.6,side:-1,course:[1,-1,1,1,-1,1],clean:0,boat:buildBoat(a.temp),speed:0};
+  // The first two fires teach both sides. After them the course is new each time, with at most three on one side in a row.
+  const course=[1,-1];
+  while(course.length<11){const d=luck()<.5?-1:1;if(course.slice(-3).every(o=>o===d))course.push(-d);else course.push(d)}
+  const w=a.water={x:-6.5,z:100.6,side:-1,course,clean:0,boat:buildBoat(a.temp),speed:0,logs:14,fed:course.map(()=>0),late:0,early:0,tossAt:-9,
+    switches:new Set(shuffle([4,5,6,7,8,9,10]).slice(0,4))};
   w.light=launchLight;
   bridgeMarquee(a.group);
   a.group.position.y=riverLevel;
@@ -90,6 +95,10 @@ function startWaterFire(a){
   ring(hoop,lightPaper,0,0,0,2.49,.023,56);
   for(let s of [-1,1])box(hoop,riverLamp,s*.29,.08,0,.87,.156,.153).rotation.z=-s*.69;
   batch(hoop);
+  // The ring after this one, and the circle that closes on the fire when it is time for a log.
+  const pale=form('paleRing',()=>new T.MeshBasicMaterial({color:'#ffe9b0',transparent:true,opacity:.42,depthWrite:false}));
+  w.after=group(a.temp);ring(w.after,pale,0,0,0,2.1,.06,40);
+  w.halo=group(a.temp);ring(w.halo,goldMat,0,0,0,1.9,.06,40);w.halo.rotation.x=PI/2;
   w.wake=group(a.temp);
   for(let i=0;i<15;i++)for(let s of [-1,1]){
     const x=s*(1.14+.097*i);
@@ -98,11 +107,29 @@ function startWaterFire(a){
   batch(w.wake);
   $('mechanic').innerHTML=`<div class="helm"><button class="circle" id="turnLeft" aria-label="Steer left">${icon('left',29)}</button>
     <div id="nextBuoy" role="status"></div>
-    <button class="circle" id="turnRight" aria-label="Steer right">${icon('right',29)}</button></div>`;
+    <button class="circle" id="turnRight" aria-label="Steer right">${icon('right',29)}</button>
+    <button id="stoke"></button></div>`;
+  inputText('stoke',e=>{e.innerHTML=icon('flame',17)+'Toss a log<span id="logs"></span>'+keyChip('Space','A');logCount(a)});
   keyLabel('turnLeft','Steer left','A','D-pad left','');keyLabel('turnRight','Steer right','D','D-pad right','');
   $('turnLeft').onclick=()=>steer(a,-1);$('turnRight').onclick=()=>steer(a,1);
+  $('stoke').onpointerdown=e=>{e.preventDefault();stoke(a)};$('stoke').onclick=e=>{if(e.detail===0)stoke(a)};
   steer(a,-1);setWaterGoal(a);
 }
+// A ring passed is worth half a fire, a log at the right moment the other half.
+const waterScore=a=>round(a.water.fed.reduce((s,n)=>s+n,0)/a.water.course.length*50+a.water.clean/a.water.course.length*50);
+// Throw at the nearest fire that has had none. The closer the boat is to level with it, the better it burns.
+function stoke(a){
+  const w=a.water;if(a.done||w.finishing&&a.t>w.finishing+.2||a.t-w.tossAt<.45)return;
+  if(!w.logs){cue('No logs left','bad',700);fx('miss');return}
+  w.tossAt=a.t;w.logs--;logCount(a);
+  const i=round((85-w.z)/17),fire=85-i*17,off=(fire-w.z)/max(6,w.speed);
+  if(i<0||i>=w.fed.length||w.fed[i]||abs(off)>.15){cue(w.fed[i]?'Already burning · Log wasted':'Splash! '+(off<0?'Too early':'Too late'),'bad',800);note(120,.3,0,'triangle',.08);fx('miss');if(off<0)w.early++;else w.late++;return}
+  w.fed[i]=abs(off)<=.055?1:.5;w.glowAt=fire;
+  if(w.fed[i]===1){cue('Roaring!','great',700);chime(a.score)}else{cue(off<0?'Lit · a little early':'Lit · a little late','good',700);if(off<0)w.early++;else w.late++}
+  note(196,.4,0,'triangle',.08);waterLine(a);
+}
+function logCount(a){if($('logs'))$('logs').textContent=' · '+a.water.logs}
+function waterLine(a){say('score',a.score+' / '+a.water.course.length+' lights · '+waterScore(a)+'%')}
 function steer(a,side){
   if(a.done||a.water.finishing)return;
   a.water.side=side;
@@ -111,21 +138,26 @@ function steer(a,side){
 }
 function setWaterGoal(a){
   const w=a.water;
-  say('score',a.score+' / 6 lights · '+w.clean+' clean');
+  waterLine(a);logCount(a);
   if(a.score>=w.course.length){
-    w.finishing=a.t;w.hoop.visible=false;stow('mechanic');
+    w.finishing=a.t;w.hoop.visible=w.after.visible=w.halo.visible=false;
     state.wave=state.time+2.2;
     return;
   }
-  w.goal=85-a.score*34;
+  w.goal=85-a.score*17;
   w.dir=w.course[a.score];w.waited=false;
+  // A ring that is going to change sides shows itself on the wrong one first.
+  const next=w.course[a.score+1],sly=w.switches.has(a.score+1);
   w.hoop.position.set(riverX+w.dir*6.5,riverLevel+.12,w.goal);
-  say('nextBuoy','Pass on the '+(w.dir===1?'right':'left'));
+  w.after.visible=!!next;if(next)w.after.position.set(riverX+(sly?-next:next)*6.5,riverLevel+.12,w.goal-17);
+  w.halo.position.set(riverX,riverLevel+.4,w.goal);
+  if(w.switches.has(a.score)){cue('Switch! '+(w.dir===1?'Right':'Left'),'info',900);note(740,.12);note(988,.16,.1)}
+  say('nextBuoy',(w.switches.has(a.score)?'Switch · ':'Pass on the ')+(w.dir===1?'right':'left'));
 }
 function waterTick(a,dt){
   const w=a.water;
   if(abs(joystick.x)>.41)steer(a,Math.sign(joystick.x));
-  const dist=w.z-w.goal,near=abs(w.z-round(w.z/17)*17);
+  const dist=w.z-w.goal,fire=round(w.z/17)*17,near=abs(w.z-fire),teaching=a.score<2;
   const beat=floor(a.t/.92);
   if(w.beat!==beat){
     w.beat=beat;
@@ -136,23 +168,27 @@ function waterTick(a,dt){
   // Sharp reversals and slow frames obey the same crossing clearance.
   const turning=abs(w.side*6.5-w.x)>.03;
   const clear=near>3.71;
-  if(turning&&clear)w.x+=clamp(w.side*6.5-w.x,-dt*15,dt*15);
+  if(turning&&clear){const v=dt*(15+max(0,w.speed-8)*2.2);w.x+=clamp(w.side*6.5-w.x,-v,v)}
   const wrong=w.dir*w.x<4.6;
-  if(!w.finishing&&wrong&&dist<9.1&&!w.waited){
+  if(teaching&&wrong&&dist<6.4&&!w.waited){
     w.waited=true;say('nextBuoy','Steer '+(w.dir>0?'right':'left')+' to continue');
   }
   // Cast off after a moment, or with the first turn: there is time to read which side comes first.
   const moored=a.t<2.6&&w.side!==w.course[0]&&!a.score;
-  const hold=moored||!w.finishing&&wrong&&dist<9.1||abs(w.x)<4.72&&near<5.92;
+  const hold=moored||teaching&&wrong&&dist<6.4||abs(w.x)<4.72&&near<5.92&&w.z>fire;
   if(!hold&&w.waited)say('nextBuoy','On course');
-  w.speed=hold?0:lerp(w.speed,w.finishing?5.8:8.6,1-Math.exp(-dt*4.8));
+  w.speed=hold?0:lerp(w.speed,w.finishing?5.8:8+a.score*.75,1-Math.exp(-dt*4.8));
   w.z-=dt*w.speed;
   if(!w.finishing&&w.z<=w.goal){
-    if(!w.waited)w.clean++;
+    if(w.waited)cue('Through · Turn sooner','info',700);
+    else if(wrong){cue('Missed the ring','bad',700);note(216,.2)}
+    else{w.clean++;note(329.63*Math.pow(2,a.score/11),1.21);note(659.25,1.21,.11,'sine',.048)}
     w.glowAt=w.goal;
-    note(329.63*Math.pow(2,a.score/6),1.21);note(659.25,1.21,.11,'sine',.048);
     a.score++;setWaterGoal(a);
   }
+  // The last fire may still get its log just after the boat has passed.
+  if(w.finishing&&a.t>w.finishing+.2&&!$('mechanic').hidden)stow('mechanic');
+  const lead=max(0,w.z-w.goal);w.halo.visible=!w.finishing&&!w.fed[a.score]&&lead<16&&w.logs>0;w.halo.scale.setScalar(1+lead*.16);
   if(w.finishing&&a.t>w.finishing+2.65)riverResult(a);
 }
 function boatCamera(a){
@@ -178,10 +214,13 @@ function boatCamera(a){
 
 function riverResult(a){
   a.done=true;clearInput();fx('stamp');
-  const w=a.water;
-  panel('won',w.clean===6?'A perfect crossing':'Under the bridge','WaterFire · Family Weekend',`
+  const w=a.water,n=w.course.length,v=waterScore(a),rec=feats.waterfire,m=rank(rec,v),fed=w.fed.filter(Boolean).length;
+  const record=m>=0&&keepBest(rec,v);save();
+  panel('won',summa(rec,v)?'A river of light':m<0?'The fires burned low':'Under the bridge','WaterFire · Family Weekend',`
     <div class="stamp">${icon('flame',44)}</div>
-    <p>All six lights are behind you. You cleared ${w.clean} of 6 without stopping.</p>
+    <p>${v}% alight: ${w.clean} of ${n} rings and ${fed} of ${n} fires fed.</p>${medalLine(rec,v)}${boardLine('waterfire',v,w.logs)}
+    <p class="small tip" id="tip">${n-w.clean>2?'Steer as soon as one fire is behind you: the pale ring shows the side after this one.':fed<n-1?'Save the logs for when you are level with a fire. The gold circle closes at that moment.':w.early>w.late?'Your logs flew a little early. Wait for the circle to close.':w.late?'Your logs flew a little late. Start the throw just before the circle closes.':'Every fire roaring. The volunteers would take you on.'}</p>
+    ${record?'<p class="small" id="best">New record!</p>':''}
     <p class="small">The glowing BROWN letters are a nod to a photo spot from Family Weekend in 2022.</p>
     <button class="primary" id="riverPhoto">${icon('camera',19)} Save WaterFire photo</button>
     <div class="row resultActions"><button class="sub" id="retry">${icon('retry',17)} Ride again</button>
@@ -195,16 +234,16 @@ function riverResult(a){
 function riverPhoto(w){
   let card;
   const rec=new T.PerspectiveCamera(48,1380/888,.18,440);
-  const old=avatar.rotation.clone(),arm=bruno.arms[1],oldArm=arm.rotation.clone(),oldWake=w.wake.visible;
+  const old=avatar.rotation.clone(),arm=bruno.arms[1],oldArm=arm.rotation.clone(),oldBend=bruno.fores[1].rotation.x,oldWake=w.wake.visible;
   try{
     w.wake.visible=false;avatar.rotation.y=PI;
-    arm.rotation.set(.04,0,2.2);
+    arm.rotation.set(.04,0,2.2);bruno.fores[1].rotation.x=0;bruno.setMood('glad');
     rec.position.set(riverX+6.7,riverLevel+1.02,w.z+6.1);
     rec.lookAt(riverX+4.15,riverLevel+1.58,w.z-4.41);
     card=makePostcard(scene,rec,1380,888,'WaterFire','Family Weekend','Providence, Rhode Island','Brown University');
   }finally{
-    avatar.rotation.copy(old);arm.rotation.copy(oldArm);w.wake.visible=oldWake;
-    renderer.render(scene,camera);
+    avatar.rotation.copy(old);arm.rotation.copy(oldArm);bruno.fores[1].rotation.x=oldBend;w.wake.visible=oldWake;
+    drawScene(scene,camera);
   }
   downloadCanvas(card,'Brown-WaterFire');fx('stamp');toast('WaterFire photo captured','camera');
 }

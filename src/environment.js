@@ -5,32 +5,6 @@ sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-46,right:46,bottom:-46,top:46,near:.5,far:235});
 sun.shadow.bias=-.00022;sun.shadow.normalBias=.046;
-const sky=new T.Mesh(new T.SphereGeometry(405,40,20),new T.ShaderMaterial({
-  depthWrite:false,depthTest:false,side:T.BackSide,
-  uniforms:{top:{value:new T.Color('#439fdd')},horizon:{value:new T.Color('#f9f4dc')}},
-  vertexShader:'varying vec3 direction;void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-  fragmentShader:`uniform vec3 top,horizon; varying vec3 direction;
-    void main(){float h=normalize(direction).y;gl_FragColor=vec4(mix(horizon,top,smoothstep(-.1,.7,pow(max(h,0.),.63))),1.);
-    #include <colorspace_fragment>
-    }`
-}));
-scene.add(sky);
-const clouds=group(scene);
-const cloudMat=new T.MeshBasicMaterial({color:'#fffcf4',depthWrite:false,depthTest:false});
-function makeClouds(){
-  for(let i=0;i<28;i++){
-    let a=.27+i*TAU/28, h=rnd(27,81);
-    for(let j=0;j<9;j++){
-      let v=rnd(-31,31),s=rnd(5.5,14);
-      let p=ball(clouds,cloudMat,cos(a)*215-sin(a)*v,h+rnd(-2,2)+s*.27,sin(a)*215+cos(a)*v,1.42*s,s*.59,s*1.44,1);
-      p.castShadow=p.receiveShadow=false;
-    }
-  }
-  // In regions of the sky, so only the clouds in view are drawn.
-  batch(clouds,180);clouds.children.forEach(o=>{o.renderOrder=-2});
-}
-// The sky draws first and everything else over it, however far away.
-sky.renderOrder=-3;
 scene.fog=new T.FogExp2('#ffe4c5',.004);
 // Fast devices see as far as downtown; from high up the air is clearer still.
 let haze=.0039;
@@ -111,7 +85,8 @@ function resize(){
 function speedKick(dt){
   state.shake=state.shake>.004&&prefs.motion?state.shake*Math.exp(-dt*6):0;
   const m=state.mode,cruise=[5.9,12,17,22,14][m],fast=[10,22,30,39,33][m];
-  const goal=prefs.motion&&!state.panel&&!state.activity?clamp((player.speed-cruise*1.05)/(fast-cruise*1.05),0,1)*8:0;
+  // On a web, falling is speed as well, and there is more of it.
+  const goal=prefs.motion&&!state.panel&&!state.activity?m===SWING?webHurry()*15:clamp((player.speed-cruise*1.05)/(fast-cruise*1.05),0,1)*8:0;
   state.kick=lerp(state.kick,goal,1-Math.exp(-dt*(goal>state.kick?2.5:4)));
   if(state.kick<.01||!prefs.motion)state.kick=0;
 }
@@ -128,13 +103,13 @@ function updateCamera(){
   let dist=[9.72,10.39,11.8,14.1,10.6][state.mode]*zoom;
   if(innerHeight<750)dist*=1.08;
   // Fall back a little at speed.
-  dist*=1+state.kick*.026;
+  dist*=1+state.kick*(state.mode===SWING?.019:.026);
   let dy=state.mode===3?2.4:state.mode===2?1.36:state.mode===1?1.48:1.22;
   let lift=innerWidth<600?1.81:innerHeight<790?1.35:1.62;
   if(state.mode===3)lift=.73;
   if(state.mode===SWING&&!state.photo){
-    lift=1.14;
-    b+=web.look-clamp(player.y/16,0,1)*.175;
+    lift=1.14-state.kick*.045;a+=web.lead;
+    b+=web.look-clamp(player.y/16,0,1)*.13;
   }
   if(throughEyes()){eyesCamera(a,b);return}
   const level=elevation(player.x,player.z);
@@ -146,8 +121,8 @@ function updateCamera(){
     b+=atan2(elevation(player.x-dx,player.z-dz)-elevation(player.x+dx,player.z+dz),2*dist);
   }
   let reach=dist*cos(b)+lift*sin(b), height=lift*cos(b)-dist*sin(b);
-  const arm=V(sin(a)*reach,height,cos(a)*reach);
-  clearStreet(anchor,arm);
+  const swinging=state.mode===SWING&&!state.photo,arm=V(sin(a)*reach,height+(swinging?web.lag:0),cos(a)*reach);
+  clearStreet(anchor,arm);duckCamera(anchor,arm);
   let limit=1;
   const end=[anchor.x+arm.x,anchor.z+arm.z];
   for(const wall of wallsIn(min(anchor.x,end[0])-1,max(anchor.x,end[0])+1,min(anchor.z,end[1])-1,max(anchor.z,end[1])+1)){
@@ -159,32 +134,36 @@ function updateCamera(){
     if(start>=1)continue;
     const atY=anchor.y+arm.y*start;
     if(wall.underside&&max(anchor.y+arm.y,atY)<wall.base+wall.underside-.26)continue;
-    if(state.mode===SWING&&wall.roof){
+    if(wall.whole&&wall.underside){const u=underCeiling(wall,anchor,arm,start);if(u<1)limit=min(limit,max(.025,u-.025));continue}
+    if(state.mode===SWING&&(wall.roof||!wall.cameraTop)){
       for(let u=start;u<=1;u+=.04){
         const x=anchor.x+arm.x*u,z=anchor.z+arm.z*u;
-        if(!touching(wall,x,z,.24))break;
+        if(!touching(wall,x,z,.24))continue;
         if(anchor.y+arm.y*u<webTop(wall,x,z)+.28){limit=min(limit,max(.025,u-.035));break}
       }
     }else if(atY<top+(wall.base??0)+.48)limit=min(limit,max(.025,start-.025));
   }
+  // Past a corner the camera comes in at once and eases out again.
+  if(swinging){if(state.time-web.nearAt<.5)limit=min(limit,web.near+(state.time-web.nearAt)*1.6);web.near=limit;web.nearAt=state.time}
   avatar.visible=limit*dist>2.18&&!state.hideBear;
   leafGap.value=max(0,limit*dist+(state.mode>=3?2:-1.2)); // He flies through crowns, and walks up to trunks.
+  leafSide.value=swinging?8:2.6;
   camera.position.copy(anchor).addScaledVector(arm,limit);
   if(limit<1){b=atan2(dy-(camera.position.y-player.y-level)-dy*.28,max(.07,reach*limit))}
-  camera.rotation.order='YXZ';camera.rotation.set(b,a,0);
-  if(state.shake){const k=state.shake,t=state.time;camera.position.x+=sin(t*71)*k*.5;camera.position.y+=sin(t*83+1)*k*.4;camera.rotation.z=sin(t*59)*k*.07}
+  camera.rotation.order='YXZ';camera.rotation.set(b,a,swinging?web.roll:0);
+  if(state.shake){const k=state.shake,t=state.time;camera.position.x+=sin(t*71)*k*.5;camera.position.y+=sin(t*83+1)*k*.4;camera.rotation.z+=sin(t*59)*k*.07}
   sky.position.copy(camera.position);clouds.position.copy(camera.position);
 }
 // ---------- Through Bruno's eyes
 // The same look controls, seen from between his ears. Postcards, falls, events and rooms keep their own cameras.
-const throughEyes=()=>prefs.eyes&&!state.activity&&!state.photo&&!player.fall&&!web.wall;
+const throughEyes=()=>prefs.eyes&&!state.activity&&!state.photo&&!player.fall&&!web.wall&&!(prefs.motion&&(web.trick||state.time-web.rolled<.44&&player.ground));
 function eyesCamera(a,b){
   const m=state.mode,x=player.x,z=player.z,ground=elevation(x,z),look=m===SWING?state.pitch+.1:b;
   // Look along the hill, as far as his feet are on it.
   const slope=m<3&&!state.bus?atan2(elevation(x-sin(a)*3,z-cos(a)*3)-elevation(x+sin(a)*3,z+cos(a)*3),6):0;
   const bob=prefs.motion&&!m&&player.ground&&!state.bus?.035*abs(sin(player.phase))*min(1,player.speed*.3):0;
   camera.position.set(x,ground+player.y+player.lift+[1.72,2.12,2.02,1.45,1.6][m]+bob,z);
-  camera.rotation.order='YXZ';camera.rotation.set(clamp(look+slope,-1.3,1.3),a,prefs.motion?(m===1||m===3?state.bank*.35:0):0);
+  camera.rotation.order='YXZ';camera.rotation.set(clamp(look+slope,-1.3,1.3),a,prefs.motion?(m===1||m===3?state.bank*.35:m===SWING?web.roll:0):0);
   bruno.pivot.visible=false;avatar.visible=!state.hideBear;
   if(state.shake){const k=state.shake,t=state.time;camera.position.y+=sin(t*83+1)*k*.25;camera.rotation.z+=sin(t*59)*k*.05}
   sky.position.copy(camera.position);clouds.position.copy(camera.position);
@@ -206,28 +185,31 @@ function zoomEyes(z,from){
   if(prefs.eyes){pinchPast=max(0,pinchPast+z-1);state.zoom=1;if(pinchPast>.22)toggleEyes(false)}
   else{pinchPast=z<.54&&zoomNear?pinchPast+.54-z:0;if(pinchPast>.4)toggleEyes(true)}
 }
+// The light by the hour: colours from above, from below and of the sun, then the strength of the sun and of the rest.
 const daycycle=[
-  [0,'#10204a','#413b66','#bea5ed','#495489','#674c68',.43,.94],
-  [5,'#273562','#fda077','#e0977a','#aa86ac','#71434d',.71,1.29],
-  [7,'#69b7e8','#ffe2af','#fff4db','#ffdfcf','#efa784',1.76,1.89],
-  [11,'#439fdd','#f9f4dc','#fffcf4','#fff6f5','#dbb5ad',2.14,1.83],
-  [16,'#439fdd','#f9f4dc','#fffcf4','#fff6f5','#dbb5ad',2.14,1.83],
-  [18,'#7078c8','#ff9e59','#ffd1b2','#ffd5c4','#c89186',2.19,1.38],
-  [19.5,'#353572','#e77e81','#c68495','#aa86b8','#ae6560',1.16,1.06],
-  [21,'#131d45','#503c68','#8786b2','#6277ad','#6e4f69',.45,1.08],
-  [24,'#10204a','#413b66','#bea5ed','#495489','#674c68',.43,.94]
+  [0,'#7c83c6','#5f4a78','#b4c0ff',.68,1.72],
+  [5,'#a492b4','#805f78','#e6b0a4',.85,1.75],
+  [6.6,'#f3dcec','#cf9f9c','#ffcf9a',2.05,1.85],
+  [9,'#e4eafb','#cdb0a6','#ffebc6',2.3,1.72],
+  [16,'#e4eafb','#cdb0a6','#ffe8c0',2.36,1.72],
+  [18.2,'#ecc4dc','#b98597','#ffba7c',2.35,1.86],
+  [19.5,'#b495c2','#865a78','#ee9c86',1.15,1.65],
+  [21,'#7c83c6','#5f4a78','#b4c0ff',.68,1.72],
+  [24,'#7c83c6','#5f4a78','#b4c0ff',.68,1.72]
 ];
-const starField=group(scene), air=group(scene), flakes=[], fallers=[], flakeSpot=new T.Object3D();
+const air=group(scene), flakes=[], fallers=[], flakeSpot=new T.Object3D();
 let flakeScale=1,halos;
-// Soft lights that always face the camera, as sprites would, but in one draw call. Each spot is {x,y,z,size}.
+// Soft lights that always face the camera, as sprites would, but in one draw call. Each spot is
+// {x,y,z,size}; one with a `lie`, a turn, lies still instead, and `dim` is its share of the light.
 const glowTurn=new T.Quaternion();
 function glowSet(parent,spots,look){
-  const m=new T.InstancedMesh(planeGeo,new T.MeshBasicMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,...look}),spots.length);
+  const m=new T.InstancedMesh(planeGeo,new T.MeshBasicMaterial({transparent:true,...addLight,depthWrite:false,...look}),spots.length);
   // They add light to the banners and signs behind them, so they draw after those.
   m.frustumCulled=false;m.renderOrder=1;parent.add(m);
+  if(spots.some(s=>s.dim))spots.forEach((s,i)=>m.setColorAt(i,skyWork.setScalar(s.dim??1)));
   m.userData.face=()=>{
-    flakeSpot.quaternion.copy(camera.quaternion);
-    spots.forEach(({x,y,z,size},i)=>{flakeSpot.position.set(x,y,z);flakeSpot.scale.setScalar(size);flakeSpot.updateMatrix();m.setMatrixAt(i,flakeSpot.matrix)});
+    spots.forEach(({x,y,z,size,lie},i)=>{
+      flakeSpot.quaternion.copy(lie??camera.quaternion);flakeSpot.position.set(x,y,z);flakeSpot.scale.setScalar(size);flakeSpot.updateMatrix();m.setMatrixAt(i,flakeSpot.matrix)});
     m.instanceMatrix.needsUpdate=true;
   };
   return m;
@@ -237,19 +219,10 @@ function faceHalos(){
   glowTurn.copy(camera.quaternion);halos.userData.face();
 }
 function atmosphere(){
-  const stars=[];
-  for(let i=0;i<1150;i++){
-    const a=rnd(0,TAU),h=rnd(.02,PI/2);
-    stars.push(236*cos(h)*sin(a),236*sin(h),236*cos(a)*cos(h));
-  }
-  const pointGeo=new T.BufferGeometry();
-  pointGeo.setAttribute('position',new T.Float32BufferAttribute(stars,3));
-  starField.add(new T.Points(pointGeo,new T.PointsMaterial({size:.61,color:'#ffeecc',fog:false,depthTest:false,depthWrite:false})));
-  starField.children[0].renderOrder=-2;
-  halos=glowSet(scene,lamps.filter(l=>l.parent!==mobileFlags).map(l=>({x:l.x,y:5.14+elevation(l.x,l.z),z:l.z,size:4})),{map:texture(128,128,(c,w,h)=>{
-    const b=c.createRadialGradient(64,64,0,64,64,64);
-    b.addColorStop(0,'#ffdb87');b.addColorStop(.19,'#ffc75392');b.addColorStop(1,'#ff993300');c.fillStyle=b;c.fillRect(0,0,w,h);
-  })});
+  // Each lamp has its glow, and a street lamp also a pool of light on the ground.
+  const bulbs=lamps.filter(l=>l.parent!==mobileFlags),flat=new T.Quaternion(),up=V(0,0,1);
+  halos=glowSet(scene,[...bulbs.map(l=>({x:l.x,y:(l.y??5.14)+elevation(l.x,l.z),z:l.z,size:l.size??3.6})),
+    ...bulbs.filter(l=>l.y===undefined).map(l=>({x:l.x,y:elevation(l.x,l.z)+.09,z:l.z,size:11,dim:.42,lie:flat.clone().setFromUnitVectors(up,groundNormal(l.x,l.z,4))}))],{map:drawnGlow(),color:'#ffb648'});
   // Falling leaves and snow: one instanced mesh per leaf colour, placed by airMotion(). Each takes the same random
   // draws as a ground leaf (size, colour, turn), so the rest of the layout's random sequence doesn't shift.
   for(let i=0;i<108;i++){
@@ -258,7 +231,7 @@ function atmosphere(){
   }
   for(const mat of litterMats){
     const list=flakes.filter(f=>f.mat===mat),mesh=new T.InstancedMesh(leafGeo(),mat,list.length);
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.count=0;mesh.visible=false;
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.renderOrder=1;mesh.count=0;mesh.visible=false;
     air.add(mesh);fallers.push({mesh,list});
   }
   applyWeather();
@@ -269,21 +242,18 @@ function applyWeather(lightOnly=false){
   let index=daycycle.findIndex(p=>p[0]>hour);
   const a=daycycle[index-1],b=daycycle[index],t=(hour-a[0])/(b[0]-a[0]);
   const blend=i=>new T.Color(a[i]).lerp(new T.Color(b[i]),t);
-  sky.material.uniforms.top.value.copy(blend(1));
-  sky.material.uniforms.horizon.value.copy(blend(2));
-  skyLight.color.copy(blend(4));skyLight.groundColor.copy(blend(5));
-  if(night){skyLight.color.lerp(new T.Color('#e8eaff'),.39);skyLight.groundColor.lerp(new T.Color('#a98075'),.45)}
-  skyLight.intensity=lerp(a[7],b[7],t)+(night?.44:0);sun.intensity=lerp(a[6],b[6],t);
-  sun.color.set(night?'#b2bfee':hour>16.5?'#ffa358':'#ffe2bb');
-  cloudMat.color.copy(blend(3));
-  scene.fog.color.copy(blend(2));haze=winter?.006:night?.005:.0039;clearAir();
-  starField.visible=night;clouds.visible=!night;halos.visible=night;
+  paintSky(hour,season,night);
+  skyLight.color.copy(blend(1));skyLight.groundColor.copy(blend(2));sun.color.copy(blend(3));
+  sun.intensity=lerp(a[4],b[4],t);skyLight.intensity=lerp(a[5],b[5],t);
+  scene.fog.color.copy(skyTones.low.value);tintPrint(hour,winter,night);haze=winter?.006:night?.005:.0039;clearAir();
+  halos.visible=night;
   for(const m of wallNight)m.emissiveIntensity=night?.95:0;
   glassMat.emissive.set(night?'#f9a84e':'#0c101a');
   lampGlow.emissiveIntensity=night?1.8:.32;
   if(lightOnly){updateWeather();return}
-  tintLand(({Fall:'#9dc15c',Summer:'#83ba52',Spring:'#92c757',Winter:'#f3ffff'})[season]);dressForest();
-  hedge.color.set(winter?'#c9dde7':'#558339');sage.color.set(winter?'#fffaff':'#87a83a');
+  tintLand(({Fall:'#a2b566',Summer:'#8db363',Spring:'#a0c271',Winter:'#fbfcfa'})[season]);dressForest();
+  hedge.color.set(winter?'#d5dfe1':'#65833f');sage.color.set(winter?'#fbf9f1':'#94a44b');
+  grassMats.forEach((m,i)=>m.color.set(winter?'#a9b1a6':['#566d33','#748a3d'][i]));
   treeMats.forEach((set,i)=>set.forEach((mat,k)=>mat.color.set(leafColors[season][i]).multiplyScalar([.78,.97,1.12,1.21][k])));
   repaintPalette();
   litterMats.forEach((mat,i)=>{
@@ -299,9 +269,9 @@ function airMotion(){
   riverTick();
   let t=state.time;
   catchGame.tick();
-  starField.position.copy(camera.position);
+  moveSky(t);
   if(!prefs.motion)return;
-  clouds.rotation.y=t*.0024;
+  const sheltered=passageCells({l:player.x,r:player.x,n:player.z,s:player.z},24).length;
   for(const {mesh,list} of fallers){
     let n=0;
     for(const {x,y,z,rate,size} of list){
@@ -311,6 +281,7 @@ function airMotion(){
       if(!(h>.09&&abs(px)+abs(pz)>4))continue;
       const fx=player.x+px+.68*sin(t*rate+x);
       const fz=player.z+pz+.58*cos(t+z);
+      if(sheltered&&underPassage(fx,fz))continue;
       flakeSpot.position.set(fx,elevation(fx,fz)+h+player.y*.79,fz);
       flakeSpot.rotation.set(t*.82+x,h*.65,z+t*.74*rate);
       flakeSpot.scale.setScalar(size*flakeScale);flakeSpot.updateMatrix();

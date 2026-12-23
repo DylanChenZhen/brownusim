@@ -110,7 +110,7 @@ def warm(page,errors):
       sim.pacing.idle=true;
       while(warmup.queue.length)await new Promise(f=>setTimeout(f,50));
       const warmed=programs(),same=pixels()===view,seedKept=sim.seed===seed,added={};
-      for(const id of ['sayles','faunce','hay','lindemann','ladd']){
+      for(const id of ['sayles','faunce','hay','lindemann','ladd','museum']){
         beginEvent(-1,null,id);sim.render();added[id]=programs()-warmed;endActivity();sim.render();
       }
       beginEvent(-4);sim.render();added.stadium=programs()-warmed;endActivity();sim.render();
@@ -119,7 +119,7 @@ def warm(page,errors):
       warmup.off=true;return {waited,before,warmed,same,seedKept,added};
     }""")
     print('Shader warm-up',r)
-    assert r['waited']==7 and r['warmed']>r['before'] and r['same'] and r['seedKept'],r
+    assert r['waited']==8 and r['warmed']>r['before'] and r['same'] and r['seedKept'],r
     assert not any(r['added'].values()),r
     assert not errors,errors
     print('Shader warm-up passed')

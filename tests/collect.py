@@ -36,17 +36,19 @@ def run(page,errors):
     page.keyboard.press('KeyJ');page.click('#toWardrobe')
     paint="()=>{const c=document.getElementById('mirror'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let h=0;for(let i=0;i<d.length;i+=16)h=(h*31+d[i])|0;return h}"
     before=js(paint)
-    for w in ['hat:bowler','face:specs','neck:bow','back:pack','jersey:1']:page.click('[data-wear="%s"]'%w)
+    # Each kind of thing has a page of its own.
+    wear=lambda tab,w:(page.click('[data-tab="%s"]'%tab),page.click('[data-wear="%s"]'%w))
+    for tab,w in [('hat','hat:bowler'),('face','face:specs'),('more','neck:bow'),('more','back:pack'),('top','jersey:1')]:wear(tab,w)
     page.wait_for_timeout(150);after=js(paint)
     page.locator('#mirrorTurn').fill('2.4');page.wait_for_timeout(150);turned=js(paint)
     assert len({before,after,turned})==3 and js("sim.prefs.look")=='bowler,specs,bow,pack' and js("sim.prefs.outfit")==1
-    page.click('[data-wear="hat:beanie"]');assert page.get_attribute('[data-wear="hat:bowler"]','aria-pressed')=='false'
-    page.click('[data-wear="back:"]');page.click('#wardrobeDone');js("sim.render()")
-    worn=js("Object.keys(sim.worn).filter(k=>sim.worn[k].visible)");print('Worn',worn);assert worn==['beanie','specs','bow'],worn
+    wear('hat','hat:beanie');assert page.get_attribute('[data-wear="hat:bowler"]','aria-pressed')=='false'
+    wear('more','back:');page.click('#wardrobeDone');js("sim.render()")
+    worn=js("sim.wearsNow()");print('Worn',worn);assert worn==['beanie','specs','bow'],worn
     # The mortarboard takes the place of a hat.
     js("sim.prefs.stamps.push(5);sim.setWear('hat','grad');sim.render()")
-    assert js("sim.prefs.cap&&!sim.worn.beanie.visible&&sim.prefs.look==',specs,bow,'")
-    js("sim.setWear('hat','boater');sim.render()");assert js("!sim.prefs.cap&&sim.worn.boater.visible")
+    assert js("sim.prefs.cap&&!sim.wearsNow().includes('beanie')&&sim.prefs.look==',specs,bow,'")
+    js("sim.setWear('hat','boater');sim.render()");assert js("!sim.prefs.cap&&sim.wearsNow().includes('boater')")
     # The record book counts what Bruno does, but not jumps across the map.
     miles=js("""()=>{const {prefs,state,player,tickHonors}=sim,s=prefs.stats;sim.teleport(4.6,0,0);tickHonors(1/60);const from=[...s.m];
         sim.setMode(1,true);dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));for(let i=0;i<120;i++){sim.step(1/60);tickHonors(1/60)}dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));
@@ -72,7 +74,7 @@ def run(page,errors):
     # Starting over empties the lot but keeps the settings.
     js("sim.prefs.eyes=true;sim.resetProgress()")
     assert js("()=>{const p=sim.prefs;return !p.pots.length&&!p.honors.length&&p.look===',,,'&&!p.stats.m.some(Boolean)&&!p.stats.buses&&p.eyes}")
-    js("sim.prefs.eyes=false;sim.render()");assert not js("Object.values(sim.worn).some(w=>w.visible)")
+    js("sim.prefs.eyes=false;sim.render()");assert js("sim.wearsNow()")==[]
     assert not errors,errors
     print('Pots, honors and dressing room passed')
 
@@ -107,7 +109,8 @@ def phone(b):
             js("n=>sim[n]()",name);page.wait_for_timeout(120)
             out=js("""()=>{const d=document.querySelector('.dialog'),r=d.getBoundingClientRect(),c=d.querySelector('.content');
                 const wide=[...d.querySelectorAll('*')].filter(e=>{const b=e.getBoundingClientRect();return b.width&&(b.right>r.right+1||b.left<r.left-1)}).length;
-                const small=[...c.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height<32).length;
+                // Those on a page that is closed have no box. tests/people.py opens every page.
+                const small=[...c.querySelectorAll('button')].filter(b=>!b.closest('[hidden]')&&b.getBoundingClientRect().height<32).length;
                 return {in:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight+1,wide,small,scroll:c.scrollWidth-c.clientWidth}}""")
             assert out['in'] and not out['wide'] and not out['small'] and out['scroll']<=1,(w,h,name,out)
             js("sim.closePanel()")

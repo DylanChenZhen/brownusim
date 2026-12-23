@@ -63,7 +63,7 @@ const coats=['#f3f1ea','#c9ccd0','#8d9298','#3b3e44','#26292e','#9c2f2b','#27466
 const vanCoats=['#f5f3ec','#f5f3ec','#e9dfc8','#8b5a33','#cfd6dc'],bikeCoats=['#b3242b','#1f6f78','#e0a52e','#37435e','#e9e4d8'];
 // City buses and the shorter campus shuttle share a model in two liveries.
 const liveries=[{paint:'#1d6aa5',stretch:1},{paint:'#7d2a1f',stretch:.7}];
-const carMat=persistent('#ffffff',{vertexColors:true});
+const carMat=persistent('#ffffff',{vertexColors:true});carMat.defines={MOVES:''};
 carMat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <color_vertex>','vColor=color;\n#ifdef USE_INSTANCING_COLOR\nif(min(color.r,min(color.g,color.b))>.995)vColor=instanceColor.xyz;\n#endif')};
 function buildFleet(){
   const make=(geo,mat,n,tinted=true)=>{
@@ -74,7 +74,7 @@ function buildFleet(){
   for(const k of fleet){k.mesh=make(k.build(),carMat,k.room);k.used=k.still=0}
   traffic.shades=make(planeGeo,shadeMat.clone(),fleet.reduce((n,k)=>n+k.room,0),false);
   traffic.lamps=make(cubeGeo,new T.MeshBasicMaterial(),260);
-  traffic.beams=make(planeGeo,new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,map:texture(64,128,(c,w,h)=>{
+  traffic.beams=make(planeGeo,new T.MeshBasicMaterial({transparent:true,depthWrite:false,...addLight,map:texture(64,128,(c,w,h)=>{
     const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffe9b098');g.addColorStop(.3,'#ffdf9a50');g.addColorStop(1,'#ffd58000');c.fillStyle=g;
     c.filter='blur(5px)';c.beginPath();c.moveTo(w*.3,4);c.lineTo(w*.7,4);c.lineTo(w*.94,h);c.lineTo(w*.06,h);c.fill();
   })}),48,false);

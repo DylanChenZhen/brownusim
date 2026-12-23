@@ -23,12 +23,18 @@ function setMode(i,quiet=false){
   if(state.activity&&!quiet)return;
   if(state.mode===i&&!quiet)return;
   if(state.run&&!quiet){toast('This run is '+runMode(state.run.r).toLowerCase()+'. Leave it to change.','flag');return}
+  if(i===3&&headroom(player.x,player.z)<world.glideMin){
+    if(!quiet){toast('No room for the glider under this roof','glider',2200);return}
+    leavePassage();
+  }
   if(state.bus)leaveBus();
   if(player.fall){if(!quiet)return;endFall()}
   // Letting go of the glider up high is a long way down.
   if(!quiet&&i!==SWING&&state.mode===3&&(player.y>5||inRiver(player.x,player.z))&&prefs.motion&&!crowd.off){
     if(!inRiver(player.x,player.z))resolveLanding();throwBruno(-sin(player.facing)*player.speed*.3,1,-cos(player.facing)*player.speed*.3,3.4,i);return;
   }
+  // So is changing over in the middle of a web run. The glider opens in the air.
+  if(!quiet&&i<3&&state.mode===SWING&&!player.ground&&player.y>5&&prefs.motion&&!crowd.off){throwBruno(player.vx*.5,min(player.vY,3),player.vz*.5,3.4,i);return}
   if(player.ground&&!quiet)state.wave=0;
   // Show the control hints again only for a new mode, not after a teleport or event in the same one.
   const changed=state.mode!==i,fromGlide=state.mode===3,airSpeed=player.speed;
@@ -63,7 +69,7 @@ function setMode(i,quiet=false){
   $('jump').innerHTML=icon(i===SWING?'web':i===1||i===2?'arrow':'jump');
   $('descend').setAttribute('aria-label',i===SWING?'Dive':'Descend');
   $('jump').setAttribute('aria-label',['Jump','Sprint','Boost','Climb','Hold to swing'][i]);
-  if(i<3){const t=['Wave','Ring bell','Sound horn'][i];$('emote').innerHTML=icon(['paw','bell','sound'][i]);$('emote').setAttribute('aria-label',t);$('emote').title=t}
+  if(i!==3){const t=['Wave','Ring bell','Sound horn',,'Trick in the air'][i];$('emote').innerHTML=icon(['paw','bell','sound',,'star'][i]);$('emote').setAttribute('aria-label',t);$('emote').title=t}
   if(changed){clearTimeout(hintTimer);state.moved=false;$('hints').classList.remove('fade')}
   hintMode();
   if(!quiet){fx('switch');moving()}
@@ -78,6 +84,7 @@ function jump(){
 // Wave (R) in any mode; the bell or horn (B) on a bike or cart. The touch button and L3 pick by mode, and wave
 // when a Bear Relay teammate is waiting for it.
 function emote(wave=state.mode!==1&&state.mode!==2||waveReady()){
+  if(state.mode===SWING&&!player.ground){webTrick();return}
   if(wave)state.wave=state.time+2;
   else if(state.mode===1){note(1188,.68);note(1332,.58,.105)}
   else if(state.mode===2){note(332,.38,0,'triangle');note(439,.42,0,'triangle')}
@@ -155,7 +162,7 @@ function walk(dt){
   let f=+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')-joystick.y;
   let side=+pressed('KeyD')-pressed('KeyA')+joystick.x;
   let spin=+pressed('ArrowLeft')-pressed('ArrowRight');
-  const high=pressed('ShiftLeft','ShiftRight','boost'), m=state.mode;
+  const high=pressed('ShiftLeft','ShiftRight','boost','zip')&&!state.run?.winded, m=state.mode;
   let magnitude=max(1,hypot(f,side));f/=magnitude;side/=magnitude;
   if(f||side||spin)moving();
   if(m===SWING){swingWalk(dt,f,side,spin,high);return}
@@ -200,7 +207,7 @@ function walk(dt){
     let a=state.yaw;
     // A sprint gets into its stride after a second.
     player.rush=clamp((player.rush||0)+dt*(free&&!m&&high&&f>.5&&player.ground?.55:player.ground?-3:0),0,1);
-    speed=m===3?(state.activity?10:high?39:22):(high?10+3.2*max(0,player.rush-.35)/.65:5.9);
+    speed=m===3?(state.activity?state.activity.i===4&&(high||pressed('Space','rise'))?17:10:high?39:22):(high?10+3.2*max(0,player.rush-.35)/.65:5.9);
     dx=(side*cos(a)-f*sin(a))*speed;dz=(-side*sin(a)-f*cos(a))*speed;
     if(m===3){
       let altitude=+pressed('Space','rise')-pressed('KeyQ','KeyC','lower');
@@ -208,6 +215,7 @@ function walk(dt){
       if(altitude)state.liftTo=0;
       const target=clamp(player.y+altitude*dt*15,world.glideMin,world.glideMax);
       let newY=state.liftTo>player.y?min(state.liftTo,player.y+dt*19):target;
+      if(newY>player.y)newY=min(newY,max(player.y,headroom(player.x,player.z,1)));
       if(newY>player.y||!isBlocked(player.x,player.z,1,newY))player.y=newY;
       player.ground=false;
       player.facing=turn(player.facing,a-side*.57,1-Math.exp(-dt*6));
@@ -258,6 +266,7 @@ function walk(dt){
     if(!player.ground){
       player.vY-=19*dt;
       player.y=max(floor,player.y+player.vY*dt);
+      if(player.vY>0&&player.y>.4&&player.y>headroom(player.x,player.z)){player.y=max(floor,headroom(player.x,player.z));player.vY=0}
       if(player.y<=floor&&player.vY<=0){
         const car=free&&prefs.motion&&floor>.5&&player.vY<-3&&carBelow(player.x,player.z);
         // Car roofs make fine trampolines.
@@ -279,6 +288,7 @@ function hop(dt,was,dx,dz){
   const now=elevation(player.x,player.z);
   if(!player.ground){
     player.air=(player.air||0)+dt;player.vY-=15*dt;player.y+=player.vY*dt;
+    if(player.vY>0&&player.y>.4&&player.y>headroom(player.x,player.z)){player.y=max(0,headroom(player.x,player.z));player.vY=0}
     if(player.y>0)return;
     const fall=player.vY-(now-was)/dt;
     player.y=0;player.vY=0;player.ground=true;player.climb=(now-was)/dt;
@@ -332,7 +342,7 @@ function listeners(){
   canvas.addEventListener('pointerdown',e=>{
     if(state.panel&&!state.photo||e.button>0)return;
     // A drum beat counts from the press, with any number of fingers.
-    if(state.activity?.i===3){beat(state.activity);return}
+    if(state.activity?.i===3){beat(state.activity,+(e.clientX>innerWidth/2));return}
     canvas.setPointerCapture(e.pointerId);
     if(state.mode===SWING&&!state.panel&&e.pointerType==='mouse'&&!player.fall){web.mouse=e.pointerId;web.tap=true}
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -363,6 +373,8 @@ function listeners(){
     };
     $(id).onlostpointercapture=()=>{for(let k of (id==='descend'?['lower']:['boost','rise','sling']))keys.delete(k)};
   }
+  $('zip').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);keys.add('zip')};
+  $('zip').onlostpointercapture=()=>keys.delete('zip');
   $('emote').onclick=()=>emote();
   document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(+b.dataset.mode));
   addEventListener('pointerdown',e=>{
@@ -384,7 +396,8 @@ function listeners(){
       }else if(!e.repeat)photoKey(e);
       return;
     }
-    if(state.panel)return;
+    if(state.panel){labKey(e);return}
+    if(state.title&&titleKey(e))return;
     if(!gameKey(k))return;
     if(k==='Space'||k.startsWith('Arrow')||k.startsWith('Page'))e.preventDefault();
     keys.add(k);
@@ -443,6 +456,7 @@ function pollPad(){
   for(const [key,on] of [['boost',held[0]&&state.mode!==SWING||held[6]||held[7]],['padSling',state.mode===SWING&&held[0]],['rise',held[5]],['lower',held[4]]]){
     if(on!==!!padKeys[key]){if(on)keys.add(key);else keys.delete(key);padKeys[key]=on}
   }
+  if(state.title&&!state.panel){titlePad(held,hit,x,y);return}
   const busy=state.panel&&!state.photo;
   if(hit(1)&&(state.panel||state.activity||state.target))dismiss();
   else if(hit(9))state.panel==='settings'?closePanel():!state.panel&&!state.activity&&settingsPanel();
@@ -474,8 +488,8 @@ function pollPad(){
     return;
   }
   if(hit(0)){if(!state.activity||!activityKey('Space'))jump()}
-  if(hit(2))interact();
-  if(hit(10))emote();
+  if(hit(2)){if([3,WATERFIRE].includes(state.activity?.i))activityKey('KeyF');else interact()}
+  if(hit(10)||hit(5)&&state.mode===SWING)emote();
   if(hit(4)&&!state.activity&&state.mode<3)toggleEyes();
   if(hit(11))state.activity?activityKey('KeyG'):followGoal();
   // The D-pad plays the organ, takes a photo in a room and steers the other activities.
@@ -491,6 +505,7 @@ const padDirection=(held,x,y)=>held[12]||held[14]||y<-.5||x<-.5?-1:held[13]||hel
 function padMenu(held,hit,x,y){
   const dir=padDirection(held,x,y),now=performance.now();
   if(state.panel==='bandDraw'&&state.activity?.padBoard?.(held,hit,x,y)){padDir=dir;padRepeat=Infinity;return}
+  if(labPad(hit)){padDir=dir;padRepeat=Infinity;return}
   if(dir&&(dir!==padDir||now>=padRepeat)){
     padRepeat=now+(dir===padDir?140:420);
     const items=focusables(),n=items.length,i=items.indexOf(document.activeElement);
@@ -502,8 +517,10 @@ function padMenu(held,hit,x,y){
   if(hit(0)&&/^(BUTTON|A)$/.test(el.tagName)&&!guarded())el.click();
   const step=(hit(5)?1:0)-(hit(4)?1:0);
   if(!step)return;
+  if(state.panel==='wardrobe'&&el.type!=='range'){state.wardrobeStep(step,el.getAttribute('role')==='tab');return}
   if(el.type==='range'){step>0?el.stepUp():el.stepDown();el.dispatchEvent(new Event('input'))}
   else if(el.tagName==='SELECT'){el.selectedIndex=clamp(el.selectedIndex+step,0,el.options.length-1);el.dispatchEvent(new Event('change'))}
+  else if(state.panel==='board')scrollBoard(step);
 }
 // A lost GPU context blanks the canvas. Three.js restores itself; the shadow map,
 // sun and detail caches must be refreshed by hand. Saved progress survives a reload.
@@ -524,8 +541,8 @@ function watchContext(){
   });
 }
 function start(){
-  layout();known={bears:bears.map(b=>b.id),visited:locations.map(p=>p.id),courses:courses.map(c=>c.id),best:[...records.map(r=>r[0]),...runs.map(runKey)],pots:pots.map(p=>p.id),honors:honors.map(h=>h.id),look:cleanLook};Object.assign(prefs,sanitize(prefs,known));checkStorage();
-  placePots();updateOrders=prepareOrders();colorJersey();dynamic.traverse(o=>o.castShadow=false);makeClouds();atmosphere();refreshSun();resize();setupHUD();listeners();bindUI();
+  layout();known={bears:bears.map(b=>b.id),visited:locations.map(p=>p.id),courses:courses.map(c=>c.id),best:[...records,...oldRecords].map(r=>r[0]).concat(Object.keys(feats),runs.flatMap(runKeys)),pots:pots.map(p=>p.id),honors:honors.map(h=>h.id),look:cleanLook,bear:cleanBear,closet:cleanCloset,outfits:clothColors.length};Object.assign(prefs,sanitize(prefs,known));checkStorage();
+  placePots();updateOrders=prepareOrders();colorJersey();dynamic.traverse(o=>o.castShadow=false);makeClouds();atmosphere();refreshSun();resize();setupHUD();listeners();bindUI();if(wantsTitle())openTitle();
   // Queue every outdoor shader before the first frame, so the driver compiles them side by side rather than one
   // by one as that frame meets them: the campus shows about 30 ms sooner.
   watchContext();drawMini();renderer.compile(scene,camera);requestAnimationFrame(frame);
@@ -567,7 +584,7 @@ function warmShaders(){
   warmup.queue=[...Object.keys(interiors),'outdoors','stadium'];
   const later=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:4000}):setTimeout(f,300);
   const next=()=>{
-    const still=pacing.idle||state.panel&&!state.photo&&state.panel!=='weather';
+    const still=pacing.idle||state.title||state.panel&&!state.photo&&state.panel!=='weather';
     if(!still||state.activity||renderer.getContext().isContextLost()){setTimeout(()=>later(next),1000);return}
     const step=warmup.queue.shift();
     try{
@@ -632,18 +649,18 @@ function tick(time){
       for(let j=0;j<n;j++)walk(dt/n);
     }
     walkStudents(prefs.motion?dt:0);moveTraffic(prefs.motion?dt:0);moveCrowd(prefs.motion?dt:0);
-    tickBus(dt);runTick(dt);tickPots();tickHonors(dt);
+    tickBus(dt);runTick(dt);tickPots();if(!state.title)tickOrder(dt);tickHonors(dt);
     if(state.activity)updateActivity(dt);else freeSounds(dt);
   }else if(state.photo)aim(dt);
   speedKick(dt);
   // Re-render the shadow map only when the view moves on or the clock has run a while.
   if(distance(sun.target.position,sunCenter())>16||abs(state.hour-sunHour)>(state.clock?.25:.1))refreshSun();
-  animatePlayer();pose();poseFall();updateCamera();if(state.mode===SWING)indicateHook();updateOrders();
+  animatePlayer();pose();poseFall();updateCamera();if(state.title)titleTick(dt);if(state.mode===SWING)indicateHook();updateOrders();
   if(!state.activity?.room){airMotion();updateDetail()}
   if(state.photo)framePhoto();
-  if(!state.panel&&(state.time-mapTime>.09||mapTime<0))showSpeed();
-  if(!state.panel&&!state.activity&&(state.time-mapTime>.09||mapTime<0)){updateLocation();worldLabel();updateGoal();if(state.run)runBar();drawMini();mapTime=state.time}
-  renderer.render(playScene(),camera);
+  if(!state.panel&&!state.title&&(state.time-mapTime>.09||mapTime<0))showSpeed();
+  if(!state.panel&&!state.title&&!state.activity&&(state.time-mapTime>.09||mapTime<0)){updateLocation();worldLabel();updateGoal();if(state.run)runBar();drawMini();mapTime=state.time}
+  drawScene(playScene(),camera);
   if(!$('loading').hidden){$('loading').hidden=true;warmShaders();if(onlinePath&&location.hash==='#online'){history.replaceState(null,'',location.pathname);goOnline()}}
 }
 start();

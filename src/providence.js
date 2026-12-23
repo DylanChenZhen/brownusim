@@ -201,7 +201,7 @@ function makeRiverSurface(){
             color+=torch*light*(halo+intensity)*vec3(1.,.245,.022);
           }
         }
-        gl_FragColor=vec4(max(color,vec3(.002)),1.);
+        gl_FragColor=vec4(max(color,vec3(.002)),.56);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
@@ -223,7 +223,7 @@ function fireBowls(parent,spots,y,flames=9){
       rod(log,iron,[.78,.34,0],[1.13,.85,0],.061);
     }
   }
-  const glow=glowSet(lit,spots,{map:textureForGlow(),color:'#ff8727',opacity:.81});
+  const glow=glowSet(lit,spots,{map:drawnGlow(.13,.4),color:'#ff8727',opacity:.81});
   batch(braziers,4000);
   const cone=form('riverFlame',()=>{
     const geo=new T.ConeGeometry(1,1,7,5),pos=geo.attributes.position,shades=[];
@@ -306,7 +306,7 @@ const riverWater=new T.ShaderMaterial({
         float path=strip*(.3+2.7*gleam)*max(0.,1.-abs(depth)/15.)*smoothstep(-1.7,.7,depth);
         color+=torch*1.7*(.78/(1.+.3*dot(diff,diff))+path)*vec3(1.,.245,.022);
       }
-      gl_FragColor=vec4(max(color,vec3(.002)),1.);
+      gl_FragColor=vec4(max(color,vec3(.002)),.56);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       #include <fog_fragment>

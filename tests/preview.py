@@ -4,6 +4,8 @@ import os
 import sys
 import tempfile
 root=Path(__file__).resolve().parents[1]
+# The address that goes past the title page, straight to the Main Green. tests/start.py is about the page itself.
+GREEN='#green'
 def launch(p,gpu):
     flags=(['--use-angle=metal'] if sys.platform=='darwin' else []) if gpu else ['--disable-gpu','--enable-unsafe-swiftshader']
     return p.chromium.launch(executable_path=os.environ.get('BROWN_TEST_BROWSER') or None,
@@ -39,7 +41,7 @@ def load(b,w=1440,h=900,phone=False,init=None):
     if init:page.add_init_script(init)
     page.on("pageerror",lambda err:print('JS ERROR',err,err.stack[:1200]))
     page.on("console",lambda msg:print(msg.type,msg.text[:800]) if msg.type!='warning' or 'GL Driver' not in msg.text else None)
-    page.goto((root/'index.html').as_uri(),wait_until='load')
+    page.goto((root/'index.html').as_uri()+GREEN,wait_until='load')
     page.wait_for_selector("#loading",state='hidden',timeout=12000)
     return page
 if __name__=='__main__':

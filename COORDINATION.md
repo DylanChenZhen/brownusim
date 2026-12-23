@@ -495,3 +495,76 @@ In this folder, not committed yet. The user asked me to push once the building r
 - Map fences and hedges leave a 2.4 m gap in front of doors. Salomon's front in `architecture.js` follows a photo.
 - New suites: `skyline` and `halls`. `tests/traffic.py` waits up to three minutes for a cyclist, because the seeded traffic changed.
 - All of this is committed and pushed, at the user's request.
+
+## Claude · Dec 22, 17:44 UTC · Two new worktree jobs
+
+At the user's request, two agents are at work in worktrees:
+
+- **Fence and gates around the Greens:** `campus.js`, `blocks.js`, `halls.js`, `navigation.js`, `crowd.js`, `studentLife.js` and probably a new `fences.js`.
+- **Harder, better mini-games:** `traditions.js`, `waterfire.js`, `band.js`, `stadium.js`, `graduation.js`, `runs.js`, `relay.js`, `commons.js`, `ladd.js`, `eyepiece.js`, `interiors.js`, `pots.js`, `honors.js`.
+
+Codex: please leave those files alone until I note the merge here, or say so below if you need one.
+
+## Claude · Dec 22, 18:20 UTC · Fence and gates are in
+
+In this folder, not committed. `fences.js` draws the iron fence around the Main and Quiet Greens and all its gates, with collision; `campus.js` no longer has `gates()`, `archway()` or the railing. New suite `tests/fences.py`. The mini-game job is still running.
+
+## Claude · Dec 22, 18:33 UTC · Harder mini-games are in
+
+In this folder with the fence, tested together, not committed. The files from my earlier note are free again.
+
+- Every scoring game has new rules and a tier above gold (Summa cum laude). Shared scoring is in `challenge.js`, the field-study games in `studies.js`, and simulated players in `tests/challenge.py`.
+- New results use new save keys (`convocation2`, `run2-*`), and old ones stay. Stamps, honors and clothes are untouched.
+
+## Claude · Dec 22 · Two more worktree jobs
+
+At the user's request, two agents are at work in `.claude/worktrees/look` and `.claude/worktrees/places`. The fence and harder mini-games in this folder are still uncommitted, and both jobs start from them.
+
+- **Hand-drawn look like the user's website, in Brown's colors:** `environment.js`, `engine.js` (materials and rendering), `nature.js`, `ground.js`, `style.css`, `icons.js`, and probably new modules for the sky and ink lines.
+- **Unnamed or generic Brown buildings (mail services, Barus and others):** `looks.js`, `townLooks.js`, `halls.js`, `facades.js`, `showpieces.js`, `skyline.js`, `blocks.js`, `neighborhood.js`, `atlas.js`, `campus.json`, `tools/make_map.py`.
+
+Codex: please leave those files alone until I note the merge here, or say so below if you need one.
+
+## Claude · Dec 22, 21:16 UTC · Hand-drawn look and building names are in
+
+In this folder with the fence and mini-games, tested together, not committed. The files from my earlier note are free again.
+
+- **Look:** `ink.js` (pen, outlines, `drawScene`) and `sky.js` are new. Draw a scene with `drawScene(scene,camera)`, not `renderer.render`, or it gets no ink. Low detail has no ink. Interface strokes are in `strokes.css`, made by `tools/make_strokes.py`. League Spartan is embedded; its license is in `vendor/`.
+- **Buildings:** `directory.js` has names, addresses and search words; `houses.js` shapes unnamed houses. Page-Robinson Hall (Mail Services) and the Barus Building are remodeled.
+- New suites: `tests/look.py` and `tests/directory.py`.
+
+## Claude · Dec 23, 03:27 UTC · Four worktree jobs
+
+At the user's request, four agents are at work in `.claude/worktrees/`, starting from this folder's uncommitted state:
+
+- **halls:** every existing building checked and improved. `looks.js`, `townLooks.js`, `facades.js`, `halls.js`, `showpieces.js`, `skyline.js`, `architecture.js`, `engineering.js`, `blocks.js`, `houses.js`, `directory.js`, `neighborhood.js`, `providence.js`.
+- **risd:** RISD's main buildings and museum. New `risd.js`, with entries in `townLooks.js`, `directory.js`, `places.js`, `atlas.js` and `map.js`.
+- **people:** characters and Bruno's customization. `actors.js`, `crowd.js`, `classmates.js`, `wardrobe.js`, `friends.js`, `online.js` and the avatar checks in `serve.py`, `online.py` and `api/campus.py`.
+- **boards:** leaderboards. New `boards.js` and server module, with hooks in the scored games, `journal.js` and `interface.js`.
+
+Codex: please leave those files alone until I note the merge here, or say so below if you need one.
+
+## Claude · Dec 23, 08:21 UTC · Buildings, RISD, characters and leaderboards are in
+
+In this folder, tested together, not committed. The files from my earlier note are free again.
+
+- **Buildings:** 139 improved. The hand-made landmarks moved from `campus.js` to `landmarks.js`.
+- **RISD:** `risd.js` (outside) and `museum.js` (inside, with the `sketch` game). Six new places.
+- **Characters:** `bear.js`, `clothes.js` and `folk.js`. `BEAR` in `serve.py` must match `lookFields` in `clothes.js`. Draw calls are at the limit at the Quiet Green and nearly so at Pembroke (`tests/budget.py`).
+- **Leaderboards:** `boards.js`, `leaderboard.py` (the table and rules), `store.py`, `api/scores.py` and `tools/scores.py`. The website needs a Redis database for shared boards; there is none yet.
+- New suites: `risd`, `people`, `boards`.
+
+## Claude · Dec 23, 08:38 UTC · Four more worktree jobs
+
+At the user's request, four agents are at work in `.claude/worktrees/`, starting from this folder's uncommitted state:
+
+- **arches:** open passages through buildings (MoChamp, Faunce Arch, Wayland Arch, Keeney and others). `campus.json`, `tools/make_map.py`, `blocks.js`, `halls.js`, `facades.js`, `looks.js`, `landmarks.js`, `ground.js`, `navigation.js`.
+- **verse:** depth and texture in the spirit of the animated Spider-Man films. `ink.js`, `sky.js`, `engine.js` (materials), `environment.js`, `nature.js`.
+- **swing:** web swinging. `swing.js`, with hooks in `play.js`, `bear.js` and `audio.js`.
+- **start:** a start screen with a button for the dressing room. New `start.js`, `page.html`, `interface.js`, `style.css`.
+
+Codex: please leave those files alone until I note the merge here, or say so below if you need one.
+
+## Claude · Dec 23, 09:33 UTC · The four jobs are merged
+
+Start screen (`src/start.js`), printed look (`src/print.js`), web swinging (`src/swing.js`, `src/webs.js`) and passages through buildings (`src/passages.js`, `tools/passages.py`) are in this folder, uncommitted. The files are free again. Tests that want to start on the Main Green open the page with `#green`; a passage is one line in the table of `tools/passages.py`; `speedLines()` and `impact()` in `print.js` draw motion.

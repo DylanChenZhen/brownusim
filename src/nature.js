@@ -1,26 +1,27 @@
 const bark=['#583628','#623b2a','#593327','#71412a'];
 const leafColors={
-  Fall:['#e5511b','#ef8216','#ffb820','#b82f16','#ea6220','#bfd043','#90ae3b'],
-  Winter:['#dceaf1','#e7f0f4','#d0e3ed','#bdd6e7','#dbe6ee','#e4eff6','#698878'],
-  Spring:['#f9aabc','#a4d338','#bade50','#f09bb1','#ffced0','#73ba40','#4d9c44'],
-  Summer:['#5ca42a','#80be2a','#9cd33a','#3e8e35','#76ae26','#9cc13b','#579537']
+  Fall:['#d9541f','#e58a2a','#f2b941','#b8321c','#dd6a2a','#c3bd52','#98a04a'],
+  Winter:['#ebeeee','#f6f3ea','#dfe6e8','#cdd9df','#e8ebea','#f1f0ea','#7d9084'],
+  Spring:['#f0aeb4','#b4c765','#c9d47c','#e79ba6','#f8d3cc','#8fb060','#6f9a5c'],
+  Summer:['#74a04a','#94b352','#aec163','#5c8a4a','#87a749','#a8b65c','#6b9150']
 };
 // Crown colours by tree colour and shade. applyWeather() sets each season's colours before the first frame.
 const treeMats=leafColors.Fall.map((color,i)=>[.74,.92,1,1.17].map(f=>paletteMat(new T.Color(color).multiplyScalar(f))));
 // Trees share a few shapes: a full elm, a rounder one and a slender street tree, each with a simple version for the
 // distance. Up to a few thousand are placed, and packForest() draws those in view.
-const forest=[], treeKinds=[], leafShades=[.8,.95,1.06,1.2].map(k=>new T.MeshLambertMaterial({color:new T.Color(k,k,k)}));
+const forest=[], treeKinds=[], leafShades=[.86,.96,1.03,1.12].map(k=>new T.MeshLambertMaterial({color:new T.Color(k,k,k)}));
 const woodMat=persistent('#ffffff',{vertexColors:true}),crownMat=persistent('#ffffff',{vertexColors:true});
 // Leaves, branches and trunks between the camera and Bruno dissolve, so the camera need not dodge every tree and a
 // flight among them never hides him.
 // updateCamera() sets how far that reaches; other cameras leave it at 0.
-const leafGap={value:0};
+const leafGap={value:0},leafSide={value:2.6}; // Off to the sides only the nearest leaves go, and more of them on a web.
+woodMat.defines={LOOSE:''};crownMat.defines={LOOSE:''};
 woodMat.onBeforeCompile=crownMat.onBeforeCompile=s=>{
-  s.uniforms.leafGap=leafGap;
-  s.fragmentShader='uniform float leafGap;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+  s.uniforms.leafGap=leafGap;s.uniforms.leafSide=leafSide;
+  s.fragmentShader='uniform float leafGap,leafSide;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 if(leafGap>0.){
   float away=length(vViewPosition),aside=length(vViewPosition.xy/away-vec2(0.,.08)),grain=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
-  if(away<mix(leafGap,min(leafGap,2.6),smoothstep(.1,.32,aside))*(.88+.12*grain))discard;
+  if(away<mix(leafGap,min(leafGap,leafSide),smoothstep(.1,.32,aside))*(.88+.12*grain))discard;
 }`);
 };
 function tree(x,z,size=1,color=floor(rnd(0,7)),sparse=false){
@@ -72,7 +73,13 @@ function treeParts(sculpt,sparse){
     if(!set.has(o.geometry))set.set(o.geometry,[]);
     set.get(o.geometry).push([o.matrixWorld.clone(),o.material.color]);
   });
-  return sets.map(set=>mergeShapes([...set],tinted).geometry);
+  const parts=sets.map(set=>mergeShapes([...set],tinted).geometry);
+  // Light the crown as one round mass with lobes, not facet by facet: a lit side and a shaded side.
+  const at=parts[1].attributes.position,nor=parts[1].attributes.normal,hub=V(0,sparse?9.6:10.4,0),v=V(0,0,0),w=V(0,0,0),lobe=V(0,0,0);let i=0;
+  for(const [geo,list] of sets[1])for(const [m] of list)for(let k=0;k<geo.attributes.position.count;k++,i++){
+    v.fromBufferAttribute(at,i);w.copy(v).sub(hub).normalize();lobe.setFromMatrixPosition(m);v.sub(lobe).normalize().addScaledVector(w,.9).normalize().toArray(nor.array,i*3);
+  }
+  return parts;
 }
 const treeNear=()=>detailLevel()==='Low'?48:75, treeReach=()=>({Low:120,High:420})[detailLevel()]??320;
 const nearTrees=160;
@@ -91,19 +98,19 @@ function growForest(){
   plantGroves();
 }
 // In the distance a tree is a trunk and one faceted crown, in the mesh of its chunk.
-const groveShape=[],groveMat=persistent('#ffffff',{vertexColors:true,flatShading:true});
+const groveShape=[],groveMat=persistent('#ffffff',{vertexColors:true});groveMat.defines={LOOSE:''};
 function plantGroves(){
   const crown=new T.IcosahedronGeometry(1,0).attributes.position,sets=new Map();
   for(const t of forest){
     if(!sets.has(t.chunk))sets.set(t.chunk,{pos:[],nor:[],uv:[],col:[],index:[],trees:[]});
-    const {pos,col,trees}=sets.get(t.chunk),k=t.size,wide=t.kind===2?3.6:5.4,turn=t.turn;trees.push(t);
+    const {pos,nor,col,trees}=sets.get(t.chunk),k=t.size,wide=t.kind===2?3.6:5.4,turn=t.turn;trees.push(t);
     for(let i=0;i<crown.count;i++){
       const x=crown.getX(i)*wide*k,z=crown.getZ(i)*wide*k,y=crown.getY(i);
-      pos.push(t.x+x*cos(turn)-z*sin(turn),t.y+(10.4+y*4.9)*k,t.z+x*sin(turn)+z*cos(turn));col.push(1,1,1);
+      pos.push(t.x+x*cos(turn)-z*sin(turn),t.y+(10.4+y*4.9)*k,t.z+x*sin(turn)+z*cos(turn));slopeV.set(x*cos(turn)-z*sin(turn),y*wide*k,x*sin(turn)+z*cos(turn)).normalize();nor.push(slopeV.x,slopeV.y,slopeV.z);col.push(1,1,1);
     }
     for(let i=0;i<3;i++){
       const a=turn+i*TAU/3,b=a+TAU/3,w=.5*k,p=(q,y)=>pos.push(t.x+sin(q)*w,t.y+y*k,t.z+cos(q)*w);
-      p(a,0);p(b,0);p(b,7);p(a,0);p(b,7);p(a,7);for(let j=0;j<6;j++)col.push(.11,.04,.022);
+      p(a,0);p(b,0);p(b,7);p(a,0);p(b,7);p(a,7);for(let j=0;j<6;j++){col.push(.11,.04,.022);nor.push(sin(a+TAU/6),0,cos(a+TAU/6))}
     }
   }
   cityPart('grove',groveMat,[...sets]);
@@ -175,7 +182,7 @@ function bench(x,z,a){
   for(let i=0;i<5;i++)box(g,'#874930',0,.5,-.29+i*.15,3,.09,.13);
   for(let i=0;i<4;i++)box(g,'#884627',0,.72+i*.16,-.35-i*.038,3,.135,.08).rotation.x=-.17;
 }
-const litterMats=leafColors.Fall.slice(0,5).map(c=>persistent(c,{side:T.DoubleSide}));
+const litterMats=leafColors.Fall.slice(0,5).map(c=>persistent(c,{side:T.DoubleSide,depthWrite:false}));
 function leafGeo(){
   return form('maple',()=>{
     const s=new T.Shape();
@@ -195,6 +202,8 @@ function litter(x,z,y,s,p=scene){
   m.castShadow=false;return m;
 }
 const hedge=persistent('#58823a'),sage=persistent('#87a83a');
+// Blades of grass are strokes themselves. Without depth of their own they get no contour.
+const grassMats=['#58823a','#87a83a'].map(c=>persistent(c,{depthWrite:false}));
 function shrub(x,z,r=1){
   const g=group(scenery,x,0,z);
   shade(g,0,0,r*3.19,r*2.5);
@@ -225,7 +234,7 @@ function dressGreens(){
         const q=spot(x,X,z,Z);if(!q)continue;
         const h=rnd(.055,.169),y=elevation(...q)-elevation(q[0],q[1]);
         for(let k=-1;k<=1;k+=2){
-          const o=mesh(scenery,form('blade',()=>new T.ConeGeometry(1,1,3)),(i%3===0)?hedge:sage,q[0]+k*.046,h*.39+y,q[1],.043,h,.025);
+          const o=mesh(scenery,form('blade',()=>new T.ConeGeometry(1,1,3)),grassMats[+(i%3>0)],q[0]+k*.046,h*.39+y,q[1],.043,h,.025);
           o.rotation.z=-k*.41;o.castShadow=false;
         }
         if(i%19===0)ball(scenery,pick([white,'#ffd050',white]),q[0],h,q[1],.074,.038,.072,0).castShadow=false;

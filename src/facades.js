@@ -5,7 +5,7 @@
 const windowKinds=['sash','two','one','many','arch','segment','pair','triple','tudor','lancet','punched','ribbon','curtain','slit','factory','office',
   'shop','round','blind','louvre','door','doors','garage','chicago','palladian','pediment','deep','lunette','attic','open','grille','balcony'];
 const windowCell=Object.fromEntries(windowKinds.map((k,i)=>[k,i]));
-const wallKinds={plain:0,brick:1,clap:2,shingle:3,ashlar:4,rubble:5,panel:6,seam:7,concrete:8,slate:9,roman:10};
+const wallKinds={plain:0,brick:1,clap:2,shingle:3,ashlar:4,rubble:5,panel:6,seam:7,concrete:8,slate:9,roman:10,deck:11};
 const windowArt=texture(1024,1024,(c,W)=>{
   c.fillStyle='#000';c.fillRect(0,0,W,W);
   const T=(x,y,w,h,k=1)=>{c.fillStyle='rgb('+round(255*k)+',0,255)';c.fillRect(x,y,w,h)},G=(x,y,w,h,k=1)=>{c.fillStyle='rgb(0,'+round(255*k)+',255)';c.fillRect(x,y,w,h)};
@@ -67,7 +67,7 @@ vec2 courses(vec2 m,float l,float h,float shift,float joint,vec2 w){
 vec3 wallColor(vec3 c,vec2 m,float kind,vec2 w){
   float s=max(w.x,w.y);vec2 k;
   if(kind<.5)return c;
-  if(kind<1.5){c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.8)*1.1;k=courses(m,.58,.2,.5,.012,w)*(1.-smoothstep(.07,.3,s));return c*(1.+(k.x-.5)*.3)+k.y*.09*vec3(.9,.75,.62);}
+  if(kind<1.5){c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.7)*vec3(1.1,1.08,1.04);k=courses(m,.58,.2,.5,.012,w)*(1.-smoothstep(.07,.3,s));return c*(1.+(k.x-.5)*.3)+k.y*.09*vec3(.9,.75,.62);}
   if(kind<2.5){float y=fract(m.y/.2),f=1.-smoothstep(.06,.2,w.y);return c*(1.-f*(.3*smoothstep(.8,1.,y)-.07*y));}
   if(kind<3.5){k=courses(m,.24,.26,.37,.008,w)*(1.-smoothstep(.07,.26,s));return c*(1.+(k.x-.5)*.26-k.y*.24);}
   if(kind<4.5){k=courses(m,1.15,.52,.5,.012,w)*(1.-smoothstep(.2,.7,s));return c*(1.+(k.x-.5)*.13-k.y*.22);}
@@ -76,23 +76,45 @@ vec3 wallColor(vec3 c,vec2 m,float kind,vec2 w){
   if(kind<7.5){float x=fract(m.x/.46),f=1.-smoothstep(.1,.34,w.x);return c*(1.-f*(.24*smoothstep(.82,.95,x)-.1*(1.-smoothstep(.0,.12,x))));}
   if(kind<8.5){k=courses(m,2.4,1.2,0.,.014,w)*(1.-smoothstep(.3,1.,s));return c*(1.+(k.x-.5)*.08-k.y*.14);}
   if(kind<9.5){k=courses(m,.34,.3,.5,.01,w)*(1.-smoothstep(.1,.32,s));return c*(1.+(k.x-.5)*.34-k.y*.26);}
+  if(kind>10.5){
+    // A flat roof: felt in long strips, mended here and there.
+    k=courses(m,8.6,1.9,.37,.035,w);float seen=1.-smoothstep(.5,1.5,s);
+    c*=1.+((k.x-.5)*.13-k.y*.2)*seen;
+    vec2 at=m/9.5,i=floor(at),r=vec2(speck(i+3.7),speck(i.yx+8.1)),q=abs(at-i-.3-.4*r)*9.5-vec2(.7,.45)-1.3*r.yx,p=smoothstep(w,-w,q);
+    float patch1=p.x*p.y*step(.42,speck(i+1.3)),rim=patch1*smoothstep(-.13,-.06,max(q.x,q.y));
+    return c*(1.+patch1*(r.x>.5?.09:-.14)-rim*.2*seen);
+  }
   k=courses(m,1.,.13,.5,.008,w)*(1.-smoothstep(.05,.2,s));return c*(1.+(k.x-.5)*.2-k.y*.12);
 }
 float paneGlow;
 `+s.fragmentShader.replace('#include <color_fragment>',`
-vec2 wide=fwidth(vFace);float kind=floor(vGrid.z+.05),tone=floor(fract(vGrid.z+.05)*10.);
+vec2 wide=fwidth(vFace);float kind=floor(vGrid.z+.05),tone=floor(fract(vGrid.z+.05)*10.),luck=floor(vGrid.w+.5),eave=floor(luck/100.)*.1;luck-=eave*1000.;
 vec3 face=wallColor(vColor.rgb,vFace,kind,wide);paneGlow=0.;
 if(vPane.x>-.5){
   vec2 g=vFace/vGrid.xy,id=floor(g),size=vec2(vPane.y,vPane.w),r=(fract(g)-vec2(.5-vPane.y*.5,vPane.z))/size;
   float cell=floor(vPane.x+.5);vec2 from=vec2(mod(cell,8.),floor(cell/8.));
   vec3 a=textureGrad(windowArt,(from+clamp(r,.004,.996))/8.,dFdx(vFace)/vGrid.xy/size/8.,dFdy(vFace)/vGrid.xy/size/8.).rgb;
   a*=step(0.,r.x)*step(r.x,1.)*step(0.,r.y)*step(r.y,1.);
+  // The light comes from the upper left: what stands there throws a flat shadow on the wall and into the glass.
+  vec2 up=r+vec2(-.075,.13)/(size*vGrid.xy);
+  vec3 over=textureGrad(windowArt,(from+clamp(up,.004,.996))/8.,dFdx(vFace)/vGrid.xy/size/8.,dFdy(vFace)/vGrid.xy/size/8.).rgb*step(0.,up.x)*step(up.y,1.);
+  float near=1.-smoothstep(.05,.16,max(wide.x,wide.y));
+  over*=step(up.x,1.)*step(0.,up.y);
   vec2 far=fwidth(g);a=mix(a,textureLod(windowArt,(from+.5)/8.,6.).rgb*size.x*size.y,smoothstep(.35,.9,max(far.x,far.y)));
-  float luck=speck(id+vGrid.w);
+  luck=speck(id+floor(luck+.5));
   vec3 glass=tone<.5?vec3(.028,.052,.082):tone<1.5?vec3(.075,.15,.19):tone<2.5?vec3(.05,.13,.12):tone<3.5?vec3(.05,.036,.026):vec3(.2,.3,.36);
   glass*=.75+.5*luck;glass+=vec3(.05,.085,.11)*smoothstep(.45,1.,r.y)*(1.+tone*.35);
-  face=face*(1.-a.b)+vTrim*a.r+glass*a.g;paneGlow=a.g*step(luck,.44);
+  // Some have a blind pulled part of the way down, others curtains at the sides.
+  if(cell<8.5||cell>23.5&&cell<25.5){
+    float own=fract(luck*17.3),drawn=own<.3?step(1.-.2-own,r.y):own<.52?step(.27,abs(r.x-.5)):0.;
+    glass=mix(glass,vec3(.52,.44,.33)*(.7+.5*luck),drawn*.8);
+  }
+  glass*=1.-.45*near*over.r;
+  face*=1.-.4*near*max(0.,over.b-a.b);
+  face=face*(1.-a.b)+vTrim*a.r+glass*a.g+vec3(.019,.016,.021)*max(0.,a.b-a.r-a.g);paneGlow=a.g*step(luck,.44);
 }
+// The flat shadow under the eaves.
+if(eave>0.){float d=eave-vFace.y,s=max(wide.y,.01);face*=1.-.34*smoothstep(-s,s,d)*(1.-smoothstep(.55-s,.55+s,d));}
 diffuseColor.rgb*=face;`).replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=paneGlow;');
 };
 const hallParts=[['pane',4],['grid',4],['trim',3]];
@@ -101,10 +123,10 @@ const hallParts=[['pane',4],['grid',4],['trim',3]];
 const hallSurface=(x,z)=>{const set=surface(chunkAt(x,z),'hall');for(const [k] of hallParts)set[k]??=[];return set};
 const tintOf=(()=>{const known=new Map();return c=>{if(!known.has(c))known.set(c,new T.Color(c));return known.get(c)}})();
 // A flat face of three or four corners, each [x, y, z, u, v] with u and v in metres.
-function hallFace(set,pts,color,kind,win){
+function hallFace(set,pts,color,kind,win,eave=0){
   const [a,b,c]=pts,ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
   let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
-  const tint=tintOf(color),trim=win?tintOf(win.trim):tint,pane=win?[windowCell[win.kind],win.w,win.sill,win.h]:[-1,0,0,0],grid=win?[win.bay,win.floor,kind+(win.tone||0)/10,win.seed||0]:[1,1,kind,0];
+  const tint=tintOf(color),trim=win?tintOf(win.trim):tint,pane=win?[windowCell[win.kind],win.w,win.sill,win.h]:[-1,0,0,0],grid=win?[win.bay,win.floor,kind+(win.tone||0)/10,(win.seed||0)+eave*100]:[1,1,kind,eave*100];
   for(let i=1;i<pts.length-1;i++)for(const p of [a,pts[i],pts[i+1]]){
     set.pos.push(p[0],p[1],p[2]);set.nor.push(nx,ny,nz);set.uv.push(p[3],p[4]);set.col.push(tint.r,tint.g,tint.b);
     set.pane.push(...pane);set.grid.push(...grid);set.trim.push(trim.r,trim.g,trim.b);
@@ -112,13 +134,15 @@ function hallFace(set,pts,color,kind,win){
 }
 // An upright wall from a to b, clockwise from above. `zero` is the floor that its windows count from.
 let wallSeed=0;
+// Where the cornice of the building being drawn meets its walls. They are in shadow just below it.
+let eaveLine=null;
 function hallWall(set,a,b,low,high,color,kind,win,zero=low){
   const l=hypot(b[0]-a[0],b[1]-a[1]);if(l<.02||high-low<.02)return;
-  const put=win&&l>.9?(()=>{
+  const put=win&&l>.55?(()=>{
     const n=win.count??max(1,round(l/win.bay)),bay=l/n,full=win.w>=win.bay*.97;
-    return {...win,bay,w:full?1:min(win.w/bay,.86),sill:win.sill/win.floor,h:win.h/win.floor,seed:(wallSeed=(wallSeed+7.31)%97)};
+    return {...win,bay,w:full?1:min(win.w/bay,.86),sill:win.sill/win.floor,h:win.h/win.floor,seed:(wallSeed=(wallSeed+7)%97)};
   })():null;
-  hallFace(set,[[b[0],low,b[1],l,low-zero],[a[0],low,a[1],0,low-zero],[a[0],high,a[1],0,high-zero],[b[0],high,b[1],l,high-zero]],color,kind,put);
+  hallFace(set,[[b[0],low,b[1],l,low-zero],[a[0],low,a[1],0,low-zero],[a[0],high,a[1],0,high-zero],[b[0],high,b[1],l,high-zero]],color,kind,put,eaveLine===null||high<eaveLine-.6?0:clamp(round((eaveLine-zero)*10),0,999));
 }
 const pairsOf=p=>Array.from({length:p.length/2},(_,i)=>[p[i*2],p[i*2+1]]);
 const eachEdge=(q,f)=>q.forEach((a,i)=>f(a,q[(i+1)%q.length],i));
@@ -180,6 +204,8 @@ function quoins(set,q,low,high,color,h=.44){
 }
 // A low wall that blocks a walker and is found by the grid, but is no part of the map's outlines.
 const hallSolids=[]; // Porches, steps and bays.
+// Tall parts can be swung from; low ones are only solid.
+const partWall=(q,low,top,name)=>top-low<5||min(...[0,1].map(i=>max(...q.map(p=>p[i]))-min(...q.map(p=>p[i]))))<2?solidPart(q,low,top-low):skyWall(q,low,top,name);
 function solidPart(q,low,h){
   const p=new Float32Array(q.flat()),xs=q.map(a=>a[0]),zs=q.map(a=>a[1]),l=min(...xs),r=max(...xs),n=min(...zs),s=max(...zs);
   const wall={x:(l+r)/2,z:(n+s)/2,l,r,n,s,w:r-l,d:s-n,h,base:low,poly:p,placed:true,name:''};barriers.push(wall);addWall(wall);hallSolids.push(wall);return wall;
@@ -193,15 +219,16 @@ function wingsOf(q,box,limit=6){
   for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){
     const u=box.a+(i+.5)*du,v=box.c+(j+.5)*dv;if(insidePolygon(p,u*box.cx-v*box.cz,u*box.cz+v*box.cx)){inside[j*nu+i]=left[j*nu+i]=1;todo++}
   }
-  const wings=[],all=todo;
+  const wings=[],all=todo,m=nu+1,sum=new Int32Array(m*(nv+1));
   while(wings.length<limit&&todo>all*.05){
     // The largest full rectangle, by how much of it is still open.
     let best=null;const run=new Int32Array(nu);
+    for(let j=0;j<nv;j++)for(let i=0,row=0;i<nu;i++){row+=left[j*nu+i];sum[(j+1)*m+i+1]=sum[j*m+i+1]+row}
     for(let j=0;j<nv;j++){
       for(let i=0;i<nu;i++)run[i]=inside[j*nu+i]?run[i]+1:0;
       for(let i=0;i<nu;i++)if(run[i])for(let k=i,h=run[i];k<nu&&run[k];k++){
         h=min(h,run[k]);const size=h*(k-i+1);if(best&&size<=best.gain)continue;
-        let gain=0;for(let y=j-h+1;y<=j;y++)for(let x=i;x<=k;x++)gain+=left[y*nu+x];
+        const y=(j-h+1)*m,Y=(j+1)*m,gain=sum[Y+k+1]-sum[y+k+1]-sum[Y+i]+sum[y+i];
         if(!best||gain>best.gain+.5||gain===best.gain&&size>best.size)best={gain,size,i,k,y:j-h+1,j};
       }
     }
@@ -265,12 +292,21 @@ function mansard(set,q,y,rise,color,slate=9,deep=1.1,top='#6d6a6c'){
   eachEdge(q,(a,b,i)=>{const c=up[i],d=up[(i+1)%up.length];slopeFace(set,[[a[0],y,a[1]],[b[0],y,b[1]],[d[0],y+rise,d[1]],[c[0],y+rise,c[1]]],color,slate)});
   capRoof(set,up,y+rise,top);return up;
 }
-function capRoof(set,q,y,color,holes=[],kind=0){
-  triangles(new Float32Array(q.flat()),holes,t=>hallFace(set,(()=>{const f=t.map(([x,z])=>[x,y,z,x,z]),[a,b,c]=t;return (b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1])>0?f.reverse():f})(),color,kind));
+// Its strips run along the longest side.
+function capRoof(set,q,y,color,holes=[],kind=wallKinds.deck){
+  let long=0,ux=1,uz=0;eachEdge(q,(a,b)=>{const l=hypot(b[0]-a[0],b[1]-a[1]);if(l>long){long=l;ux=(b[0]-a[0])/l;uz=(b[1]-a[1])/l}});
+  triangles(new Float32Array(q.flat()),holes,t=>hallFace(set,(()=>{const f=t.map(([x,z])=>[x,y,z,x*ux+z*uz,z*ux-x*uz]),[a,b,c]=t;return (b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1])>0?f.reverse():f})(),color,kind));
 }
 // A dormer whose window stands at x, z and looks along nx, nz; its sides run back into the roof.
 function dormer(set,trimSet,x,z,nx,nz,y,{w=1.4,h=1.7,back=2.4,kind='gable',wall='#f1ece0',roof='#55525a',win='sash',trim='#f4efe4',tone=0}){
   const at=axes(x,z,nz,-nx),q=oblong(at,-w/2,w/2,-back,0),pane={kind:win,trim,bay:w,count:1,w:w*.72,h:h*.84,sill:h*.08,floor:h,tone};
+  if(kind==='cant'){
+    // Three windows round a canted front, under a low hipped roof.
+    const c=w*.27,e=.14,t=y+h,ring=k=>[at(-w/2-k,-back),at(-w/2-k,-c-k*.4),at(-w/2+c-k*.4,k),at(w/2-c+k*.4,k),at(w/2+k,-c-k*.4),at(w/2+k,-back)],p=ring(0),o=ring(e);
+    for(let i=0;i<5;i++){const [a,b]=[p[i],p[i+1]],l=hypot(b[0]-a[0],b[1]-a[1]);hallWall(set,a,b,y,t,wall,0,i>0&&i<4?{...pane,bay:l,w:l*.8}:null)}
+    const r=ring(-w*.3).map(([X,Z])=>[X,t+.5,Z]);skyTint.set(trim);for(let i=0;i<5;i++)roofFace(trimSet,[[o[i][0],t-.05,o[i][1]],[o[i+1][0],t-.05,o[i+1][1]],[o[i+1][0],t+.14,o[i+1][1]],[o[i][0],t+.14,o[i][1]]],skyTint);
+    skyTint.set(roof);for(let i=0;i<5;i++)roofFace(trimSet,[[o[i][0],t+.14,o[i][1]],[o[i+1][0],t+.14,o[i+1][1]],r[i+1],r[i]],skyTint);roofFace(trimSet,r,skyTint);return;
+  }
   hallWall(set,q[2],q[3],y,y+h,wall,0,pane);hallWall(set,q[1],q[2],y,y+h,roof,3);hallWall(set,q[3],q[0],y,y+h,roof,3);
   const P=(u,v,k)=>{const [a,b]=at(u,v);return [a,k,b]},e=.16,t=y+h;skyTint.set(roof);
   if(kind==='gable'||kind==='ped'){
@@ -285,7 +321,10 @@ function dormer(set,trimSet,x,z,nx,nz,y,{w=1.4,h=1.7,back=2.4,kind='gable',wall=
   }else roofFace(trimSet,[P(-w/2-e,e,t),P(w/2+e,e,t),P(w/2+e,-back,t+(kind==='shed'?.5:.05)),P(-w/2-e,-back,t+(kind==='shed'?.5:.05))],skyTint);
 }
 function chimney(set,trimSet,x,z,ux,uz,low,high,w=1.1,d=.7,color='#8d4334',cap='#c9bfae'){
-  const at=axes(x,z,ux,uz),q=oblong(at,-w/2,w/2,-d/2,d/2);eachEdge(q,(a,b)=>hallWall(set,a,b,low,high,color,1));prism(trimSet,oblong(at,-w/2-.1,w/2+.1,-d/2-.1,d/2+.1),high-.05,high+.2,cap);
+  const at=axes(x,z,ux,uz),q=oblong(at,-w/2,w/2,-d/2,d/2);eachEdge(q,(a,b)=>hallWall(set,a,b,low,high,color,1));
+  // A corbelled head, a stone cap and clay pots.
+  skyTint.set(color).multiplyScalar(.8);prism(trimSet,oblong(at,-w/2-.1,w/2+.1,-d/2-.1,d/2+.1),high-.42,high-.05,'#'+skyTint.getHexString());prism(trimSet,oblong(at,-w/2-.16,w/2+.16,-d/2-.16,d/2+.16),high-.05,high+.14,cap);
+  if(w<2.6)for(const s of w>.9?[-1,1]:[0]){const [px,pz]=at(s*w*.24,0);prism(trimSet,ringOf(px,pz,.15,6),high+.14,high+.58,'#a8694c')}
 }
 // A little tower on a roof: 'square' or 'octagon', with a dome, a hipped cap or a spire.
 function cupola(set,trimSet,x,z,y,{r=1.5,h=2.4,base=1,n=8,cap='dome',color='#f4efe4',roof='#d3a83f',win='arch',spike=1.6,turn=PI/8,ux=1,uz=0}){
@@ -311,6 +350,12 @@ const porchParts={
     for(const [x,z] of row)solidPart(ringOf(x,z,r*1.3,4,PI/4),o.floor-.5,h+.5);
     prism(o.trimSet,oblong(o.at,-half,half,-.05,d),o.floor+h,o.floor+h+.42,color);prism(o.trimSet,oblong(o.at,-half-.14,half+.14,-.05,d+.14),o.floor+h+.42,o.floor+h+.56,color);
     if(top==='ped')o.pediment(half+.14,d+.14,o.floor+h+.56,w*.2,color,roof);
+    if(top==='arch'){
+      // A barrel roof, its front filled in.
+      const y=o.floor+h+.56,R=half+.14,H=w*.2,P=(a,v)=>{const [x,z]=o.f(-R*cos(a),v);return [x,y+sin(a)*H,z]},n=8,face=[];
+      for(let i=0;i<=n;i++)face.push(P(i*PI/n,d+.14));skyTint.set(color);roofFace(o.trimSet,face,skyTint);
+      skyTint.set(roof??color);for(let i=0;i<n;i++)roofFace(o.trimSet,[P(i*PI/n,d+.2),P((i+1)*PI/n,d+.2),P((i+1)*PI/n,-.05),P(i*PI/n,-.05)],skyTint);
+    }
     if(top==='rail')railings(o.trimSet,[o.f(-half+.1,.1),o.f(-half+.1,d-.05),o.f(half-.1,d-.05),o.f(half-.1,.1)],o.floor+h+.56,.75,color);
   },
   // A house porch: posts, a rail either side of the steps and a low roof.
@@ -350,6 +395,20 @@ const porchParts={
     if(canopy)prism(o.trimSet,oblong(o.at,-w/2-.3,w/2+.3,-.05,d),o.y+h,o.y+h+.24,color);
   }
 };
+// An iron lantern on a wall, u metres from the door.
+function wallLantern({trimSet,spot:p,floor},u,y=1.95){
+  if(abs(u-p.mid)>p.l/2-.35)return;
+  const o=(k,a,b)=>oblong((s,t)=>[p.x+p.ux*(u+s)+p.nx*t,p.z+p.uz*(u+s)+p.nz*t],-k,k,a,b);
+  prism(trimSet,o(.05,-.02,.2),floor+y+.42,floor+y+.48,'#26262a');prism(trimSet,o(.11,.1,.32),floor+y,floor+y+.34,'#f0c766');
+  prism(trimSet,o(.15,.06,.36),floor+y+.34,floor+y+.42,'#26262a');prism(trimSet,o(.13,.08,.34),floor+y-.05,floor+y,'#26262a');
+}
+// Iron handrails down a flight, from v0 at height y0 to v1 at y1.
+function handrail(set,f,u,v0,y0,v1,y1){
+  const P=(a,v,y)=>{const [x,z]=f(u+a,v);return [x,y,z]},iron='#2b2a2e',h=.88;skyTint.set(iron);
+  roofFace(set,[P(-.04,v0,y0+h),P(.04,v0,y0+h),P(.04,v1,y1+h),P(-.04,v1,y1+h)],skyTint);
+  for(const s of [-.04,.04])roofFace(set,s<0?[P(s,v0,y0+h),P(s,v1,y1+h),P(s,v1,y1+h-.07),P(s,v0,y0+h-.07)]:[P(s,v1,y1+h),P(s,v0,y0+h),P(s,v0,y0+h-.07),P(s,v1,y1+h-.07)],skyTint);
+  for(const [v,y] of [[v0,y0],[v1,y1]])prism(set,oblong(f,u-.035,u+.035,v-.035,v+.035),y-.1,y+h,iron);
+}
 // A landing or step: drawn down to the ground, but as a wall low enough to stand on (see standCap in play.js).
 function tread(set,q,low,top,color){prism(set,q,low,top,color);solidPart(q,top-1,1).step=true}
 function raisePorch(set,trimSet,spot,o){
@@ -359,14 +418,15 @@ function raisePorch(set,trimSet,spot,o){
     steps(half,d,off=0,open=half){
       // The landing, then steps of at most 30 cm down to the ground, clear of anything that passes by.
       if(o.flat)return;const n=max(0,Math.ceil((floor-y-.02)/.3)-1),room=onWayTools(x,z,nx,nz,ux,uz,half,d)?d:min(d,.9),stone=o.step||'#b9ad9c';
-      const lie=(u,v)=>elevation(...f(off+u,v)),rise=(floor-y)/(n+1),deep=min(y,lie(-half,room),lie(half,room))-.3;
+      const lie=(u,v)=>elevation(...f(off+u,v)),rise=(floor-y)/(n+1),deep=min(y,lie(-half,room),lie(half,room))-.3;let flight=0;
       tread(trimSet,oblong(f,off-half,off+half,-.1,room),deep,floor,stone);
       // On a slope the flight goes on below the threshold, as far as the street.
       for(let i=1;i<=16;i++){
         const v=room+(i-.5)*.32,t=floor-i*rise,low=min(lie(-open,v),lie(open,v),lie(0,v));
         if(i>n&&(t<lie(0,v)+.06||gapTo(...f(off,v+.2),streetsNear(x,z,12))<.2))break;
-        tread(trimSet,oblong(f,off-open-.1,off+open+.1,room+(i-1)*.32,room+i*.32),min(low,t)-.3,t,stone);
+        tread(trimSet,oblong(f,off-open-.1,off+open+.1,room+(i-1)*.32,room+i*.32),min(low,t)-.3,t,stone);flight=i;
       }
+      if(flight>1&&o.rails!==0)for(const s of [-1,1])handrail(trimSet,f,off+s*(open-.02),room-.06,floor,room+flight*.32-.12,floor-flight*rise);
     },
     pediment(half,d,low,h,color,roof){
       const P=(u,v,k)=>{const [a,b]=f(u,v);return [a,k,b]};skyTint.set(roof??color);roofFace(trimSet,[P(-half-.08,d+.08,low),P(-half-.08,-.05,low),P(0,-.05,low+h),P(0,d+.08,low+h)],skyTint);roofFace(trimSet,[P(half+.08,-.05,low),P(half+.08,d+.08,low),P(0,d+.08,low+h),P(0,-.05,low+h)],skyTint);
@@ -382,6 +442,6 @@ function raisePorch(set,trimSet,spot,o){
 }
 // Whether a landing `d` deep leaves the streets and walks beside it free. A walk that ends at the door may touch it.
 function onWayTools(x,z,nx,nz,ux,uz,half,d){
-  for(const s of [-1,1])for(const v of [.5,1])if(roads.some(r=>{for(let i=0;i<r.p.length-2;i+=2)if(segmentGap(x+ux*s*half+nx*(d*v+.9),z+uz*s*half+nz*(d*v+.9),[r.p[i],r.p[i+1],r.p[i+2],r.p[i+3],r.w/2])<.2)return true}))return false;
+  for(const s of [-1,1])for(const v of [.5,1])if(roads.some(r=>{for(let i=0;i<r.p.length-2;i+=2)if((r.p[i]-x)*(r.p[i+2]-x)<400+20*abs(r.p[i+2]-r.p[i])&&(r.p[i+1]-z)*(r.p[i+3]-z)<400+20*abs(r.p[i+3]-r.p[i+1])&&segmentGap(x+ux*s*half+nx*(d*v+.9),z+uz*s*half+nz*(d*v+.9),[r.p[i],r.p[i+1],r.p[i+2],r.p[i+3],r.w/2])<.2)return true}))return false;
   return true;
 }

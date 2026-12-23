@@ -212,7 +212,7 @@ function keepAlbumPhoto(){
   try{
     drawCamera(frame.getContext('2d'),scene,lens,1024,768);
     storePrint(stop,frame);
-  }finally{renderer.render(scene,camera)}
+  }finally{drawScene(scene,camera)}
   closePanel();albumPanel(index,true);fx('stamp');
 }
 
@@ -244,11 +244,11 @@ async function posterPanel(){
   $('savePoster').onclick=()=>{downloadCanvas(canvas,'Brown-College-Hill-Photo-Walk');fx('stamp')};
 }
 function composePoster(canvas,photos){
-  const c=canvas.getContext('2d'),ink='#3b231d',wine='#961f28',sand='#dfbc73',paper='#fffaea';
-  const serif='Georgia,serif',sans='Arial,sans-serif';
+  const c=canvas.getContext('2d'),ink='#2a1a14',wine='#c00404',sand='#ffc72c',paper=paperColor;
+  const serif=lettering,sans=lettering;
   const bar=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
   const text=(s,x,y,size,color=ink,font=serif,align='left',maxWidth=1640,bold=true)=>{
-    c.font=(bold?'bold ':'')+size+'px '+font;c.textAlign=align;c.fillStyle=color;
+    c.font=(bold?'800 ':'500 ')+size+'px '+font;c.textAlign=align;c.fillStyle=color;
     c.fillText(s,x,y,maxWidth);
   };
   const line=(s,y)=>text(s,920,y,25,wine,sans,'center');
@@ -278,7 +278,7 @@ function composePoster(canvas,photos){
     const x=84+(i%2)*860,y=280+floor(i/2)*743;
     const s=photoWalk[i],name=placeById(s.id).name;
     c.drawImage(img,x,y,width,height);
-    bar(x,y+height,width,4,wine);
+    inkFrame(c,x,y,width,height,ink,4,i+3);
     bar(x,y+637,125,52,wine);
     text(String(s.date),x+62.5,y+675,36,paper,serif,'center');
     text(name,x+149,y+678,43,ink,serif,'left',width-152);

@@ -25,10 +25,10 @@ PLACES=[
 HOOK="""()=>{
   const r=sim.renderer,map=r.shadowMap,draw=r.render,shade=map.render,log=window.frames=[];
   let shadowMs=0,shadowCalls=0,renderMs=0,calls=0;window.forceShadow=false;
-  r.render=function(s,c){if(forceShadow)map.needsUpdate=true;shadowMs=shadowCalls=0;const t=performance.now();
-    draw.call(this,s,c);renderMs=performance.now()-t;calls=this.info.render.calls};
+  r.render=function(s,c){if(forceShadow)map.needsUpdate=true;const t=performance.now();
+    draw.call(this,s,c);renderMs+=performance.now()-t;calls=this.info.render.calls};
   map.render=function(...a){const n=r.info.render.calls,t=performance.now();shade.apply(this,a);shadowMs+=performance.now()-t;shadowCalls+=r.info.render.calls-n};
-  const loop=t=>{const s=performance.now();sim.frame(t);log.push([t,performance.now()-s,renderMs-shadowMs,shadowMs,calls,shadowCalls]);requestAnimationFrame(loop)};
+  const loop=t=>{const s=performance.now();renderMs=shadowMs=shadowCalls=0;sim.frame(t);log.push([t,performance.now()-s,renderMs-shadowMs,shadowMs,calls,shadowCalls]);requestAnimationFrame(loop)};
   requestAnimationFrame(loop);
 }"""
 

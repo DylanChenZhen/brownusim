@@ -8,6 +8,10 @@
     "api/campus.py": {
       "maxDuration": 300,
       "excludeFiles": "{*.mp4,*.webm,*.zip,*.png,*.md,index.html,src/**,tests/**,tools/**,trailer/**,vendor/**,public/**}"
+    },
+    "api/scores.py": {
+      "maxDuration": 15,
+      "excludeFiles": "{*.mp4,*.webm,*.zip,*.png,*.md,index.html,src/**,tests/**,tools/**,trailer/**,vendor/**,public/**}"
     }
   }
 }

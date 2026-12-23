@@ -83,10 +83,10 @@ def run(page, errors):
         p.forEach((c,i)=>{for(const o of p.slice(i+1))if(sim.boxesTouch({...c,len:c.k.len,w:c.k.w},{...o,len:o.k.len,w:o.k.w}))touch++});
         return [p.length,bad,touch]}""")
     assert parked[0]>60 and parked[1:]==[0,0],parked
-    # A driver who sees Bruno in time stops for him, and drives on once he has gone.
+    # A driver who sees Bruno in time stops for him, and drives on once he has gone and nobody else is crossing.
     stops=js("""()=>{beside(235,-190);const c=coming(7);if(!c)return 'no car';stepOut(c,24);let hit=false;
         step(9,()=>{hit||=!!sim.player.fall});const v=c.v,gap=Math.hypot(sim.player.x-c.x,sim.player.z-c.z)-c.len/2;
-        beside(sim.player.x,sim.player.z);const x=c.x,z=c.z;step(6);return [hit,v<.3,gap>.5&&gap<9,Math.hypot(c.x-x,c.z-z)>8]}""")
+        beside(sim.player.x,sim.player.z);const x=c.x,z=c.z;step(20,()=>Math.hypot(c.x-x,c.z-z)>8);return [hit,v<.3,gap>.5&&gap<9,Math.hypot(c.x-x,c.z-z)>8]}""")
     assert stops==[False,True,True,True],stops
     # One who can't sends him flying. He gets up on open ground, the car waits, and no one is hurt.
     hit=js("""()=>{beside(235,-190);const c=coming(8);if(!c)return 'no car';stepOut(c,3.5);const {player}=sim,x=player.x,z=player.z;

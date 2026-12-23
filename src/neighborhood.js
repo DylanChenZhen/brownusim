@@ -71,14 +71,24 @@ function solidTurned(o){
 const entrances=[
   ['Pembroke Hall','Pembroke Campus'],['Alumnae Hall','Pembroke Campus'],['Andrews Commons','Pembroke Campus',1],['Metcalf Hall','Pembroke Campus'],['Andrews Hall','Pembroke Campus'],
   ['Barus & Holley','Physics and Engineering',1],['Watson Center for Information Technology','Computer Science',1,'Watson CIT'],
-  ['Watson Institute for International Studies','International and Public Affairs',1,'Watson'],['Page-Robinson Hall','Waterman Street',1,'Page-Robinson'],
+  ['Watson Institute for International Studies','International and Public Affairs',1,'Watson'],['Page-Robinson Hall','Mail Services',1,'Page-Robinson',1],
   ['Olney House','Wriston Quad'],['Sears House','Wriston Quad'],['Diman House','Wriston Quad'],['Buxton House','Wriston Quad'],['Andrews House','Brown Street'],
   ['Friedman Hall','Simmons Quad'],['Metcalf Research Building','Thayer Street',0,'Metcalf Research'],['MacMillan Hall','Thayer Street',1],['Faculty Club','Magee Street'],['Maddock Alumni Center','Brown Street',0,'Maddock Center'],
   ['Olney-Margolies Athletic Center','Brown Athletics',1,'Olney-Margolies'],['Pizzitola Gymnasium','Brown Athletics',1,'Pizzitola'],['Meehan Auditorium','Brown Athletics',1],
   ['List Art Building','College Street',1,'List Art'],['Robinson Hall','Waterman Street']];
+// The name board stands beside the way in, where it is clear of walks.
+function nameBoard(x,z,f,half,short,line){
+  for(const [side,out] of [[1,3.4],[-1,3.4],[1,5],[-1,5],[1,7],[-1,7],[1,9],[-1,9]].flatMap(([s,o])=>[[s*(half+2.6),o],[s*(half+4.6),o]])){
+    const X=x+f.nx*out+f.ux*side,Z=z+f.nz*out+f.uz*side;
+    if(isBlocked(X,Z,1.9)||onWay(X,Z,1.1))continue;
+    placard(X,Z,atan2(f.nx,f.nz),short,line);kept.push([X+f.nx,Z+f.nz,2.4]);return;
+  }
+}
 function hallDoors(){
-  for(const [name,line,modernStyle,short=name] of entrances){
+  for(const [name,line,modernStyle,short=name,own] of entrances){
     const b=blocksByName.get(name);if(!b)continue;
+    // The model has its own doors here; only the name board is missing.
+    if(own){const d=hallPlans.get(name).porch;nameBoard(d.x,d.z,d,2,short,line);continue}
     // Walks that end at this building.
     const ends=[];
     for(const w of walks){
@@ -103,12 +113,7 @@ function hallDoors(){
       }
       kept.push([x+f.nx*3,z+f.nz*3,3.4]);
       if(i)return;
-      // The name board stands beside the way in, where it is clear of walks.
-      for(const [side,out] of [[1,3.4],[-1,3.4],[1,5],[-1,5],[1,7],[-1,7]].flatMap(([s,o])=>[[s*(half+2.6),o],[s*(half+4.6),o]])){
-        const X=x+f.nx*out+f.ux*side,Z=z+f.nz*out+f.uz*side;
-        if(isBlocked(X,Z,1.9)||onWay(X,Z,1.1))continue;
-        placard(X,Z,a,short,line);kept.push([X+f.nx,Z+f.nz,2.4]);break;
-      }
+      nameBoard(x,z,f,half,short,line);
     });
   }
 }
@@ -139,7 +144,7 @@ function shopfronts(){
     fronts.get(key).shops.push({name:name.replace(/\s*;\s*/g,' · ').replace(/’/g,'’'),kind,t:f.t});
   };
   for(const [name,kind,x,z] of campusData.shops)
-    if(!plainFront.test(kind)&&!/Bookstore|Campus Market|Blue Room|Josiah|Ivy Room|Graduate Center Bar/.test(name))add(name,kind,x/10,z/10);
+    if(!plainFront.test(kind)&&!/Bookstore|Campus Market|Blue Room|Bolt Coffee|Josiah|Ivy Room|Graduate Center Bar/.test(name))add(name,kind,x/10,z/10);
   for(const name of ['Kabob and Curry','CVS Pharmacy','Sneaker Junkies']){const b=blocksByName.get(name);if(b)add(name,'shop',b.x,b.z,b)}
   for(const f of fronts.values()){
     const n=f.shops.length,room=f.l-.6;f.shops.sort((a,b)=>a.t-b.t);

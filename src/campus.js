@@ -1,17 +1,20 @@
 // x points east, z south. The two historic greens are the heart of the model.
 const white='#fff3db', stone='#dcc9af', iron='#252b31', roof='#48434a', red='#a33428', glass='#294052';
 const glassMat=persistent(glass,{emissive:'#0d1016'});
-const brickTex=brickwork('#a34a34','#be7661',10,20,.14);
-const redTex=brickwork('#94362d','#ac6250',9,18,.14);
-const ashlar=brickwork('#a26950','#805c50',6,10,.26);
+const brickTex=brickwork('#8f594a','#ae8372',10,20,.14);
+const redTex=brickwork('#875347','#a47a6c',9,18,.14);
+const ashlar=brickwork('#c7c0ae','#a79d8a',6,10,.26);
 const pavers=brickwork('#c18061','#8c604e',8,16,.18);
 const turf=texture(512,512,(c,w,h)=>{
-  c.fillStyle='#eeecca';c.fillRect(0,0,w,h);
-  // Blades in four tints, each tint filled at once (see grain).
-  const tints=['#83a63e21','#ffffd527','#6b783212','#fff3a629'],blades=tints.map(()=>new Path2D());
-  for(let i=0;i<4600;i++)blades[tints.indexOf(pick(tints))].rect(rnd(0,w),rnd(0,h),rnd(2,10),rnd(1,4));
-  blades.forEach((set,k)=>{c.fillStyle=tints[k];c.fill(set)});
-  grain(c,w,h,22000,.15);
+  c.fillStyle='#f3f3ea';c.fillRect(0,0,w,h);
+  skipRandom(4600*5+22000*6);
+  // Broad dry pulls of the brush, then tufts of three to five blades.
+  const r=penRandom(33);
+  for(let i=0;i<70;i++){const x=r()*w,y=r()*h,l=60+r()*190,k=1.5+r()*5,t=i%3?'#5f6b3a22':'#ffffff55';for(const X of [x,x-w])flick(c,X,y,l,r()*6-3,k,t)}
+  for(let i=0;i<115;i++){
+    const x=r()*w,y=r()*h,n=3+floor(r()*3),t=i%4?'#3f4a2a66':'#ffffffa0';
+    for(let k=0;k<n;k++){const l=6+r()*9,lean=(k-n/2)*2.6+r()*2;for(const X of [x,x-w])flick(c,X+k*2.6,y,lean,-l,1.1,t)}
+  }
 },true);
 const grass=persistent('#9aba55',{map:turf}), brickPath=persistent('#fff',{map:pavers}), gravel=persistent('#e4cda7',{map:turf});
 function patterned(g,mat,x,y,z,w,h,unit,flat=true){
@@ -33,7 +36,7 @@ function crossings(x,z,vertical=false){
   for(let i=-5;i<=5;i++)plane(g,'#f6e9d3',i*.8,.014,0,.44,3.6,true);
 }
 function facade(g,w,h,d,mat=brickTex,y=0){
-  box(g,'#994639',0,h/2+y,0,w,h,d);
+  box(g,mat===ashlar?'#c7c0ae':'#89574a',0,h/2+y,0,w,h,d);
   for(let i=0;i<4;i++){
     const f=group(g,0,0,0,i*PI/2);
     patterned(f,paintTexture(mat),0,h/2+y,(i%2?w:d)/2+.012,i%2?d:w,h,4,false);
@@ -151,62 +154,6 @@ function foundation(g){
   box(g,'#a0907d',0,.03-drop/2,0,w+.2,drop+.06,d+.2);
   for(let y=.34;y<drop;y+=.6)box(g,'#c3b29b',0,-y,0,w+.27,.07,d+.27);
 }
-function university(){
-  const g=building(-42,0,45,14,18,PI/2);
-  block(-42,0,5.4,5.4,27.4);
-  for(let s of [-1,1])block(-42+s*7.64,0,2.28,10.2,14.3);
-  facade(g,45,14,14);
-  box(g,stone,0,.54,0,45.24,1.08,14.16);
-  for(let [y,w,h,d,c] of [[13.84,45.4,.32,14.4,white],[14.17,46,.34,15,white],[14.38,46.3,.13,15.2,roof]])
-    box(g,c,0,y,0,w,h,d);
-  hip(g,46,15,14.4,3.46,.72,'#484348');
-  for(let s of [0,1]){
-    const f=group(g,0,0,0,s*PI);
-    const core=group(f,0,0,7.3);
-    facade(core,10.1,14.2,1.2,redTex);
-    box(core,stone,0,.47,0,10.2,.94,1.29);
-    for(let i=-5;i<=5;i++){
-      const x=abs(i)<=1?i*3.32:Math.sign(i)*(7.35+(abs(i)-2)*4.25);
-      const dz=abs(i)<=1?7.92:7.02;
-      for(let j=0;j<4;j++){
-        if(!i&&!j)continue;
-        sash(f,x,[2.62,6.1,9.6,12.62][j],dz,1.41,j===3?1.33:2.14,2);
-      }
-    }
-    entry(f,7.92,1.08);
-    box(f,white,0,14.03,7.5,10.59,.5,1.6);
-    pediment(f,0,14.4,7.38,11.24,3.2,2.04,white,'#98412e');
-    for(let i=-11;i<=11;i++)box(f,white,i*.44,13.72,8,.23,.26,.35);
-    cyl(f,white,0,15.63,8.47,.76,.16,.76,32).rotation.x=PI/2;
-    cyl(f,glass,0,15.63,8.57,.59,.12,.59,32).rotation.x=PI/2;
-    for(let i=0;i<4;i++)box(f,white,0,15.63,8.65,1.14,.04,.06).rotation.z=i*PI/4;
-    for(let i of [-19,-12,12,19]){
-      box(f,'#953d2a',i,17.05,3.8,1.34,4.44,1.5);
-      box(f,'#722d22',i,19.1,3.8,1.62,.46,1.8);
-      box(f,stone,i,19.4,3.8,1.72,.15,1.86);
-    }
-    const side=group(g,0,0,0,(s+.5)*PI);
-    for(let j=0;j<4;j++)for(let i=-1;i<=1;i++)sash(side,i*4.1,2.64+j*3.32,22.52,1.45,j===3?1.3:2.08,1);
-  }
-  // Octagonal lantern, bell and weather vane
-  box(g,white,0,17.74,0,5.34,1.1,5.34);
-  box(g,roof,0,18.36,0,5.62,.24,5.62);
-  for(let i=0;i<8;i++){
-    let a=group(g,0,0,0,i*PI/4);
-    box(a,white,0,19.2,2.09,1.8,1.55,.25);
-    column(group(a,0,19.7),.86,2.07,4.08,.18);
-    arch(a,white,0,22.67,1.91,.7,.2,.34);
-    box(a,stone,0,19.16,2.24,1.3,.93,.09);
-  }
-  for(let y of [18.62,19.92,23.74,24.06])cyl(g,white,0,y,0,2.64,.28,2.64,8);
-  cyl(g,'#554337',0,21.9,0,1.04,1.5,.54);
-  cyl(g,'#3e3734',0,21.14,0,1.26,.25,.97);
-  cyl(g,'#456060',0,24.59,0,2.73,.94,1.43,8);
-  cyl(g,'#4b6968',0,25.64,0,1.46,1.19,.52,8);
-  cyl(g,'#3a5152',0,26.94,0,.55,1.46,0,8);
-  cyl(g,iron,0,28.43,0,.06,2.25);ball(g,'#ffc352',0,27.68,0,.26);
-  box(g,'#d89d3d',0,29,0,1.74,.1,.1);box(g,'#e8a83c',.74,29,0,.42,.4,.07);
-}
 
 // Reusable New England masonry and classical buildings
 const slateRoof=()=>pick(['#4e4549','#4b5157','#4a484b']);
@@ -255,146 +202,6 @@ function gableRoof(g,w,d,y,h,c,wall){
   hip(group(g,0,0,0,PI/2),d,w,y,h,.999,c);
   if(wall)pediment(group(g,0,0,0,PI),0,y,d/2-.32,w,h,.42,stone,wall);
 }
-function sayles(){
-  // The front block with its tower, and the long hall behind it.
-  const g=building(39,0,23,14,18,-PI/2),nave=building(59.7,.2,17.4,27.4,17,-PI/2);
-  block(30.2,0,4.4,10.4,21.5);
-  facade(g,23,11.36,14,ashlar);
-  box(g,stone,0,.7,0,23.3,1.4,14.3);
-  box(g,stone,0,11.22,0,23.8,.42,14.8);
-  hip(g,24,15,11.45,6.6,.42,'#3c4148');
-  for(let s of [-1,1]){
-    let side=group(g,0,0,0,s*PI/2);
-    for(let i=-1;i<=1;i++)for(let j of [3.02,7.92])sash(side,i*3.9,j,11.52,1.7,2.86,1,stone);
-    for(let i=0;i<2;i++){
-      let x=s*(6.95+2.55*i);
-      for(let j of [3,7.42]){
-        sash(g,x,j,7,1.5,2.92,1,stone);
-        arch(g,stone,x,j+1.47,7.04,.82,.25,.28);
-      }
-    }
-    const x=s*8.2;
-    box(g,stone,x,12.87,5.6,3.7,2.9,2.6);
-    for(let i of [-.8,.8])sash(g,x+i,13,6.92,1,2);
-    pediment(g,x,14.4,5.4,4.5,2.3,3.4,stone,red);
-    box(g,stone,s*11.1,5.72,7.2,.9,11.44,.9);
-    box(g,stone,s*8.3,5.21,7,6.2,.28,.5);
-  }
-  facade(nave,17.4,10.3,27.4,ashlar);
-  box(nave,stone,0,.7,0,17.7,1.4,27.7);
-  box(nave,stone,0,10.2,0,18,.4,27.8);
-  gableRoof(nave,18.8,28.2,10.35,7.6,'#884038','#8f6047');
-  for(const s of [-1,1]){
-    const side=group(nave,0,0,0,s*PI/2);
-    for(let i=-3;i<=3;i++){
-      sash(side,i*3.8,4.9,8.72,1.75,5.3,1,stone);
-      arch(side,stone,i*3.8,7.56,8.74,.95,.28,.3);
-      if(i<3){box(side,stone,(i+.5)*3.8,4.3,8.95,.62,8.6,.9);box(side,'#7c5743',(i+.5)*3.8,8.75,8.88,.66,.3,.8).rotation.x=.5}
-    }
-    for(const i of [-7,0,7]){
-      box(side,stone,i,12.4,6.5,2,2.3,2);sash(side,i,12.5,7.52,1.1,1.5,0,stone);
-      pediment(side,i,13.6,6.2,2.7,1.5,3,stone,red);
-    }
-  }
-  entry(group(nave,0,0,0,PI),13.72,1,4);
-  const tower=group(g,0,0,7.5);
-  facade(tower,10.45,17.46,6.5,ashlar);
-  for(let y of [1.34,8.11,11,17.32])box(tower,stone,0,y,0,10.96,.38,6.9);
-  for(let j=-2;j<=2;j++){
-    sash(tower,1.74*j,13.86,3.27,1.03,3.67,1,stone);arch(tower,stone,j*1.74,15.76,3.3,.56,.22,.27);
-  }
-  for(let s of [-1,1]){const c=group(tower,s*3.62,0,3.61);for(let i=0;i<3;i++)column(c,(i-1)*.52,0,4.5,.23,stone);blockMesh(c)}
-  box(tower,'#54372e',0,2.25,3.33,5.81,4.5,.25);
-  for(let i=-1;i<=1;i++)box(tower,'#784331',i*1.76,2.2,3.6,1.5,3.76,.16);
-  cyl(tower,glass,0,4.5,3.4,2.92,.31,2.92,30).rotation.x=PI/2;
-  for(let i=0;i<4;i++)arch(tower,i%2?'#b97a54':stone,0,4.5,3.34,2.93+.33*i,.32,.55);
-  plane(tower,label('SAYLES  HALL',white,'#684739',69),0,9.61,3.3,7.56,1.76);
-  hip(tower,11.24,7.55,17.53,5,.58);
-  // The flight ends short of the walk along the Green.
-  markDoor(group(tower,0,0,3.3),10.8,2.15);
-  for(let i=0;i<6;i++)blockMesh(box(tower,stone,0,i*.16+.08,3+(6-i)*.2,10.8,.16,(6-i)*.4+.1));
-}
-function faunce(){
-  // West: the student centre with its broad steps. An arched passage to Waterman Street divides it from the theatre.
-  const g=building(2,-74.6,44,14.2,16);
-  facade(g,44,11.5,14.2,redTex);
-  hip(g,45,15.2,11.5,4.4,.8);
-  for(let y of [.78,5.58,11.39])box(g,stone,0,y,0,44.56,.61,14.84);
-  const dormer=(f,x,z)=>{
-    box(f,white,x,12.84,z-.95,2.51,2.68,1.95);sash(f,x,12.9,z+.05,1.41,1.85);pediment(f,x,14.16,z-.92,2.98,1.03,2.45);
-  };
-  for(let s of [-1,1]){
-    const center=group(g,0,0,0,s===1?0:PI);
-    block(2,-74.6+s*8.6,12.6,2.9,14);
-    for(let i=-5;i<=5;i++){
-      if(abs(i)<2)continue;
-      for(let h of [3.42,8.48])sash(center,3.95*i,h,7.14,1.9,3.21,1);
-      if(abs(i)%2)dormer(center,i*3.95,7.1);
-    }
-    const a=group(center,0,0,7.9);
-    facade(a,12.6,13,3.26);
-    pediment(a,0,13,0,13.8,3.24,4.59);
-    cyl(a,glassMat,0,7.25,1.75,4.39,.19,4.39,32).rotation.x=PI/2;
-    arch(a,white,0,7.24,1.81,4.39,.51,.36);
-    box(a,glassMat,0,4.42,1.76,8.74,5.66,.24);
-    for(let j=-2;j<=2;j++)box(a,white,j*1.51,4.36,2,.15,5.88,.21);
-    for(let j=0;j<11;j++)rod(a,white,[0,7.27,2],[4.4*cos(PI*j/10),7.27+4.4*sin(PI*j/10),2],.057);
-    for(let j of [4.98,7.25])box(a,white,0,j,2,8.92,.22,.27);
-    for(let j of [-1,1])column(a,j*4.66,2.09,7.36,.34);
-    // Shorter treads on the Waterman Street side keep the steps off the road.
-    const tread=s===1?.46:.24,wide=s===1?18.4:13.2;
-    markDoor(group(a,0,0,1.8),wide,1.39+8*tread);
-    for(let j=0;j<9;j++){
-      const depth=1.72+(8-j)*tread;
-      blockMesh(box(a,stone,0,.089+j*.176,1.47+depth/2,wide,.179,depth));
-    }
-  }
-  const link=group(campus,31.2,0,-74.6);
-  // Brick around a vaulted opening, in one piece.
-  const vault=form('faunceArch',()=>{
-    const t=new T.Shape();t.moveTo(-7.2,0);t.lineTo(-2.7,0);t.lineTo(-2.7,3.6);t.absarc(0,3.6,2.7,PI,0,true);t.lineTo(2.7,0);t.lineTo(7.2,0);t.lineTo(7.2,10.6);t.lineTo(-7.2,10.6);t.closePath();
-    const geo=new T.ExtrudeGeometry(t,{depth:14.2,bevelEnabled:false,curveSegments:10}),uv=geo.attributes.uv;
-    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/4,uv.getY(i)/4);
-    return geo;
-  });
-  mesh(link,vault,paintTexture(redTex),0,0,-7.1);
-  hip(link,15,15.2,10.7,3.2,.999);
-  box(link,stone,0,10.6,0,14.7,.4,14.8);
-  for(const s of [-1,1]){
-    block(31.2+s*4.95,-74.6,4.5,14.2,14,true);
-    box(link,'#a0907d',s*4.95,-.6,0,4.6,1.3,14.4);
-    const f=group(link,0,0,0,s>0?0:PI);
-    arch(f,stone,0,3.6,7.05,2.7,.42,.22);
-    for(const k of [-1,1])box(f,stone,k*2.91,1.8,7.12,.42,3.6,.22);
-    box(f,stone,0,6.75,7.18,14.4,.26,.2);
-    for(const x of [-4.95,0,4.95])sash(f,x,8.6,7.12,1.7,2.4,1);
-    for(const x of [-4.95,4.95])sash(f,x,3.4,7.12,1.5,2.9,1);
-  }
-  const wing=building(54.2,-74.1,31.6,17.3,15);
-  facade(wing,31.6,10.4,17.3,redTex);
-  hip(wing,32.4,18.2,10.4,4.3,.8);
-  for(let y of [.78,5.5,10.3])box(wing,stone,0,y,0,32.1,.5,17.8);
-  for(let s of [0,1]){
-    const f=group(wing,0,0,0,s*PI);
-    for(let i=-4;i<=4;i++)for(let h of [3.3,8])if(i||h>4)sash(f,3.5*i,h,8.67,1.7,2.8,1);
-    for(let i of [-3,-1,1,3])dormer(group(f,0,-1.1),i*3.5,8.65);
-    entry(f,8.67,.95,4);
-  }
-  // The theatre stands forward, with tall round-headed windows.
-  const stage=building(79.3,-69.75,18.6,26.5,16);
-  facade(stage,18.6,11.6,26.5,redTex);
-  hip(group(stage,0,0,0,PI/2),27.3,19.4,11.6,4.6,.72);
-  for(let y of [.78,11.5])box(stage,stone,0,y,0,19,.55,26.9);
-  for(let k=0;k<4;k++){
-    const f=group(stage,0,0,0,k*PI/2),W=k%2?26.5:18.6,D=k%2?9.3:13.25,n=k%2?3:2;
-    for(let i=-n;i<=n;i++){
-      if(!i&&!k)continue;
-      const x=i*(W-5)/(2*n);sash(f,x,4.4,D+.02,1.9,4.6,1);arch(f,white,x,6.74,D+.04,1.02,.28,.22);
-      sash(f,x,9.6,D+.02,1.5,1.5,0);
-    }
-  }
-  entry(stage,13.27,1,4);
-}
 function modern(x,z,w,d,h,a=0,style='glass'){
   const g=building(x,z,w,d,h,a);
   const metal=style==='metal';
@@ -421,121 +228,11 @@ function modern(x,z,w,d,h,a=0,style='glass'){
   box(g,'#858683',0,h+.71,0,w*.43,1.35,d*.41);
   return g;
 }
-function carrie(){
-  const g=building(-82,-73,6.4,6.4,29,0);
-  facade(g,6.4,22,6.4);
-  block(-82,-73,7.6,7.6,2);
-  for(let [y,W,h] of [[1,7.6,2],[4.78,6.9,.53],[16.1,7,.44],[22,7.55,.62],[25.6,7.66,.32],[26,8,.51],[26.39,8.26,.31],[27,7.5,.81]])box(g,stone,0,y,0,W,h,W);
-  const clock=art(256,256,c=>{
-    c.fillStyle='#443732';c.beginPath();c.arc(128,128,128,0,TAU);c.fill();c.translate(128,128);
-    c.fillStyle='#f4d991';
-    for(let i=0;i<60;i++){c.fillRect(-2,-120,4,i%5?7:20);c.rotate(TAU/60)}
-    c.fillRect(-5,-96,10,96);c.beginPath();c.arc(0,0,9,0,TAU);c.fill();
-  });
-  box(g,white,0,24,0,6.5,3.95,6.5);
-  for(let i=0;i<4;i++){
-    const f=group(g,0,0,0,i*PI/2);
-    plane(f,clock,0,19.13,3.27,4.49,4.49);
-    ring(f,stone,0,19.13,3.32,2.27,.13);
-    box(f,'#583627',0,2.1,3.29,2.31,4.2,.12);
-    plane(f,label('LOVE IS STRONG AS DEATH',iron,stone,37),0,5.65,3.25,5.75,1.25);
-    for(let j=-2;j<=2;j++){
-      box(f,'#55433d',j*1.13,24,3.29,.62,2.9,.08);
-      box(f,stone,j*1.25,27.82,3.34,.7,.83,.7);
-    }
-    cyl(f,white,3.27,28.06,3.27,.47,2.22,.36);
-    ball(f,stone,3.27,29.36,3.27,.43);
-  }
-}
-const gateWings=[];
-function gates(){
-  const g=group(campus,-88,0,0,PI/2), brass='#e1b460';
-  for(let s of [-1,1]){
-    for(let p of [5.1,10.5]){
-      const pier=group(g,p*s);
-      facade(pier,2,6,2,redTex);
-      for(let [y,w,h] of [[.49,2.38,.98],[5.32,2.32,.27],[6,2.57,.42],[6.43,2.14,.38]])
-        box(pier,stone,0,y,0,w,h,w);
-      cyl(pier,stone,0,6.91,0,.51,.75,.33);
-      ball(pier,stone,0,7.37,0,.59);
-      block(-88,-p*s,2.35,2.35,7.6);
-    }
-    box(g,red,7.8*s,5.28,0,3.62,1.57,1.58);
-    box(g,stone,7.8*s,6.06,0,3.8,.36,1.76);
-    arch(g,stone,7.8*s,3.34,-.98,1.66,.36,1.96);
-    for(let side of [-1,1])box(g,stone,7.8*s+side*1.64,1.68,0,.34,3.36,1.97);
-    const wing=group(dynamic,-88,0,-4.1*s,PI/2);
-    gateWings.push({wing,s});
-    for(let j=0;j<15;j++){
-      const h=4.6+1.6*sin(j/14*PI/2);
-      cyl(wing,iron,-s*(.09+j*.28),h/2,0,.052,h);
-      cyl(wing,brass,-s*(.09+j*.28),h+.124,0,.105,.3,0);
-    }
-    for(let y of [.31,.9,3.45,4.51])box(wing,iron,-s*2.05,y,0,4.1,.13,.13);
-    for(let j=0;j<5;j++)ring(wing,iron,-s*(.44+j*.8),3.97,0,.39,.055);
-    ring(wing,brass,-s*2.05,2.08,.095,.99,.061);
-    for(let side of [-1,1]){
-      const a=group(wing,-s*2.05,2.07,side*.16,side===1?0:PI);
-      plane(a,label('B',brass,'',114,128),0,0,0,1.65,1.65);
-    }
-    batch(wing);
-  }
-}
-// The low brick wall with its railing around the Front Green, along the line of the real one.
-function railing(p){
-  for(let i=0;i<p.length-2;i+=2){
-    const x=p[i],z=p[i+1],X=p[i+2],Z=p[i+3],l=hypot(X-x,Z-z),n=Math.ceil(l/6);
-    for(let k=0;k<n;k++){
-      const ax=lerp(x,X,k/n),az=lerp(z,Z,k/n),bx=lerp(x,X,(k+1)/n),bz=lerp(z,Z,(k+1)/n),u=l/n;
-      const ya=elevation(ax,az),yb=elevation(bx,bz),base=min(ya,yb),top=max(ya,yb)-base;
-      const g=group(campus,(ax+bx)/2,0,(az+bz)/2,-atan2(bz-az,bx-ax));g.userData.base=base;
-      facade(g,u+.04,top+1.05,.6,redTex,-.4);box(g,stone,0,top+.73,0,u+.05,.18,.8);
-      for(let j=0;j<floor(u/.5);j++)box(g,iron,-u/2+.25+j*.5,top+1.52,0,.06,1.5,.06).castShadow=false;
-      for(const y of [1,2.06])box(g,iron,0,top+y,0,u,.07,.07);
-      const ex=(bz-az)/u*.4,ez=-(bx-ax)/u*.4;
-      solidPoly(new Float32Array([ax+ex,az+ez,bx+ex,bz+ez,bx-ex,bz-ez,ax-ex,az-ez]),top+.82,base).cameraTop=top+2.3;
-    }
-    const post=group(campus,X,0,Z);facade(post,1,2.9,1,redTex,-.4);box(post,stone,0,2.6,0,1.26,.26,1.26);ball(post,stone,0,2.96,0,.3);
-  }
-}
-// The map's fences around the two Greens get this railing instead of a plain one.
-function frontRailings(){
-  const ours=p=>{for(let i=0;i<p.length;i+=2)if(p[i]<-107||p[i]>85||p[i+1]<-85||p[i+1]>89||p[i]>-104&&p[i+1]>-83&&p[i+1]<85)return false;return true};
-  campusData.lines=campusData.lines.filter(line=>{
-    const [k,packed]=line;
-    // The wall round Bronze Bruno is low enough to step over: the bear can be reached from every side.
-    if(k==='w'&&hypot(unpack(packed)[0]-34,unpack(packed)[1]+54.1)<.2)line[2]=3.5;
-    if(k!=='f'||!ours(unpack(packed)))return true;
-    const p=[...unpack(packed)];
-    // Meet the outer piers of the gates.
-    for(const [x,z,X,Z] of [[-105,-16.1,gateX,gateZ-11.7],[-104.9,3.7,gateX,gateZ+11.7]])for(let i=0;i<p.length;i+=2)if(hypot(p[i]-x,p[i+1]-z)<.4){
-      if(z>0)p[i+1]=8;
-      p.splice(i?i+2:0,0,X,Z>0?8:Z);break;
-    }
-    railing(p);return false;
-  });
-}
 // A wall in any direction, from the corners of its outline.
 function solidPoly(poly,h,base){
   const xs=poly.filter((_,i)=>!(i&1)),zs=poly.filter((_,i)=>i&1),l=min(...xs),r=max(...xs),n=min(...zs),s=max(...zs);
   const wall={x:(l+r)/2,z:(n+s)/2,w:r-l,d:s-n,l,r,n,s,h,poly};if(base!==undefined)wall.base=base;
   barriers.push(wall);if(world.ready)addWall(wall);return wall;
-}
-function gateOpen(direction){
-  for(let {wing,s} of gateWings)wing.rotation.y=PI/2-s*direction*PI*.49;
-}
-function archway(){
-  // The way through runs east from Thayer Street, along Lincoln Field.
-  const g=group(campus,108,0,0,PI/2);
-  for(let s of [-1,1]){
-    const wall=group(g,s*6,0,0);
-    facade(wall,4,11,5);
-    for(let y of [.62,6.15,11.08])box(wall,stone,0,y,0,4.37,.74,5.46);
-    block(108,6*s,5,4,11,true);
-  }
-  arch(g,stone,0,5.9,-2.52,4,1.63,5.04);
-  box(g,stone,0,11.68,0,16.64,1.22,5.42);
-  for(let i of [0,PI])plane(group(g,0,0,0,i),label('IN  MEMORIAM',iron,stone,58),0,11.71,2.73,7.8,1.12);
 }
 // The hand-made halls are built where they were first drawn, then moved to their true place on the map: `to` is a
 // footprint in campusData.models, or [x, z] for the centre of the first building that `build` puts up. Their floor is
@@ -553,7 +250,7 @@ function site(id,build,to){
   for(const o of moved)if('l' in o)o.base=base;
   roots.forEach((g,i)=>{for(const o of g.children.slice(kids[i])){
     o.position.x+=dx;o.position.z+=dz;o.userData.base=base;
-    if(o.userData.hall)foundation(o);
+    if(o.userData.hall&&!o.userData.dressed)foundation(o);
   }});
   ways.forEach(d=>doorstep(d,base));
   for(const b of footprints.slice(marks[1])){
@@ -564,28 +261,30 @@ function site(id,build,to){
 function layout(){
   readMap();
   site('University Hall',university);site('Sayles Hall',sayles,[42.7,2.75]);site('Manning Hall',manningHall,[-45.35,-35.5]);site('Slater Hall',slaterHall);
-  site('Faunce',faunce,[-1.9,-71.1]);site('Carrie Tower',carrie);site('gates',gates,[gateX,gateZ+5.1]);
+  site('Faunce',faunce,[-1.9,-71.1]);site('Carrie Tower',carrie);
   site('Hope College',hopeCollege);site('Rhode Island Hall',rhodeIslandHall,[-63.5,72.3]);
   site('Salomon Center for Teaching',salomonCenter,[53.7,-31.3]);site('John Carter Brown Library',johnCarterBrown,[51.2,73.1]);
   site('John Hay Library',johnHay,[-142,-35.4]);site('John D. Rockefeller Jr. Library',rockefellerLibrary,[-161.2,38.4]);
   site('Sciences Library',sciencesLibrary);site('Lindemann Performing Arts Center',lindemannCenter,[100.6,-212.3]);
   site('Engineering Research Center',engineeringResearchCenter,[392.05,10.25]);
-  site('Sharpe Refectory',sharpeRefectory,[171.5,137.1]);site('Soldiers Memorial Gate',archway,[223.8,-5.8]);
+  site('Sharpe Refectory',sharpeRefectory,[171.5,137.1]);site('Soldiers Memorial Gate',archway,[223.8,-3.45]);
   site('First Baptist Church in America',meetingHouse,[-401.5,-179.7]);site('Ladd Observatory',observatory,[laddX,laddZ]);
-  frontRailings();
+  raiseLandmarks();raiseFences();
   groundWalls();
   buildLand();buildShore();layStreets();layWater();
   pavedSpots();sportsField();layQuays();
   markKerbs();campusData.buildings.forEach(raiseBlock);raiseSkyline();
   let known=barriers.length;raiseLines();for(;known<barriers.length;known++)barriers[known].placed=true;
   quadDetails();addBears();groundWalls();
-  signposts();hallDoors();bookstore();shopfronts();mural();brownShuttle(228.4,-168,0);athleticCenter();josiahs();cafes();groundWalls();
+  signposts();hallDoors();bookstore();shopfronts();mural();brownShuttle(228.4,-168,0);athleticCenter();josiahs();cafes();risdGrounds();groundWalls();
   // Trees, lamps and benches of the map, where nothing built stands in their place.
   const each=(k,f)=>{const p=unpack(campusData.points[k]);for(let i=0;i<p.length;i+=2)f(p[i],p[i+1],i/2)};
   const open=(x,z,r)=>!keptFree(x,z,r)&&![...wallsAt(x,z)].some(b=>touching(b,x,z,r)&&(b.placed||b.map));
-  each('t',(x,z)=>{const size=rnd(.72,1.02),thin=rnd()<.25;if(open(x,z,.8))tree(x,z,size,undefined,thin)});
+  // A tree with no room uses up its chances all the same, so that a new door somewhere doesn't change the trees everywhere else.
+  const grow=(room,x,z,size,thin)=>{if(room)tree(x,z,size,undefined,thin);else for(let i=thin?3:4;i--;)rnd()};
+  each('t',(x,z)=>{const size=rnd(.72,1.02),thin=rnd()<.25;grow(open(x,z,.8),x,z,size,thin)});
   // These trees are guesses from the map's lawns and woods, so they can give way to a view.
-  each('y',(x,z)=>{const size=rnd(.5,.85),thin=rnd()<.4;if(open(x,z,.8)&&!inArrivalView(x,z))tree(x,z,size,undefined,thin)});
+  each('y',(x,z)=>{const size=rnd(.5,.85),thin=rnd()<.4;grow(open(x,z,.8)&&!inArrivalView(x,z),x,z,size,thin)});
   each('l',(x,z)=>{if(open(x,z,.3))lamp(x,z)});
   each('b',(x,z)=>{if(open(x,z,.7))mapBench(x,z)});
   groundWalls();campusLamps();groundWalls();streetSigns();
@@ -594,6 +293,7 @@ function layout(){
   for(const root of [campus,scenery])for(const g of root.children)g.position.y+=g.userData.base??elevation(g.position.x,g.position.z);
   groundWalls();world.ready=true;
   growForest();
+  openModel(passages.find(p=>p.name==='Engineering Research Center'));
   batch(campus);batch(scenery);
   catchGame=makeCatchGame();
 }

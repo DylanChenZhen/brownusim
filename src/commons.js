@@ -221,6 +221,7 @@ function magicDesk(){
     panel('magicana',reading?'Keep a card in mind':'Your card','John Hay Library · Magicana',`
       ${round===1?'<p>The Hay’s H. Adrian Smith collection includes works about conjuring and card tricks. Try this one with Bruno.</p>':''}
       ${reading?'<p class="small">'+(round===1?'Choose a symbol silently. Tap its row.':'Find the same symbol in the new layout. Tap its row again.')+'</p><div class="trickRows">'+rows.map((row,i)=>'<button class="sub" data-row="'+i+'">'+row.map(([sym,title])=>'<span>'+icon(sym,28)+title+'</span>').join('')+icon('right',17)+'</button>').join('')+'</div>':'<div class="prediction">'+icon(answer[0],69)+'<b>'+answer[1]+'</b></div><p>Each shuffle puts the three cards from your first row in different rows. Your second choice leaves just one possibility.</p><button class="primary" id="againMagic">Try again</button>'}
+      ${reading&&round===2?'':'<button class="courseLink" id="mindReader">'+icon('star',22)+'<span>Now you be the magician<small>Read Bruno’s mind. '+(prefs.best.magic===undefined?'Three wrong guesses end the show.':'Best show · '+feats.magic[2](prefs.best.magic))+'</small></span>'+icon('right',18)+'</button>'}
       <button class="sub" id="closeMagic">Back to the reading room</button>`);
     for(const b of document.querySelectorAll('[data-row]'))b.onclick=()=>{
       const n=+b.dataset.row;
@@ -231,12 +232,72 @@ function magicDesk(){
       }else deal(cards,3,rows[n][answer]);
     };
     if($('againMagic'))$('againMagic').onclick=magicDesk;
+    if($('mindReader'))$('mindReader').onclick=mindReader;
     $('closeMagic').onclick=closePanel;
   }
   for(let i=symbols.length-1;i>0;i--){
     const j=floor(rnd(0,i+1));[symbols[i],symbols[j]]=[symbols[j],symbols[i]];
   }
   deal(symbols);
+}
+
+// The same trick from the other side. Bruno points at his card's row twice, and the cards are dealt again in between, so
+// the magician has to keep the first row in mind. Later deals are bigger and quicker.
+const cardFaces=[['paw','Paw'],['hall','Hall'],['book','Book'],['bike','Bike'],['Winter','Snow'],['Fall','Leaf'],['star','Star'],['moon','Moon'],['music','Music'],['cup','Cup'],['flame','Flame'],['bell','Bell'],['camera','Camera'],['pot','Pot'],['map','Map'],['flag','Flag']];
+function mindReader(){
+  let n=0,lives=3,stage='',left=0,most=1,cards,size,mind,streak=0;boardStart('magic');
+  panel('mindReader','Read Bruno’s mind','John Hay Library · Magicana',`
+    <p class="labIntro">Bruno thinks of a card and points at its row. The cards are dealt again and he points once more. Only one card was in both rows.</p>${labBar}
+    <p class="recipe" id="mindSay" role="status"></p><div class="cardTable" id="cardTable"></div>`,'study');
+  const table=$('cardTable'),rowOf=(list,c)=>floor(list.indexOf(c)/size);
+  function lay(list,row,pick){
+    table.innerHTML=list.map((c,i)=>`<button class="sub${floor(i/size)===row?' pointed':''}" data-card="${i}"${pick&&floor(i/size)===row?'':' disabled'}>${icon(c[0],size>3?22:26)}<small>${c[1]}</small></button>`).join('');
+    table.className='cardTable of'+size;
+    if(pick)table.querySelectorAll('button:not(:disabled)').forEach((b,i)=>{onPress(b,()=>guess(+b.dataset.card));b.insertAdjacentHTML('beforeend',keyChip(i+1,'←↑↓→'[i]))});
+  }
+  function deal(){
+    size=n<4?3:4;cards=shuffle(cardFaces).slice(0,size*size);mind=cards[floor(luck(0,cards.length))];
+    stage='first';most=left=max(size===3?2:1.9,(size===3?4.6:5.6)-n*.28);
+    const r=rowOf(cards,mind);lay(cards,r);
+    say('labRound','Card '+(n+1)+' · '+'♥'.repeat(lives)+'♡'.repeat(3-lives));$('labRound').setAttribute('aria-label','Card '+(n+1)+', '+lives+' guesses left');say('labScore',n+' right');
+    say('mindSay','“My card is in row '+(r+1)+'.” Remember: '+cards.slice(r*size,r*size+size).map(c=>c[1]).join(', '));
+  }
+  function again(){
+    // Every new row takes one card from each old one, in a different order each time.
+    const rows=Array.from({length:size},(_,i)=>shuffle(cards.slice(i*size,i*size+size))),out=[];
+    for(let i=0;i<size;i++)out.push(...shuffle(rows.map(r=>r[i])));
+    cards=out;stage='second';most=left=max(1.6,6.8-n*.42);
+    const r=rowOf(cards,mind);lay(cards,r,true);say('mindSay','“Now it is in row '+(r+1)+'.” Which card?');
+    table.querySelector('button:not(:disabled)').focus({preventScroll:true});
+  }
+  function guess(i){if(stage==='second')judge(cards[i]===mind)}
+  function judge(right){
+    stage='shown';left=right?.8:2;
+    table.children[cards.indexOf(mind)].classList.add('found');
+    if(right){n++;streak++;fx('switch');chime(streak);say('mindSay','“How did you know?” It was the '+mind[1]+'.')}
+    else{lives--;streak=0;fx('miss');jolt(table);say('mindSay','It was the '+mind[1]+'. '+(lives?lives+(lives===1?' guess':' guesses')+' left.':'The show is over.'))}
+    say('labScore',n+' right');
+  }
+  function end(){
+    lab=null;const rec=feats.magic,m=rank(rec,n),record=n>0&&keepBest(rec,n);if(n)save();
+    if(m<0)fx('miss');else fx('stamp');
+    panel('magicShow',m<0?'A tough crowd':'The Great '+(summa(rec,n)?'Brunoni':'Bruno'),'Magicana · '+n+(n===1?' card':' cards'),`
+      <div class="stamp${m<0?' missed':''}">${icon('star',44)}</div><p>You read Bruno’s mind ${n===1?'once':n+' times'}.</p>${medalLine(rec,n)}${boardLine('magic',n)}
+      <p class="small" id="best">${record?'New record! ':''}${prefs.best.magic===undefined?'':'Best show · '+rec[2](prefs.best.magic)}</p>
+      <p class="small tip" id="tip">Say the first row to yourself until the second one appears, then look for those cards only.</p>
+      <button class="primary" id="againMind">${icon('retry',17)} Another show</button>
+      <button class="sub" id="closeMagic">Back to the reading room</button>`);
+    $('againMind').onclick=mindReader;$('closeMagic').onclick=closePanel;resultFocus('againMind');
+  }
+  startLab(table,{keys:['Digit1','Digit2','Digit3','Digit4'],pads:[14,12,13,15],
+    act:i=>{if(stage==='second'&&i<size)guess(rowOf(cards,mind)*size+i)},
+    info:()=>({n,lives,stage,size,cards,mind,row:cards&&rowOf(cards,mind)}),
+    tick(dt){
+      left-=dt;labTime(stage==='shown'?1:left/most);
+      if(left>0)return;
+      if(stage==='first')again();else if(stage==='second')judge(false);else if(lives&&n<20)deal();else end();
+    }});
+  deal();
 }
 
 // Fictional classmates each have a stop on campus and an invitation. The
@@ -248,6 +309,25 @@ const orders=[
   {name:'Sam',food:'Blueberry muffin',loc:'pembroke',line:'I’ve been walking up from the Green for a seminar at Pembroke. It’s a different side of Brown up here. Did you spot the Lindemann on the way?'}
 ];
 const activeOrder=()=>orders[prefs.order];
+// How hot the order still is, from 100. It loses about half on the way at a jog, more in the wind of a glide and with
+// every collision, and a jump across the map leaves it cold. After a reload it is no more than warm.
+const hot={left:55,from:-1,rate:1,knocked:0,falls:0};
+const coldAt=25,heatName=v=>v>=66?'Piping hot':v>=57?'Hot':v>=coldAt?'Warm':'Cold';
+function freshOrder(){
+  const o=activeOrder(),door=interiors.faunce.door,way=findWay({x:door.x,z:door.z},meetingSpot(o),.78);
+  let l=0;for(let i=1;i<way.length;i++)l+=distance(way[i-1],way[i]);
+  Object.assign(hot,{left:100,from:prefs.order,rate:100/(max(l,60)/9*1.75),knocked:crowd.knocked,falls:prefs.stats.falls});
+}
+function chillOrder(){if(activeOrder())hot.left=min(hot.left,15)}
+function tickOrder(dt){
+  if(!activeOrder()||state.activity||state.panel)return;
+  if(hot.from!==prefs.order){freshOrder();hot.left=55}
+  const was=hot.left;
+  hot.left=max(0,hot.left-dt*hot.rate*(state.mode>=3?4:1));
+  if(crowd.knocked>hot.knocked||prefs.stats.falls>hot.falls){hot.left=max(0,hot.left-9);cue('Careful with the order! · −9%','bad',1100)}
+  hot.knocked=crowd.knocked;hot.falls=prefs.stats.falls;
+  for(const [v,t] of [[66,'Still hot. Keep moving!'],[57,'The order is cooling'],[coldAt,'The order has gone cold']])if(was>=v&&hot.left<v)cue(t,v===coldAt?'bad':'info',1300);
+}
 function meetingSpot(o){
   const p=placeById(o.loc);
   for(const turn of [.65,-.65,1.1,-1.1,1.6,-1.6,0]){
@@ -257,19 +337,19 @@ function meetingSpot(o){
   return o;
 }
 const awaiting=p=>!!p&&!!activeOrder()&&activeOrder().loc===p.id;
-const atDoor=(p)=>p&&interiors[p.id]&&distance(player,interiors[p.id].door)<3.6;
+const atDoor=(p)=>p&&interiors[p.id]&&[interiors[p.id].door,...interiors[p.id].also||[]].some(d=>distance(player,d)<3.6);
 function cafeCounter(){
   const current=activeOrder();
   panel('counter','Blue Room run','Faunce House · '+prefs.drops.length+' / 3',`
-    <p>Pick up a snack and meet a classmate outside. Follow the waypoint to hand it over. Meet all three for a blue jersey.</p>
-    <div class="courseList">${orders.map((o,i)=>`<button class="courseLink" data-order="${i}">${icon(prefs.drops.includes(i)?'check':'cup',22)}<span>${o.food}<small>${o.name} · ${placeById(o.loc).name}</small></span>${icon('right',18)}</button>`).join('')}</div>
+    <p>Carry a hot order to a classmate across campus before it goes cold. Wheels are quicker than paws, gliding cools it, bumps spill it, and a jump on the map leaves it stone cold. Serve all three for a blue jersey.</p>
+    <div class="courseList">${orders.map((o,i)=>`<button class="courseLink" data-order="${i}">${icon(prefs.drops.includes(i)?'check':'cup',22)}<span>${o.food}<small>${o.name} · ${placeById(o.loc).name}${prefs.best['drop-'+i]===undefined?'':' · Best '+percent(prefs.best['drop-'+i])}</small></span>${medalIcon(rank(feats['drop-'+i],prefs.best['drop-'+i]),22,summa(feats['drop-'+i],prefs.best['drop-'+i]))||icon('right',18)}</button>`).join('')}</div>
     <p class="small">${current?'You’re carrying an order for '+current.name+'. Picking another swaps it.':'The original Blue Room opened in 1939 as a lounge with a soda fountain.'}</p>
     ${current?'<button class="sub" id="cancelOrder">Put the order back</button>':''}`);
   for(let b of document.querySelectorAll('[data-order]'))b.onclick=()=>{
     prefs.order=+b.dataset.order;save();
-    endActivity();routeOrder();
+    endActivity();freshOrder();routeOrder();
     const o=activeOrder();
-    if(o)toast('Meet '+o.name+' at '+placeById(o.loc).name,'cup',3000);
+    if(o)toast('Hot '+o.food.toLowerCase()+'! Get it to '+o.name+' at '+placeById(o.loc).name,'cup',3000);
   };
   if($('cancelOrder'))$('cancelOrder').onclick=()=>{cancelOrder();closePanel()};
 }
@@ -292,12 +372,27 @@ function routeOrder(){
 }
 function handoff(){
   const i=prefs.order,o=activeOrder();if(!o)return;
+  const heat=round(hot.left),rec=feats['drop-'+i];
+  if(hot.left<coldAt){
+    prefs.order=-1;save();orderChanged();fx('miss');
+    panel('coldOrder','Stone cold','Blue Room run · '+o.name,`
+      <div class="stamp missed">${icon('cup',38)}</div>
+      <p>“Oh. It’s ${heat<8?'frozen':'cold'}. Could you try again? I’ll wait right here.”</p>
+      <p class="small tip" id="tip">Take the bike with 2 or the cart with 3, and stay on the ground. A jump on the map takes too long for hot food.</p>
+      <button class="primary" id="runAgain">${icon('cup',18)} Back to the Blue Room</button>
+      <button class="sub" id="stayHere">Stay here</button>`);
+    $('stayHere').onclick=closePanel;resultFocus('runAgain');
+    $('runAgain').onclick=()=>{travel(placeById('faunce'));visit('faunce')};
+    return;
+  }
+  const record=keepBest(rec,heat);
   const fresh=!prefs.drops.includes(i);
   if(fresh)prefs.drops.push(i);
   prefs.order=-1;save();orderChanged();fx('stamp');
   panel('classmate','Thanks, Bruno!',o.name+' · '+placeById(o.loc).name,`
     <div class="stamp">${icon('cup',38)}</div>
-    <p>${o.line}</p>
+    <p>${o.line}</p>${medalLine(rec,heat)}
+    <p class="small" id="best">${heatName(heat)} · ${heat}%${record?' · New record!':''}</p>
     <p class="small">${prefs.drops.length===3?'All three orders delivered. The blue jersey is yours in the journal!':'Classmates met · '+prefs.drops.length+' / 3'}</p>
     ${o.loc==='amphi'?'<button class="primary" id="duet">Try a duet</button>':''}
     <button class="sub" id="runAgain">${icon('cup',18)} Back to the Blue Room</button>
@@ -310,7 +405,7 @@ function orderPanel(){
   const current=activeOrder();
   if(!current){travel(placeById('faunce'));visit('faunce');return}
   panel('orderInfo',current.food,'Blue Room run',`
-    <p>Meet ${current.name} outside at ${placeById(current.loc).name} and select “Give ${current.name} the order” to hand it over.</p>
+    <p>Meet ${current.name} outside at ${placeById(current.loc).name} and select “Give ${current.name} the order” to hand it over. It is ${heatName(hot.left).toLowerCase()} now, at ${round(hot.left)}%.${hot.left<coldAt?' Fetch a fresh one from the Blue Room.':''}</p>
     <button class="primary" id="resumeOrder">${icon('flag',18)} Show the way</button>
     <button class="sub" id="cancelOrder">Cancel order</button>`);
   $('resumeOrder').onclick=routeOrder;

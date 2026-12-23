@@ -101,7 +101,7 @@ function classPose(a,forPrint=false){
   avatar.position.copy(a.lawn.position);
   blob.visible=true;dust.visible=false;
   bruno.body.position.y=0;
-  bruno.head.rotation.set(-.024,0,0);
+  bruno.head.rotation.set(-.024,0,0);bruno.body.rotation.set(0,0,0);straighten(bruno);
   for(const {i,x,z,top,cap,person} of a.graduates){
     const u=max(0,elapsed-(i+2)*.027),up=min(1,u/.23);
     const h=[2.92,4.15,4.55,2.53,3.9][i+2],speed=sqrt(2*9.81*h);
@@ -115,6 +115,7 @@ function classPose(a,forPrint=false){
       const s=k===0?-1:1;
       const active=person?s===side:s===-1;
       arms[k].rotation.set(active?.12+.46*up:-.12,0,s*(active?.22+2.11*up:.21+.63*up));
+      if(person)arms[k].userData.bend=active?.1:.25;
     }
   }
   for(const {piece,x,y,z,spin,side} of a.streamers){
@@ -162,5 +163,5 @@ function saveClassPhoto(a){
     const card=makePostcard(scene,lens,1440,1800,'Class of '+a.year,'First Baptist Meeting House',
       'Brown University   ·   Commencement','Providence, Rhode Island');
     downloadCanvas(card,'Brown-Class-of-'+a.year);fx('stamp');toast('Class photo captured','camera');
-  }finally{classPose(a);renderer.render(scene,camera)}
+  }finally{classPose(a);drawScene(scene,camera)}
 }
