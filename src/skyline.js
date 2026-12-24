@@ -139,10 +139,9 @@ function omacRoof(){
   const w=blocksByName.get('Olney-Margolies Athletic Center');if(!w)return;
   const [nw,ne,se,sw]=[[505.3,-550.8],[562.6,-558],[577.7,-438.7],[520.4,-431.5]],top=w.base+w.h,set=surface(chunkAt(w.x,w.z),'roof');
   const inner=[nw,ne,se,sw].map(([x,z])=>[w.x+(x-w.x)*.93,w.z+(z-w.z)*.965]),flatQuad=(q,y,c)=>{skyTint.set(c);roofFace(set,q.map(([x,z])=>[x,y,z]),skyTint)};
-  // Playing field on the roof, inside a tall fence with floodlights.
-  flatQuad(inner,top-.1,'#5d8f4a');
+  // A field of teal turf without lines on the roof, inside a tall fence with floodlights.
+  flatQuad(inner,top-.1,'#3f8783');
   const spot=(u,v)=>[0,1].map(k=>lerp(lerp(inner[0][k],inner[1][k],u),lerp(inner[3][k],inner[2][k],u),v));
-  for(const v of [.02,.25,.5,.75,.98]){const a=spot(.05,v),b=spot(.95,v);flatQuad([a,b,[b[0]+.05,b[1]+.35],[a[0]+.05,a[1]+.35]],top-.06,'#e9efe2')}
   inner.forEach((a,i)=>{
     const b=inner[(i+1)%4],l=hypot(b[0]-a[0],b[1]-a[1]),n=round(l/4),mesh=surface(chunkAt(w.x,w.z),'fence');
     for(let j=0;j<n;j++){

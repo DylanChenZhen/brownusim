@@ -15,11 +15,13 @@ function unpack(list){
 }
 // The ground is made of triangles: each cell is split from its north-east to its south-west corner. The mesh in
 // ground.js uses the same ones, so feet, wheels and paths meet it exactly.
+// Squares with outdoor stairs: there the ground is their ramp (see stairs.js).
+const stairCells=new Uint8Array(groundX*groundZ);
 function elevation(x,z){
   const u=clamp((x-mapWest)/groundCell,0,groundX-1.0001),v=clamp((z-mapNorth)/groundCell,0,groundZ-1.0001);
   const i=u|0,j=v|0,a=u-i,b=v-j,k=j*groundX+i;
-  const p=heights[k],q=heights[k+1],r=heights[k+groundX],s=heights[k+groundX+1];
-  return a+b<1?p+(q-p)*a+(r-p)*b:s+(r-s)*(1-a)+(q-s)*(1-b);
+  const p=heights[k],q=heights[k+1],r=heights[k+groundX],s=heights[k+groundX+1],h=a+b<1?p+(q-p)*a+(r-p)*b:s+(r-s)*(1-a)+(q-s)*(1-b);
+  return stairCells[k]?stairLevel(k,x,z,h):h;
 }
 // The ground in view beyond the edge of the map falls away slowly.
 const outland=1500;

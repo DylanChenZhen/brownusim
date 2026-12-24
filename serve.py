@@ -25,11 +25,11 @@ MAX_CONNECTIONS = 64
 MAX_PER_CLIENT = 8
 CHUNK = 65536
 # Accepted avatar values: the game's own limits, widened by a tiny margin except where the game stops at zero.
-# They mirror `world` in src/engine.js (-730 <= x <= 610, -1440 <= z <= 610, gliding at y 2.6..76 over the ground),
+# They mirror `world` in src/engine.js (-730 <= x <= 900, -1440 <= z <= 610, gliding at y 2.6..76 over the ground),
 # exchange() in src/friends.js (a = atan2(...) within ±π, speed = min(speedCap, ...) >= 0) and the game's
 # five travel modes. tests/friends.py limits() checks them against the running game.
 MARGIN = .01
-FIELDS = {"x": (-730 - MARGIN, 610 + MARGIN), "y": (0, 76 + MARGIN), "z": (-1440 - MARGIN, 610 + MARGIN),
+FIELDS = {"x": (-730 - MARGIN, 900 + MARGIN), "y": (0, 76 + MARGIN), "z": (-1440 - MARGIN, 610 + MARGIN),
           "a": (-math.pi - MARGIN, math.pi + MARGIN), "speed": (0, 45 + MARGIN)}
 MODES = 5  # On foot, bike, cart, glider and web swing.
 LOOKS = 256  # What a bear wears, as one number. See lookNumber() in wardrobe.js.
@@ -103,7 +103,7 @@ class Crowded(ValueError):
 class BearRelay:
     """A round exists only while someone has opted in on this local server."""
     # Positions correspond to the four bear sculptures in src/places.js.
-    STOPS = ((39.5, -51.1), (-72.9, 150.8), (-15.6, 136.6), (443.8, -427.9))
+    STOPS = ((39.5, -51.1), (-72.9, 145.4), (-15.6, 136.6), (443.8, -427.9))
     RADIUS = 5.5
 
     def __init__(self):

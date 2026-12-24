@@ -98,6 +98,10 @@ The Main Green has its loose chairs: low Adirondack chairs in charcoal and cardi
 
 On foot, step up to the curb as a bus or the Brown shuttle comes along. Press **F** or tap **Catch the bus** to flag it down. Bruno rides on the roof. Look around freely, and press **F** or **Space** to get off at the next safe spot. Set a waypoint and the driver turns toward it where the streets allow, then stops close by. Buses show on the small map. They need ambient motion, which you can switch on in Settings.
 
+## Play on the athletic fields
+
+Search the map for **soccer** to travel to Stevenson-Pincince Field, the home of Brown soccer and lacrosse. Walk or ride in through a gate and run into the ball to kick it. Goals are counted until you close the game. The stand can be climbed. Berylson Family Fields, Goldberger Family Field, Murray Stadium, the Brown Softball Field and the tennis courts lie around it; search for **football**, **hockey**, **baseball**, **softball** or **tennis**.
+
 ## Visit Brown Stadium
 
 Search the map for **football field**, or take the shuttle beside the athletic center. Walk the turf and the track, then go up the steps by the wall and climb an aisle to the press box. Press **F** to kick a field goal: once to line up, once to hold the direction and once to kick. The longer the arrow, the farther the ball goes, but at full stretch it slips off his foot. Each good kick moves the ball back five yards, up to 60, and brings some wind.

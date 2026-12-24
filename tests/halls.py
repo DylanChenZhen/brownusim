@@ -6,7 +6,17 @@ PUBLISHED={'Industrial National Bank Building':(130,4),'One Financial Plaza':(12
 # Landmarks modelled by hand that wear the shared walls and roofs (landmarks.js).
 MADE=['University Hall','Faunce','Slater Hall','Hope College','Rhode Island Hall','Salomon Center for Teaching','John D. Rockefeller Jr. Library','John Hay Library']
 # Where a bear swings straight at the building from eight sides.
+# Outside stairs on the north side of the campus (northSide.js): from the walk at x, z straight up to the door.
+CLIMBED=[['Robinson Hall',-84.3,-102.5,-84.3,-109],['Peter Green House',31,-208.5,36,-208.5],['Peter Green House',41.22,-191.5,41.22,-197],['Machado House',-72.85,-460,-72.85,-453.6],
+    ['Norwood House',89.74,-103.4,89.74,-108.4],['Sharpe House',29.8,-230.5,33.8,-230.5],['Sharpe House',29.8,-227.8,33.8,-227.8],['Swearer Center',471.6,-332.5,470.96,-338],
+    ['Caswell Hall',200.6,17.56,206.3,17.56],['Caswell Hall',203.4,35.33,206.3,35.33],['Littlefield Hall',85.6,69.15,89.2,69.15],['Wellness Center & Residence Hall',328,-336.4,324.7,-336.4],
+    ['Lindemann Performing Arts Center',131.8,-213.2,131.8,-224.6]]
 SWUNG=['Barus & Holley','Sidney Frank Hall','GeoChem Building','Pembroke Hall','Robinson Hall','Friedman Hall','Lyman Hall','Perry and Marty Granoff Center for the Creative Arts','Hegeman Hall','Nelson Fitness Center','Old State House','The Providence Athenaeum']
+# Where the doors of westSide.js are, and its flights: from where, towards where, and how far under the floor each ends.
+WEST_DOORS=[('Annmary Brown Memorial',41.8,215.4),('Andrews House',38.7,249.4),('Macfarlane House',-249.3,-20.9),('Nicholson House',-22.2,109.5),('Horace Mann House',-97.6,101.8),('Maddock Alumni Center',13.6,125.5),
+  ('Faculty Club',-69.6,152),("President's House",21.9,386.8),('182 George',400.3,75),('180 George',363.4,73.4),('Mencoff Hall',-56,-111.8),('Nightingale–Brown House',-34.5,422.8)]
+WEST_FLIGHTS=[('Annmary Brown Memorial',42.2,206.5,41,213.5,0),('Andrews House',52.4,239,52.3,243,0),('Macfarlane House',-243.7,-14.4,-243.6,-20,.3),('Horace Mann House',-97.7,97.6,-97.7,101,0),('Horace Mann House',-95.4,97.6,-95.4,101,0),
+  ('182 George',400.4,84.5,400.3,76.5,0),('180 George',361,81,361,75,0),('Mencoff Hall',-56,-103,-56,-110,0)]
 
 def run(page,errors):
     js=page.evaluate
@@ -55,7 +65,14 @@ def run(page,errors):
             if(near>3||Math.abs(up)>.25)out.push([called(h),near,up])}
         return {count,out}}""")
     # A garden wall, a sculpture and a wing stand straight ahead of these; the walks go round them.
-    doors['out']=[d for d in doors['out'] if d[0] not in ('Harkness House','Miller Hall','Robinson Hall')]
+    doors['out']=[d for d in doors['out'] if d[0] not in ('Harkness House','Miller Hall')]
+    # Bruno climbs each of these stairs on foot, without a jump.
+    climbed=js("""list=>list.map(([n,x,z,X,Z])=>{
+        const p=sim.player,yaw=Math.atan2(x-X,z-Z),h=sim.hallPlans.get(n),floor=h?h.floor:sim.barriers.find(b=>b.name===n).base+5.2;sim.teleport(x,z,yaw,0);sim.keys.clear();Object.assign(p,{x,z,y:0,vx:0,vz:0,vY:0,ground:true,fall:null});sim.keys.add('KeyW');
+        for(let i=0;i<420&&Math.hypot(p.x-X,p.z-Z)>.5;i++){sim.state.yaw=Math.atan2(p.x-X,p.z-Z);sim.step(1/60)}
+        sim.keys.clear();return [n,+Math.hypot(p.x-X,p.z-Z).toFixed(2),+(p.y+sim.elevation(p.x,p.z)-floor).toFixed(2)]})""",CLIMBED)
+    print('Climbed',climbed)
+    assert all(gap<=.9 and abs(up)<.2 for _,gap,up in climbed),climbed
     # Porches, bays and towers leave the streets and walks open. A walk may end at a doorstep.
     ways=js("""()=>{const out=new Set(),own=new Set(sim.hallSolids),hit=(x,z,r)=>[...sim.wallsAt(x,z)].some(b=>own.has(b)&&!b.step&&b.h>.5&&!(b.underside&&b.base+b.underside-sim.elevation(x,z)>2.4)&&sim.touching(b,x,z,r)); // A bridge may cross.
         for(const [list,r] of [[sim.roads,.6],[sim.walks,.3]])for(const w of list){const p=w.p,n=p.length;let at=0,long=0;for(let i=0;i<n-2;i+=2)long+=Math.hypot(p[i+2]-p[i],p[i+3]-p[i+1]);
@@ -63,6 +80,23 @@ def run(page,errors):
         for(const l of sim.locations)if(sim.hallSolids.some(b=>!b.step&&b.h>.5&&sim.touching(b,l.x,l.z,.5)))out.add('place '+l.id);return [...out]}""")
     print('Doors',doors['count'],'blocked',doors['out'],'and ways',ways)
     assert doors['count']>200 and not doors['out'] and not ways,(doors,ways)
+    # On the south side: along the terrace of the Graduate Center into the shade, in under Danoff and Chen Halls, up the steps
+    # at both ends of the porch of Dyer House, and across the forecourt of Gould Laboratory.
+    south=js("""()=>{const {player,state,keys,step,elevation}=sim,out=[];
+        for(const [name,x,z,X,Z,y,above] of [['terrace',206,330.5,191.6,330.5,-10.17,0],['bridge north',209.2,322,209.2,308.6,-10.17,0],['bridge south',209.2,337,209.2,349.6,-10.17,0],['Danoff',349.9,294.8,353.6,296,null,1],['Chen',334,300.4,329.6,300.4,null,1],['Dyer west',519,365.6,529.5,365.4,-10.3,0],['Dyer east',540.4,364.9,530.5,365.4,-10.3,0],['Gould',239,128.4,247,130.5,null,0]]){
+            keys.clear();sim.setMode(0);Object.assign(player,{x,z,y:above||y===null||name.startsWith('Dyer')?0:y-elevation(x,z)+.05,vx:0,vz:0,vY:0,ground:true,fall:null});
+            for(let i=0;i<360&&Math.hypot(X-player.x,Z-player.z)>.5;i++){state.yaw=Math.atan2(player.x-X,player.z-Z);keys.add('KeyW');step(1/60)}
+            keys.clear();step(.2);const far=Math.hypot(X-player.x,Z-player.z),up=elevation(player.x,player.z)+player.y;
+            if(far>1.1||y!==null&&Math.abs(up-y)>.2||y===null&&player.y>.4)out.push([name,+far.toFixed(2),+up.toFixed(2),+player.y.toFixed(2)])}
+        return out}""")
+    assert not south,south
+    # The houses in westSide.js have their doors where the real ones are, and every flight there leads up to its landing.
+    west=js("""([doors,flights])=>{const {player,state,keys,step,elevation}=sim,out=[];
+        for(const [n,x,z] of doors){const p=sim.hallPlans.get(n).porch;if(Math.hypot(p.x-x,p.z-z)>1)out.push([n,p.x,p.z])}
+        for(const [n,x,z,X,Z,under] of flights){const h=sim.hallPlans.get(n);keys.clear();state.mode=0;Object.assign(player,{x,z,y:0,vY:0,vx:0,vz:0,ground:true,fall:null});state.yaw=Math.atan2(x-X,z-Z);
+            let best=1e9;keys.add('KeyW');for(let i=0;i<200;i++){step(1/60);best=Math.min(best,Math.abs(elevation(player.x,player.z)+player.y-(h.floor-under)))}keys.clear();if(best>.12)out.push([n,X,Z,+best.toFixed(2)])}
+        return out}""",[WEST_DOORS,WEST_FLIGHTS])
+    assert not west,west
     # Swinging at a hall from any side ends on its roof, not under a ledge.
     low=js("""names=>{
         const p=sim.player,out=[];

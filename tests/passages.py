@@ -94,7 +94,14 @@ deck = """()=>{
   const {player,state,keys,elevation}=sim,out=[];
   const go=(X,Z,n=240)=>{keys.add('KeyW');for(let i=0;i<n&&Math.hypot(player.x-X,player.z-Z)>.5;i++){state.yaw=Math.atan2(player.x-X,player.z-Z);sim.step(1/60)}keys.clear();out.push(Math.hypot(player.x-X,player.z-Z)<.6?+player.y.toFixed(1):null)};
   const put=(x,z)=>{sim.teleport(x,z,0,0);Object.assign(player,{x,z,y:0,vx:0,vz:0,ground:true})};
-  put(195.5,323.7);go(203,323.7);go(203,328);go(209.2,328);go(209.2,310);put(212,316);go(206,316);sim.setMode(0);return out;
+  put(195.5,323.7);go(204,323.7);go(204,328);go(209.2,328);go(209.2,310);put(212,316);go(206,316);sim.setMode(0);return out;
+}"""
+
+# The terrace of Andrews Hall: up the stair by Miller Hall, to the door, and down the stair by Metcalf Hall. Its rail holds.
+# Then the ramp to the door of Morriss Hall, beside MoChamp. Each step gives the height of Bruno's feet.
+andrews = deck.replace('player.y.toFixed(1)','(player.y+elevation(player.x,player.z)).toFixed(1)').split('put(195.5')[0] + """
+  put(118,-445);go(118,-460);go(104.8,-471.4);go(91.2,-460);go(91.2,-445);go(91.2,-460);go(105,-456,150);
+  put(182,-414.6);go(180.3,-414.6);go(172,-414.6);go(168.7,-414.6);go(168.6,-417);sim.setMode(0);return out;
 }"""
 
 def cut_walks():
@@ -161,6 +168,10 @@ def run(page, errors):
     r = page.evaluate(deck)
     print('Terrace', r)
     ok = ok and None not in r and min(r[:4]) > 3 and r[4] < .2
+    r = page.evaluate(andrews)
+    print('Andrews and Morriss', r)
+    # Only the rail stops him.
+    ok = ok and [k for k, h in enumerate(r) if h is None] == [5] and min(r[:3] + r[4:5]) > 10 and r[3] < 7 and min(r[7:9]) > 4.2 and r[9] < 4
     r = page.evaluate(empty)
     print('Openings', r)
     ok = ok and r['count'] > 50000 and not r['found']

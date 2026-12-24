@@ -274,7 +274,7 @@ function applyWeather(lightOnly=false){
 function airMotion(){
   riverTick();
   let t=state.time;
-  catchGame.tick();
+  catchGame.tick();kickabout.tick();
   moveSky(t);
   if(!prefs.motion)return;
   const sheltered=passageCells({l:player.x,r:player.x,n:player.z,s:player.z},24).length;

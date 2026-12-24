@@ -12,7 +12,7 @@ function lettered(){atlas.widths.clear();atlas.labels.clear();mini.tile=null;map
 // Hues and lightness stay apart for common colour-blindness, and bears (diamonds) and the waypoint (ring) differ in
 // shape too.
 const markColors={birb:'#ffd23f',place:'#c5500a',visited:'#8c8178',bear:'#f2b01e',found:'#7c4fa6',waypoint:'#d4148a',you:'#003c71'};
-const pinIcons={stadium:'flag',main:'Summer',quiet:'Summer',amphi:'Summer',wriston:'Summer',pembroke:'Summer',ittleson:'Summer',salomon:'book',jcb:'book',hay:'book',rock:'book',scili:'book',bookstore:'book',thayer:'cup',faunce:'cup',ratty:'cup',jos:'cup',
+const pinIcons={stadium:'flag',soccer:'flag',main:'Summer',quiet:'Summer',amphi:'Summer',wriston:'Summer',pembroke:'Summer',ittleson:'Summer',salomon:'book',jcb:'book',hay:'book',rock:'book',scili:'book',bookstore:'book',thayer:'cup',faunce:'cup',ratty:'cup',jos:'cup',
   gates:'flag',carrie:'bell',ladd:'scope',lindemann:'music',sayles:'music',riverwalk:'flame',museum:'star',risdbeach:'Summer',fleet:'book'};
 const inkedIcons=new Map();
 // An interface icon as a picture for the canvas. It loads in a moment; the map draws again when it has.
@@ -253,7 +253,7 @@ function travel(p){
   closePanel();chillOrder();
   teleport(p.x,p.z,p.yaw);
   state.zoom=({ladd:1.32,memorial:1.2,meeting:1.62,riverwalk:1,manning:1.45,jcb:1.38,salomon:1.31,nelson:1.57,ittleson:1.13,thayer:1.13,bookstore:1.17,carrie:1.45,university:1.66,sayles:1.68,scili:1.83,lindemann:1.52,faunce:1.36,rock:1.2,hay:1.08,ratty:1.5,jos:1.34,arch:1.22,slater:1.55})[p.id]||1;
-  state.pitch=({main:.2,stadium:.05,ladd:.185,memorial:-.08,meeting:.28,riverwalk:-.1,manning:.18,jcb:.166,salomon:.154,nelson:.241,ittleson:.072,thayer:.051,bookstore:.089,carrie:.222,university:.257,scili:.357,sayles:.25,faunce:.178,lindemann:.288,rock:.252,hay:.16,arch:.131,ratty:.03,slater:.205})[p.id]||.035;
+  state.pitch=({main:.2,stadium:.05,soccer:.12,ladd:.185,memorial:-.08,meeting:.28,riverwalk:-.1,manning:.18,jcb:.166,salomon:.154,nelson:.241,ittleson:.072,thayer:.051,bookstore:.089,carrie:.222,university:.257,scili:.357,sayles:.25,faunce:.178,lindemann:.288,rock:.252,hay:.16,arch:.131,ratty:.03,slater:.205})[p.id]||.035;
   addDiscovery(p);updateLocation();fx('switch');
 }
 // Keep the point on the map and its playable choices together. A visit to
@@ -276,7 +276,7 @@ const mapSynonyms={
   granoff:'perry and marty granoff arts martinos auditorium creative arts',
   engineering:'erc new engineering building school of engineering 345 brook street barus and holley',
   ladd:'stars telescope observatory planets moon jupiter saturn transit room',
-  ittleson:'scatter band halftime show',stadium:'football field richard gouse field stands track field goal game day bears shuttle elmgrove avenue',sayles:'organ halloween recital',
+  ittleson:'scatter band halftime show',soccer:'stevenson pincince field soccer field pitch football lacrosse goal ball turf bears erickson athletic complex',stadium:'football field richard gouse field stands track field goal game day bears shuttle elmgrove avenue',sayles:'organ halloween recital',
   thayer:'shops restaurants',jos:'spicy with sandwich',lindemann:'theater theatre concert hall',
   main:'college green senior sing frisbee',faunce:'student center blue room coffee order delivery',
   rock:'rockefeller library cracked pot',hay:'magicana reading room',
@@ -588,8 +588,10 @@ function openMap(id,find=false){
     }
     // Streets, buildings and shops join a search of two letters or more, after any landmark with that name or activity.
     // A campus run that starts at a landmark comes after places with the name: "mail" is the mail room before the mail cart.
+    // Last come buildings whose name, words and line have all the words typed, in any order.
+    const typed=q.split(' ').filter(w=>w!=='and'&&w!=='of'&&w!=='the');
     if(filter==='all'&&q.length>1)for(const p of allFinds()){
-      const rank=p.key===q?3.5:p.key.startsWith(q)?4.5:p.key.includes(' '+q)?5:p.words.includes(q)?5.5:p.key.includes(q)?7:0;
+      const rank=p.key===q?3.5:p.key.startsWith(q)?4.5:p.key.includes(' '+q)?5:p.words.includes(q)?5.5:p.key.includes(q)?7:typed.length>1&&(all=>typed.every(w=>all.includes(' '+w)))(' '+p.key+' '+p.words+' '+normalizeSearch(p.fact??''))?8:0;
       if(rank)results.push({p,rank});
     }
     const found=results.sort((a,b)=>a.rank-b.rank).slice(0,q?40:99).map(item=>item.p),marks=found.filter(p=>!p.spot);

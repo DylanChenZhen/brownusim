@@ -615,3 +615,15 @@ Later, also part of the same push:
 - The view ends about 20 to 30% sooner on Auto, High and Medium: `clearAir()` sets the haze and `hazeEnd()` is as far as the town is drawn. The haze thins with height (`fog_vertex` in `src/engine.js`).
 - Crowds draw only who is in view of the camera (`Cast.sift`, called by `drawScene`).
 - `tests/budget.py` has a triangle limit for each place.
+
+## Claude · Dec 24 · Pembroke, stairs, the athletic fields, 36 buildings and names; seven jobs merged here
+
+Pushed on top of `cd0cc53`. All files are free.
+
+- **The map is wider:** it now reaches x=930 (`tools/widen_map.py`), so that Stevenson-Pincince Field is on it. `src/campus.json` changed with it, and `serve.py` lets players walk to x=900. Page and server go out together.
+- **Fields** (`src/fields.js`, `tests/fields.py`): soccer with a ball to kick, football, hockey, baseball, softball and tennis. `soccer` is the 40th place.
+- **Stairs** (`src/stairs.js`, `tests/stairs.py`): `layStairs` moved there from `src/grounds.js`. `elevation(x,z)` now includes outdoor stairs and raised terraces (`terraceList`). `layTerraces()` runs before the halls are raised, `openTerraces()` after. `steps()` in `src/facades.js` picks a flight for the height and the room.
+- **Pembroke** (`src/pembroke.js`): MoChamp, the lounge at Morriss, the Champlin sculpture, the terrace over Andrews Commons with two stairs.
+- **Buildings:** `src/northSide.js`, `src/westSide.js`, `src/southSide.js`, each with entries in `src/looks.js`. Little Bear Fountain moved to (-72.9, 145.4), in `serve.py` too.
+- **Names:** houses that had only an address are named after who is there (`shortNames` in `src/atlas.js`), with more words in `src/directory.js`. The search also finds words typed in another order.
+- **Traffic:** a vehicle no longer claims a junction ahead of one that waits in front of it.

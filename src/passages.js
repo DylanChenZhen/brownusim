@@ -16,11 +16,11 @@ const passages=campusData.passages.map(([name,kind,w,top,line])=>{
   else p.rim.push([0,1,top]);
   return p;
 });
-// How each looks inside: wall and ceiling colours, `glass` sides, columns [u, v] and a door [u, side].
+// How each looks inside: wall and ceiling colours, `glass` sides, columns [u, v] and what `extra` builds.
 const passageLooks={
   'Sidney Frank Hall':{glass:'#d3dcda',wall:'#8d9a9b',roof:'#d9ddd8',rim:'#c9d0ce'},
   'Grimshaw-Gudewicz Biomedical Building':{wall:'#a2523c',roof:'#cfc8bb',rim:'#d5cbb9'},
-  'Champlin Hall':{wall:'#8f4a3a',roof:'#e2dccd',rim:'#d6cdbd',columns:[[.95,-2.1],[.95,2.1],[4.25,-2.1],[4.25,2.1],[7.55,-2.1],[7.55,2.1]],column:'#ded6c6',door:[4.25,-1],sign:'MoChamp'},
+  'Champlin Hall':{wall:'#8f4a3a',roof:'#e2dccd',rim:'#d6cdbd',extra:moChamp},
   'Everett-Poland Building':{wall:'#8a493a',roof:'#d8ccb4',rim:'#6f382c'},
   Wayland:{wall:'#94503d',roof:'#d8ccb4'},
   'Chen Family Hall':{glass:'#2f2d2e',wall:'#5b4a41',roof:'#b98a5c',rim:'#4a4543',slats:true},
@@ -205,23 +205,11 @@ function linePassage(p,list,look){
       lamps.push({x,z,parent:campus,y:y-(p.arch?.75:.35)-elevation(x,z),size:p.arch?2.6:3});
     }
   }
-  // Its name over both mouths, and on a board that hangs across the middle.
-  if(look.sign){
-    const paper='#4a2a20',ink='#f6e7c4',face=sheetFace(640,128,letter(look.sign,ink,paper,'Georgia,serif',92)),board=(u,v,y,w,h,out)=>{
-      const [x,z]=p.at(u,v),g=group(campus,x,0,z,atan2(p.ux*out,p.uz*out));g.userData.base=0;box(g,paper,0,y,-.05,w+.12,h+.12,.1);for(const s of [-1,1])box(g,'#c9973f',0,y+s*(h/2+.03),.004,w+.12,.04,.03);sheetPlane(g,face,0,y,.012,w,h);return g;
-    };
-    const edge=[span[0],span[1]];
-    board(edge[0]-.2,0,p.top+.62,3.3,.66,-1);board(edge[1]+.2,0,p.top+.62,3.3,.66,1);
-    for(const s of [-1,1]){const g=board(p.l/2+s*.8+s*.06,0,p.top-.42,2.7,.54,s);if(s>0)for(const k of [-1,1])box(g,'#2b2a2e',k*1.1,p.top-.06,-.05,.05,.16,.05)}
-  }
+  look.extra?.(p,trims);
   for(const [u,v] of look.columns||[]){
     const q=oblong(p.at,u-.22,u+.22,v-.22,v+.22),low=elevation(...p.at(u,v))-.4;prism(trims,q,low,p.top,look.column||roof,false);
     const xs=q.map(a=>a[0]),zs=q.map(a=>a[1]),l=min(...xs),r=max(...xs),n=min(...zs),s=max(...zs),post={x:(l+r)/2,z:(n+s)/2,l,r,n,s,w:r-l,d:s-n,h:p.top-low,base:low,poly:new Float32Array(q.flat()),placed:true,name:''};
     barriers.push(post);standWall(post);
-  }
-  if(look.door){
-    const [u,s]=look.door,a=p.at(u,-s*(p.half+.02)),f=(k,v)=>[a[0]+p.ux*k-p.uz*v*s,a[1]+p.uz*k+p.ux*v*s],y=elevation(...f(0,.4)),d=surface(chunkAt(a[0],a[1]),'door');
-    doorBox(d,f,0,.02,.12,1.1,y-.2,y+2.62,'#4a4b4d');for(const k of [-.5,.5])doorBox(d,f,k,.1,.15,.42,y+.08,y+2.4,'#7fa0ad');
   }
 }
 // Where the surfaces end before a building with passages is drawn; null for all others.
@@ -231,7 +219,7 @@ function openPassages(list,name,marks){
   for(const p of passageCells({l:min(...list.map(q=>q[0])),r:max(...list.map(q=>q[0])),n:min(...list.map(q=>q[1])),s:max(...list.map(q=>q[1]))})){
     if(name!==p.name)continue;
     const look=passageLooks[name]||{wall:'#a08a78',roof:'#cfc6b6',rim:'#cfc4b0',...p.look};
-    rimPassage(p,list,look);carvePassage(p,marks);linePassage(p,list,look);
+    const plan=look.plan?pairsOf(look.plan):list;rimPassage(p,plan,look);carvePassage(p,marks);linePassage(p,plan,look);
   }
 }
 // Paving from wall to wall. The path through is one of the map's walks and lies on top.

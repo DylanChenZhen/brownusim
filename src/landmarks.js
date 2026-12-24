@@ -22,8 +22,8 @@ function stepped(half,parts,back=parts){
 }
 // Steps of stone up to a door, `y` high, with an iron rail on either side.
 function stoop(g,w,y,n,run=.36,color='#b9ad9c'){
-  markDoor(g,w,n*run+.9);
-  for(let i=0;i<n;i++)solidTurned(box(g,i%2?color:'#c6bbaa',0,(i+.5)*y/n,((n-i-1)*run+.9)/2,w,y/n,(n-i-1)*run+.9));
+  n=max(n,Math.ceil(y/.185));markDoor(g,w,(n-1)*run+.9,y);
+  for(let i=0;i<n;i++)solidTurned(box(g,i%2?color:'#c6bbaa',0,(i+.5)*y/n,((n-i-1)*run+.9)/2,w,y/n,(n-i-1)*run+.9)).step=true;
   for(const s of [-1,1]){
     const x=s*(w/2-.12),end=(n-1)*run+.8;rod(g,iron,[x,y+.86,.7],[x,y/n+.86,end],.035);
     for(const [z,h] of [[.7,y],[end,y/n]])box(g,iron,x,h+.42,z,.06,.86,.06);
@@ -119,8 +119,8 @@ function sayles(){
   fanlight(way,0,4.08,.14,1.66,'#5a3527',6);
   hip(t,W+1.1,7.7,top+.26,6.6,.02,slate);cyl(t,'#c9a24a',0,top+7.6,0,.05,1.9);
   // The flight ends short of the walk along the Green.
-  markDoor(group(t,0,0,3.3),8.6,2.15);
-  for(let i=0;i<6;i++)blockMesh(box(t,i%2?'#c6bbaa':'#b9ad9c',0,i*.16+.08,3+(6-i)*.2,8.6,.16,(6-i)*.4+.1));
+  markDoor(group(t,0,0,3.3),8.6,2.15,.96);
+  for(let i=0;i<6;i++)blockMesh(box(t,i%2?'#c6bbaa':'#b9ad9c',0,i*.16+.08,3+(6-i)*.2,8.6,.16,(6-i)*.4+.1)).step=true;
 }
 // The tall round-headed window of Faunce over its balcony, the glass doors under it and the banners beside it.
 function faunceFront(h,at,banners){
@@ -241,14 +241,14 @@ function faunce(){
     const center=group(g,0,0,0,s===1?0:PI),a=group(center,0,0,7.9);
     // Shorter treads on the Waterman Street side keep the steps off the road.
     const tread=s===1?.46:.24,wide=s===1?20.6:13.2;
-    markDoor(group(a,0,0,1.8),wide,1.39+8*tread);
+    markDoor(group(a,0,0,1.8),wide,1.39+8*tread,1.6);
     for(let j=0;j<9;j++){
       const depth=1.72+(8-j)*tread;
-      blockMesh(box(a,j%2?'#c3bbab':'#b7ae9e',0,.089+j*.176,1.47+depth/2,wide,.179,depth));
+      blockMesh(box(a,j%2?'#c3bbab':'#b7ae9e',0,.089+j*.176,1.47+depth/2,wide,.179,depth)).step=true;
     }
     if(s===1)for(const k of [-1,1]){
       // Landings in front of the doors to either side, level with the top step.
-      solidTurned(box(center,'#b7ae9e',k*8.6,.8,8.1,3.4,1.6,2.8));
+      solidTurned(box(center,'#b7ae9e',k*8.6,.8,8.1,3.4,1.6,2.8)).step=true;
       portal(group(center,k*8.9,0,6.7),1.6,{w:1.5,h:2.4,leaf:wood,frame:lime,head:'hood',light:.6});
       shieldRelief(center,k*6.05,6.6,9.63,.95);
       for(const x of [k*10.1,k*3.4]){rod(a,iron,[x,2.5,3.1],[x,1.1,3.1+8*tread],.04);for(const i of [0,4,8])box(a,iron,x,2.05-i*.176,3.1+i*tread,.06,.9,.06)}

@@ -10,13 +10,15 @@ def streets(page,errors):
       const {roads,walks,world,isBlocked,forest,inRiver}=sim;
       const inside=(x,z)=>x>world.minX&&x<world.maxX&&z>world.minZ&&z<world.maxZ;
       const along=(p,f)=>{for(let i=0;i<p.length-2;i+=2){const l=Math.hypot(p[i+2]-p[i],p[i+3]-p[i+1]);for(let d=0;d<l;d+=.6)f(p[i]+(p[i+2]-p[i])*d/l,p[i+1]+(p[i+3]-p[i+1])*d/l)}};
+      // The flights before the doors end some walks; tests/stairs.py climbs them. Here he stands on their steps.
+      const onSteps=(x,z)=>{let top=0;for(const b of sim.wallsAt(x,z))if(b.step&&b.h<sim.standCap&&sim.touching(b,x,z,.51))top=Math.max(top,(b.base??sim.elevation(b.x,b.z))+b.h-sim.elevation(x,z));return top};
       let n=0,bad=0,steps=0,shut=0;const wrong=[],seen=new Set();
       for(const r of roads){if(r.k==='v')continue;along(r.p,(x,z)=>{if(!inside(x,z))return;n++;seen.add(r.name);if(isBlocked(x,z,1.12)){bad++;if(main.includes(r.name))wrong.push([r.name,x|0,z|0])}})}
-      for(const w of walks)along(w.p,(x,z)=>{if(!inside(x,z))return;steps++;shut+=isBlocked(x,z,.51,.38)});  // Bruno climbs a doorstep of .38 m.
+      for(const w of walks)along(w.p,(x,z)=>{if(!inside(x,z))return;steps++;shut+=isBlocked(x,z,.51,onSteps(x,z)+.38)});  // Bruno climbs a doorstep of .38 m.
       return {n,bad,wrong,steps,shut,names:main.filter(m=>!seen.has(m)),wet:forest.filter(t=>inRiver(t.x,t.z)).length,trees:forest.length}}""",MAIN)
     print('Streets and walks',r)
     assert not r['wrong'] and not r['names'] and not r['wet'],r
-    assert r['n']>70000 and r['bad']<r['n']*.002 and r['steps']>150000 and r['shut']<r['steps']*.012 and r['trees']>3000,r
+    assert r['n']>70000 and r['bad']<r['n']*.002 and r['steps']>150000 and r['shut']<r['steps']*.009 and r['trees']>3000,r
     assert not errors,errors
 
 def slopes(page,errors):
@@ -26,7 +28,11 @@ def slopes(page,errors):
       const {player:p,avatar,blob,elevation,teleport,keys,step,cityParts,roads}=sim;
       const land=cityParts.get('land').mesh.geometry,pos=land.attributes.position;let off=0;
       const [w,n,e,s]=sim.campusData.bounds;
-      for(let i=0;i<pos.count;i+=7)if(pos.getX(i)>w&&pos.getX(i)<e&&pos.getZ(i)>n&&pos.getZ(i)<s)off=Math.max(off,Math.abs(pos.getY(i)-elevation(pos.getX(i),pos.getZ(i))));
+      for(let i=0;i<pos.count;i+=7)if(pos.getX(i)>w&&pos.getX(i)<e&&pos.getZ(i)>n&&pos.getZ(i)<s){
+        // Under the outdoor stairs and terraces the land lies below what people walk on.
+        const x=pos.getX(i),z=pos.getZ(i),d=elevation(x,z)-pos.getY(i),under=sim.stairs.some(s=>x>s.l&&x<s.r&&z>s.n&&z<s.s&&sim.stairAlong(s,x,z)>=0)||sim.terraces.some(t=>x>t.l&&x<t.r&&z>t.n&&z<t.s);
+        off=Math.max(off,under?-d:Math.abs(d));
+      }
       let trials=0,drop=0,tilt=0;
       // College Street, from the gates down to the river, on foot, by bike and in the cart, and back up.
       for(let mode=0;mode<3;mode++)for(const dir of [-1,1]){

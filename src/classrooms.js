@@ -153,6 +153,7 @@ function smithBuonanno(hall){
   const shape=[[-1.95,0],[1.95,0],[1.95,.35],[1.3,.6],[.95,1.25],[.6,1.35],[.5,1.8],[0,2.05],[-.5,1.8],[-.6,1.35],[-.95,1.25],[-1.3,.6],[-1.95,.35]],line=(k,v,up)=>shape.map(([a,b])=>{const [x,z]=f(1.85+a*k,v);return [x,high+b*k+up,z]});
   skyTint.set(red);roofFace(trimSet,line(1.05,.1,0),skyTint);roofFace(trimSet,line(1.05,-.35,0),skyTint);hallFace(set,line(.88,.13,0).map((p,i)=>[...p,shape[i][0],shape[i][1]]),color,1,null);
   doorOn(hall,[q[0],q[1]],1.85,{kind:'fan',w:2.2,pair:true,leaf:dark,color:red,floor:y+1.5});
+  doorsBy(hall,[[67.7,-367.9]],{kind:'surround',w:2.2,h:2.6,color:hall.trim,leaf:'#3b3b38'});
 }
 // Alumnae Hall: seven tall round-headed windows over a terrace, with a gable and a round window in the middle.
 function alumnaeHall(hall){
@@ -173,6 +174,7 @@ function alumnaeHall(hall){
   hall.porch=doorOn(hall,[[121.2,-365],[121.2,-390.2]],12.6,{kind:'surround',w:2.3,h:2.5,pair:true,leaf:'#26403c'});
   const south=wallsLike(hall,(l,nx,nz,a)=>nx<-.7&&l>20&&a[1]>-345)[0],north=wallsLike(hall,(l,nx,nz)=>nz<-.7&&l>25)[0];
   doorOn(hall,[south.a,south.b],12,{kind:'hood',w:2.2,leaf:'#26403c'});doorOn(hall,[north.a,north.b],14.6,{kind:'surround',w:2.4,pair:true,leaf:'#26403c'});
+  doorsBy(hall,[[119.4,-365],[120.2,-340.1]],{kind:'hood',w:2.2,leaf:'#26403c'});
   dormerRow(hall,south,3,{w:2,h:1.8,back:2.2,up:.5,in:1.2,kind:'hip',wall:'#8c8f88'});
 }
 // Biomedical Center: brick floors between pale bands, dark metal bays, a concrete stair tower, and a terrace up a broad

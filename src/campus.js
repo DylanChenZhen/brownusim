@@ -95,29 +95,29 @@ function arch(g,c,x,y,z,r,t,d){
 }
 // Hall doors, each with the outward direction, for checks that the steps up to them stay solid.
 const doors=[];
-// `w` and `foot`: how wide the steps are and how far out they end.
-function markDoor(gate,w=0,foot=0){
+// `w` and `foot`: how wide the steps are and how far out they end. `rise`: how far above the hall's foot the door is.
+function markDoor(gate,w=0,foot=0,rise=0){
   gate.updateWorldMatrix(true,false);
   const at=V(0,0,0).applyMatrix4(gate.matrixWorld),out=V(0,0,1).transformDirection(gate.matrixWorld),k=gate.matrixWorld.getMaxScaleOnAxis();
-  doors.push({x:at.x,z:at.z,dx:out.x,dz:out.z,w:w*k,foot:foot*k});
+  doors.push({x:at.x,z:at.z,dx:out.x,dz:out.z,w:w*k,foot:foot*k,rise:rise*k});
 }
 // Where the ground lies lower in front of a hall, its flight of steps goes on down to it.
 function doorstep({x,z,dx,dz,w,foot},base){
   if(!foot)return;
   const g=group(campus,x,0,z,atan2(dx,dz)),low=min(elevation(x+dx*foot,z+dz*foot),elevation(x+dx*foot*.4,z+dz*foot*.4)),drop=base-low;g.userData.base=base;
   if(drop>.04)box(g,'#b3a38e',0,-drop/2-.1,foot/2,w-.03,drop+.2,foot-.02);
-  for(let i=1,y=-.16;i<40;i++,y-=.16){
+  for(let i=1,y=0;i<40;i++,y-=.16){
     const out=foot+(i-.5)*.36,X=x+dx*out,Z=z+dz*out,ground=elevation(X,Z)-base;
     if(y<ground+.02)break;
     box(g,i%2?'#c8b9a5':'#d5c4ad',0,(y+ground-.2)/2,out,w,y-ground+.2,.37);
-    const wall=block(X,Z,abs(dz)*w+abs(dx)*.37,abs(dx)*w+abs(dz)*.37,1);wall.base=base+y-1;
+    const wall=block(X,Z,abs(dz)*w+abs(dx)*.37,abs(dx)*w+abs(dz)*.37,1);wall.base=base+y-1;wall.step=true;
   }
 }
 function entry(g,z,scale=1,steps=5){
   const gate=group(g,0,0,z);gate.scale.setScalar(scale);
-  markDoor(gate,4.7,steps*.4+.7);
+  markDoor(gate,4.7,steps*.4+.7,steps*.15);
   const y=steps*.15;
-  for(let i=0;i<steps;i++)solidTurned(box(gate,'#c8b9a5',0,.075+i*.15,(steps-i)*.2+.3,4.7,.15,(steps-i)*.4+.8));
+  for(let i=0;i<steps;i++)solidTurned(box(gate,'#c8b9a5',0,.075+i*.15,(steps-i)*.2+.3,4.7,.15,(steps-i)*.4+.8)).step=true;
   box(gate,'#3b2522',0,y+1.34,.08,2.2,2.68,.18);
   for(let s of [-1,1]){
     for(let k=0;k<3;k++)box(gate,'#673025',s*.53,y+.5+k*.82,.19,.86,.66,.055);
@@ -252,7 +252,7 @@ function site(id,build,to){
     o.position.x+=dx;o.position.z+=dz;o.userData.base=base;
     if(o.userData.hall&&!o.userData.dressed)foundation(o);
   }});
-  ways.forEach(d=>doorstep(d,base));
+  ways.forEach(d=>{d.floor=base+d.rise;doorstep(d,base)});
   for(const b of footprints.slice(marks[1])){
     b.name=id;if(surveyedHalls.has(id))b.surveyed=true;
   }
@@ -265,15 +265,15 @@ function layout(){
   site('Hope College',hopeCollege);site('Rhode Island Hall',rhodeIslandHall,[-63.5,72.3]);
   site('Salomon Center for Teaching',salomonCenter,[53.7,-31.3]);
   site('John Hay Library',johnHay,[-142,-35.4]);
-  site('Lindemann Performing Arts Center',lindemannCenter,[100.6,-212.3]);
+  site('Lindemann Performing Arts Center',lindemannCenter,[100.6,-212.3]);lindemannStair();
   site('Engineering Research Center',engineeringResearchCenter,[392.05,10.25]);
   site('Sharpe Refectory',sharpeRefectory,[171.5,137.1]);site('Soldiers Memorial Gate',archway,[223.8,-3.45]);
   site('First Baptist Church in America',meetingHouse,[-401.5,-179.7]);site('Ladd Observatory',observatory,[laddX,laddZ]);
   raiseLandmarks();sciencesLibrary();rockefellerLibrary();johnCarterBrown();raiseFences();
   groundWalls();
   buildLand();buildShore();layStreets();layWater();
-  pavedSpots();sportsField();layQuays();layKerbs();markBays();markCourts();
-  markKerbs();campusData.buildings.forEach((b,i)=>monumentOutline(b)||raiseBlock(b,i));raiseSkyline();
+  pavedSpots();layFields();layQuays();layKerbs();markBays();markCourts();
+  markKerbs();layTerraces();campusData.buildings.forEach((b,i)=>monumentOutline(b)||raiseBlock(b,i));openTerraces();raiseSkyline();
   let known=barriers.length;raiseLines();layStairs();layPark();for(;known<barriers.length;known++)barriers[known].placed=true;
   quadDetails();addBears();groundWalls();
   signposts();hallDoors();bookstore();shopfronts();mural();brownShuttle(228.4,-168,0);stadiumStop();athleticCenter();josiahs();cafes();risdGrounds();groundWalls();
@@ -293,7 +293,7 @@ function layout(){
     if(open(x,z,.3)&&ringFree(x,z,.2))lamp(x,z);
   });
   each('b',(x,z)=>{if(open(x,z,.7)&&ringFree(x,z,.8))mapBench(x,z)});
-  groundWalls();campusLamps();groundWalls();streetSigns();dressThayer();groundWalls();plantBeds();labGarden();plantInfill();mulchTrees();moorBoats();groundWalls();
+  groundWalls();campusLamps();groundWalls();streetSigns();dressThayer();groundWalls();plantBeds();labGarden();plantInfill();plantEast(open);mulchTrees();moorBoats();groundWalls();
   dressRiver();raiseOutskirts();finishChunks();dressGreens();populate();furnishCampus();seatStudents();
   // Set everything down on the ground.
   for(const root of [campus,scenery])for(const g of root.children)g.position.y+=g.userData.base??elevation(g.position.x,g.position.z);
@@ -301,7 +301,7 @@ function layout(){
   growForest();
   openModel(passages.find(p=>p.name==='Engineering Research Center'));
   batch(campus);batch(scenery);buildFurniture();
-  catchGame=makeCatchGame();
+  catchGame=makeCatchGame();kickabout=makeKickabout();
 }
 // Put new walls on the ground and into the grid, so that what comes next can keep clear of them.
 function groundWalls(){for(const b of barriers)if(!b.map&&!b.placed){b.base??=elevation(b.x,b.z);b.placed=true;addWall(b)}}
@@ -395,7 +395,7 @@ function modernDoors(x,z,a,name){
     box(g,white,s*.34,1.58,.88,.065,1.05,.107);
   }
   for(let j=0;j<3;j++)solidTurned(box(g,stone,0,j*.102+.056,1.59-j*.29,8.31,.11,4.23-j*.57));
-  markDoor(g,8.31,3.7);
+  markDoor(g,8.31,3.7,.31);
   box(g,'#352721',0,4.86,2.23,9.62,1.43,.27);
   sheetPlane(g,sheetFace(640,96,letter(name,white,'#352721','Georgia,serif',54)),0,4.86,2.38,9.54,1.4);
   return g;

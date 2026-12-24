@@ -48,9 +48,11 @@ const libraryGround=p=>libraryGrounds.some(([l,r,n,s])=>p.every((v,i)=>i&1?v>n&&
 // Points of the map's walks that run into a library as it is built here, and where they belong. A walk with a point that
 // belongs nowhere is left out: steps, ramps and terraces are built here instead.
 const walkPoints=[[-136.8,31.4],[-137,38.5],[-126.1,38.7],[-124.8,-40.8],[-126.1,-35.2],[-125,-29.8],[515.3,238.1],[521.2,238.6],[80.8,73.4],
-  [38.4,72.6,33.7,72.4],[37.8,69.7,33.2,70.3],[37.6,63.6,34.3,64.5],[510.3,243.1,510.2,244.4],[531.1,244.7,531,245.9]];
+  [38.4,72.6,33.7,72.4],[37.8,69.7,33.2,70.3],[37.6,63.6,34.3,64.5],[510.3,243.1,510.2,244.4],[531.1,244.7,531,245.9],
+  // Beside the stairs to the terrace of Andrews Hall: to the foot of one, and round the other to the dining hall.
+  [117.8,-456.1,117.9,-447.6],[90.9,-458.2,94.2,-457.7],[91.7,-458.2,94.2,-457.7],[93,-456.8,94.4,-456.9]];
 function libraryWalk(p){
-  for(const [x,z,X,Z] of walkPoints)for(let i=0;i<p.length;i+=2)if(abs(p[i]-x)<.11&&abs(p[i+1]-z)<.11){if(X===undefined)return false;p[i]=X;p[i+1]=Z}
+  for(const [x,z,X,Z] of [...walkPoints,...westWalkPoints])for(let i=0;i<p.length;i+=2)if(abs(p[i]-x)<.11&&abs(p[i+1]-z)<.11){if(X===undefined)return false;p[i]=X;p[i+1]=Z}
   return true;
 }
 

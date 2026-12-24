@@ -322,7 +322,7 @@ function addBears(){
       model(b,'brunoGround',()=>skin([mass([0,.02,.02],[.8,.13,.66]),mass([.25,.05,.25],[.4,.1,.3]),cut(lump([0,-.3,0],[2,.3,2]),.01)],.08,bronze(greenBronze),{rough:.012}));
       bronzeBruno(group(b,0,.12,.02));
     },4.2);
-  bearStatue(['Little Bear Fountain',-72.9,150.8,-PI/2,'By the Faculty Club, south of George Street','Look closely at the bear leaning over the bowl. Water once flowed from its nose.',5],1.6,
+  bearStatue(['Little Bear Fountain',-72.9,145.4,-PI/2,'By the Faculty Club, south of George Street','Look closely at the bear leaning over the bowl. Water once flowed from its nose.',5],1.6,
     [[0,.35,1.5,1.9,.5],[0,-.05,.7,1,2.1]],g=>{
       const granite='#a5947c',dark='#7b6c58';
       // A bowl with a flat front for the words, and a step on which the stump stands.
@@ -615,6 +615,7 @@ function raiseArt(){
     sheetPlane(g,cutWords([['DANTE',46]],'#55514a',pale,{w:260,h:80}),0,1.02,.268,.44,.135).rotation.x=-.033;
     danteBust(group(g,0,1.5,0));
   },2.2);
+  champlinSculpture();
   artwork('pembroke','Pembroke College Tribute',91.6,-329.2,-PI/2,1.2,[[0,0,1.3,1.3,.83]],pembrokeTribute,2);
   const roger=artwork('roger','Roger Williams',-300.6,-435.5,-PI/2,2.5,[],g=>rogerFigure(group(g,0,.68,0)),4);
   roger.userData.base=elevation(-297.6,-435.5);

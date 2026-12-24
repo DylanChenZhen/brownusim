@@ -420,7 +420,7 @@ function furnishGreen(){
 // of that line, and nothing at a kerb within that of someone on foot.
 function routeFree(x,z,r,street){waysNear(x,z);return !onWay.list.some(s=>segmentGap(x,z,s.slice(0,4))<(street?.8:1.32)+r)}
 // The statues and memorials keep a clear ring: x, z and its radius. So does the raised terrace with its stairs at 203, 324.
-const statueRings=[[39.5,-51.1,4.2],[33.6,-51.2,4.2],[-1.2,-37.4,3.4],[-24.9,22.1,2.4],[56.9,-50.8,3.6],[-70.7,-51,5],[-121.2,-24.6,2.2],[103.5,2,3.4],[139.4,136.4,2.6],[128.6,-119,5.4],[-72.9,150.8,3.2],
+const statueRings=[[39.5,-51.1,4.2],[33.6,-51.2,4.2],[-1.2,-37.4,3.4],[-24.9,22.1,2.4],[56.9,-50.8,3.6],[-70.7,-51,5],[-121.2,-24.6,2.2],[103.5,2,3.4],[139.4,136.4,2.6],[128.6,-119,5.4],[-72.9,145.4,3.2],
   [-15.6,136.6,3],[195.6,-14,3],[134.9,-67.6,2.9],[268.5,-17.5,2.8],[303.5,-38,2.6],[351.4,1,3.4],[91.6,-329.2,2],[443.8,-427.9,5],[196,323.7,2.5],[206,321,9.5]];
 const ringFree=(x,z,r)=>!statueRings.some(p=>hypot(p[0]-x,p[1]-z)<p[2]+r);
 function standsFree(x,z,r,way=.15,street=false){

@@ -4,7 +4,8 @@ const wallNight=[];
 // These get entrances of their own (see campus.js); every other building has a plain door on the street.
 const ownEntrance=new Set(['Pembroke Hall','Alumnae Hall','Andrews Hall','Barus & Holley','Watson Center for Information Technology','Watson Institute for International Studies','Brown Center for Students of Color',
   'Page-Robinson Hall','Olney House','Sears House','Diman House','Buxton House','Andrews House','Friedman Hall','Metcalf Research Building','MacMillan Hall','Faculty Club','Maddock Alumni Center',
-  'Nelson Fitness Center','Olney-Margolies Athletic Center','Pizzitola Gymnasium','Meehan Auditorium','List Art Building','Robinson Hall']);
+  'Nelson Fitness Center','Olney-Margolies Athletic Center','Pizzitola Gymnasium','Meehan Auditorium','List Art Building','Robinson Hall',
+  'Wellness Center & Residence Hall','Hemisphere Building','Norwood House','Peter Green House','Sharpe House','68½ Brown Street','70 Brown Street','Swearer Center']);
 // Four bays by four floors. `draw` paints one window; some are lit at night.
 function wallArt(base,pattern,draw){
   const lit=[];
@@ -154,6 +155,8 @@ function raiseBlock(block,index){
   if(block[0]==='t')return; // A terrace: open ground.
   // On the map the monument on Prospect Terrace is a building too. See rogerWilliams in skyline.js.
   if(!block[3]&&block[2][0]===-2985&&block[2][1]===-4317)return;
+  // The porch of Dyer House is drawn with the house: see southSide.js.
+  if(block[0]==='r'&&block[2][0]===5354&&block[2][1]===3638)return;
   const list=pairsOf(unpack(block[2])),marks=openMarks(list,block[3]||'');buildBlock(block,index);if(marks)openPassages(list,block[3]||'',marks);
 }
 function shelterSpot(packed){
@@ -296,6 +299,7 @@ function raiseOutskirts(){
     const [x0,z0,a,b]=rim[floor(roll(0,n))],west=a<0||x0<-380&&b,far=roll(14,west?420:300),x=x0+a*far+(b?roll(-20,20):0),z=z0+b*far+(a?roll(-20,20):0);
     if(insidePolygon(riverOutline,x,z)||[[-22,-22],[22,-22],[-22,22],[22,22]].some(([u,v])=>insidePolygon(riverOutline,x+u,z+v)))continue;
     const tall=west&&roll()<.3,h=tall?roll(24,78):west?roll(9,20):roll(6.5,10),w=(west?roll(16,30):roll(9,15))/2,d=(west?roll(14,28):roll(8,13))/2,y=beyond(x,z);
+    if(footprints.some(f=>x+w>f.l&&x-w<f.r&&z+d>f.n&&z-d<f.s))continue; // Some buildings of the map reach over its edge.
     const facing=west?roll()<.5?'office':'brick':roll()<.7?'clap':'brick',chunk=chunkAt(clamp(x,mapWest+1,mapEast-1),clamp(z,mapNorth+1,mapSouth-1)),set=surface(chunk,facing),roofs=surface(chunk,'roof');
     wallTint.set(from(facing==='clap'?paints.h:paints[facing]));roofTint.set(from(west?paints.flat:paints.shingle));
     const q=[[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d]],floors=max(1,round(h/3.3));

@@ -29,7 +29,7 @@ for(const [name,look] of Object.entries({
   'Thomas A. Jenckes House':italianate({w:'plain',c:'#b9a88b',pitch:.25}),
   'Elisha Wells House':greek({c:'#d8cfb8',quoin:null,cor:'plain',at:2.6,base:1,door:{kind:'fan'}}),
   'The Old Court Bed & Breakfast':italianate({w:'brick',c:'#94402d',t:'#4d3b30',wt:'#e6dcc6',H:3.2,shut:'#24382e',base:.5,door:{kind:'hood',leaf:'#2b6b4a'}}),
-  'Congdon House':federal({w:'clap',f:2,c:'#d9c79c',bal:null,pitch:.5,door:'fan'}),
+  'Congdon House':federal({w:'clap',f:2,base:.5,c:'#d9c79c',bal:null,pitch:.5,door:'fan'}),
   'James Burr House':colonial({c:'#a4553f',front:'e',chimW:2.2,door:{kind:'surround',top:'ped'}}),
   'Dwight House':secondEmpire({w:'brick',H:3.5,c:'#96423a',t:'#cfc3a5',win:'segment',rc:'#70737c',dorm:{gap:4,kind:'gable',wall:'#cfc3a5'},bows:[{u:3,w:3,win:'two',c:'#cfc3a5'}],door:{kind:'porch',w:4}}),
   'Carpenter House':secondEmpire({f:2,H:3.5,c:'#7d8784',t:'#d8cba6',rc:'#7e3b3f',dorm:{gap:4,kind:'arch',wall:'#d8cba6'},bows:[{u:2.8,w:3,n:2,win:'two',c:'#d8cba6'}],at:-2.6,door:{kind:'portico',w:3.2,d:1.8,top:'flat'}}),'Pardon Miller House':greek({front:'s',c:'#988f86',t:'#ece8dc',H:3,base:1.5,quoin:null,cor:'plain',gwin:'pair',at:-2.6,door:{kind:'portico',w:2.2,top:'flat'}}),
@@ -66,7 +66,7 @@ for(const [name,look] of Object.entries({
 
   // ---------- South Main and North Main Streets
   '121 South Main Street':{f:10,H:[5.2,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,6.4],base:.1,plan:[-343.65,189.4,-327.5,183.1,-314.6,215.9,-346.9,228.5,-353.35,212.1,-337.2,205.8],w:'panel',c:'#d3d1ca',t:'#2c4356',win:['curtain','punched','factory'],pane:{curtain:{w:2.7,h:4,sill:.4},punched:{w:2.35,h:2.2,sill:.75},factory:{w:2.9,h:5,sill:.7}},bay:3.45,roof:'flat',par:.9,cor:'none',baseBand:0,cope:'#d3d1ca',extra:h=>lowWing(h,{q:[[-359.8,195.7],[-343.65,189.4],[-337.2,205.8],[-353.35,212.1]],h:26.8,n:7,win:'punched',bay:3.45,lid:'#d3d1ca'}),door:{kind:'glass',w:6}},
-  'The Packet Building':{f:5,H:storeysOf(4.2,3.6,5),base:.1,w:'concrete',c:'#aba69c',t:'#4b4a48',win:['curtain','deep','deep'],bay:1.9,roof:'flat',par:1.4,cor:'none',baseBand:0,belt:[1,5],beltColor:'#bdb8ad',fins:{gap:1.9,w:.32,out:.42,from:1,stop:1,c:'#bcb7ac'},door:{kind:'glass',w:5}},
+  'The Packet Building':{f:4,H:[3.9,3.9,3.9,3.9],base:.1,front:(nx,nz,l)=>nx>.8&&l>40,at:0,w:'concrete',c:'#b09d92',t:'#4b4a48',win:['curtain','ribbon','ribbon'],side:({front})=>front?{win:['curtain',null,null]}:null,bay:2.6,roof:'flat',par:.2,cor:'none',baseBand:0,rc:'#8f8a84',door:{kind:'glass',w:5,canopy:false},extra:packetFront},
   'George Corlis House':colonial({f:3,H:3,w:'brick',c:'#a05540',pitch:.75,chim:2,cor:'dentil',dorm:{gap:4,kind:'ped'}}),
   'Page Building':colonial({f:3,H:3,w:'brick',c:'#8f4a38',front:'w',roof:'hip',pitch:.5}),
   '66 South Main':commercial({f:3,H:[4.2,3.5,3.4],c:'#a35c43',win:['shop','two','two'],cor:'dentil'}),
@@ -95,7 +95,7 @@ for(const [name,look] of Object.entries({
   'One Citizens Plaza':{f:13,H:storeysOf(4.8,3.95,13),base:.1,c:'#985245',t:'#4c5b5e',win:['curtain','punched','curtain'],pane:{punched:{w:2,h:2,sill:.9}},bay:3.2,roof:'flat',par:1.2,cor:'none',baseBand:0,belt:[1,12],beltColor:'#c98f7f',side:({l})=>l<4.5?{win:'curtain',w:'panel',c:'#6e8a8c',t:'#b4775f'}:null,extra:h=>roofBox(h,{w:15,d:12,h:4,c:'#985245'}),door:{kind:'glass',w:6}},
   'Old Colony House':office({f:9,H:storeysOf(6,3.7,9),c:'#9a4e3a',w:'brick',win:['arch','sash','sash'],pane:{arch:{w:2.2,h:4.4,sill:.4}},belt:[1,8],cup:{r:2,h:3,base:2,cap:'dome',roof:'#d6a93c'}}),
   'Aloft':slab({f:7,H:storeysOf(4.8,3.3,7),c:'#6c7276',win:['curtain','pair','pair'],bay:3.3,side:({l,i})=>l>20&&i%2?{c:'#d5d2c9',win:'punched'}:null}),
-  'Wexford Innovation Complex':slab({f:5,H:storeysOf(5,4.4,5),c:'#dfe1df',win:['curtain','ribbon','curtain'],bay:2.8,ws:['panel'],cs:['#4a4644'],side:({nx})=>abs(nx)>.7?{win:'punched',c:'#e3e4e1'}:null,extra:h=>roofBox(h,{w:26,d:40,h:4,c:'#5a5856',wall:'seam'})}),
+  'Wexford Innovation Complex':{f:1,H:4.6,base:.1,front:'e',w:'panel',c:'#55585a',win:'curtain',t:'#33383b',bay:1.8,roof:'flat',par:.1,cor:'none',baseBand:0,rc:'#8f918f',cope:'#33383b',door:{kind:'glass',w:4},at:-10.5,extra:point225},
 
   // ---------- Downtown: public buildings, banks and the Arcade
   'United States Federal Building and Courthouse':{f:4,H:[6,5.4,4.6,4.4],base:.8,front:'w',w:'ashlar',c:'#c9c7c0',t:'#d8d6cf',win:['arch','pediment','sash'],pane:{arch:{w:2.4,h:4.2,sill:.5}},bay:4.6,roof:'flat',par:1.4,cor:'mod',corDeep:.9,belt:[1],pil:{w:1,out:.5,from:1,all:true},door:{kind:'surround',w:4,h:4.6,pair:true,tall:2.8}},

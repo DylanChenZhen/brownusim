@@ -45,7 +45,9 @@ def test_page(b,width=1024,height=690,csp=False,init=None,loop=False,site=None,t
     // Ways through buildings.
     Object.assign(sim,{passages,ceilingOver,hopUp:jump,atlasPaint:paintCity});
     // The pen that outlines the world, the print on it, and the drawn sky.
-    Object.assign(sim,{tickClock,lifeStairsAt,stadiumFloor,stadiumEdge,kickBall,speedLines,impact,motionMarks,printLook,onTwos,inkPass,inked,skyTones,clouds,rainbow,aurora,cardLook});
+    Object.assign(sim,{porches,terraces,stairs,stairParts,stairRamp,stairAlong,tickClock,stadiumFloor,stadiumEdge,kickBall,speedLines,impact,motionMarks,printLook,onTwos,inkPass,inked,skyTones,clouds,rainbow,aurora,cardLook});
+    // The sports fields.
+    Object.defineProperty(sim,'kickabout',{get:()=>kickabout});Object.assign(sim,{soccerField,axes,fieldTurfs:{soccer:soccerTurf,football:footballTurf,hockey:hockeyTurf,baseball:baseballTurf,softball:softballTurf,tennis:tennisGround}});
     // Statues, sculptures and memorials outdoors.
     Object.assign(sim,{artworks,onWay,trees});
     // Kerbs, stairs, planting and trees.

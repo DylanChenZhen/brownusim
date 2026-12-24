@@ -1,4 +1,4 @@
-// What lies between the buildings: granite kerbs along the streets, real steps where the map has stairs, coursed walls,
+// What lies between the buildings: granite kerbs along the streets, coursed walls,
 // clipped hedges, beds of shrubs before the halls, evergreens, courts and parking bays. Everything here goes into the
 // surfaces that the city already draws (see surface() in ground.js), so it costs no draw calls of its own.
 // The random numbers are this file's own: nothing here moves a tree, a shop or a car that was there before.
@@ -67,45 +67,6 @@ function layKerbs(){
           k=e;
         }
       }
-    }
-  }
-}
-
-// ---------- Steps. Bruno walks on the ground itself; each tread is level with its upper edge, so none is buried in the slope.
-function layStairs(){
-  for(const w of walks){
-    if(w.k!=='s'||libraryGround(w.p))continue;
-    const l=pathLength(w.p);if(l<.8)continue;
-    if(lifeStairsAt(...alongLine(w.p,l/2))){lifeStairs();continue}
-    const at=d=>alongLine(w.p,clamp(d,0,l)),half=w.w/2,G=d=>{const [x,z]=at(d);return elevation(x,z)},total=abs(G(l)-G(0)),grade=total/l;
-    if(wetCell(...at(l/2)))continue;
-    // On level ground the map's stairs are a step or two at a door that is drawn already: only their joints show.
-    if(total<.3){for(let d=.3;d<l;d+=.62)ribbon(slice(w.p,d,d+.1),w.w,'street','#8f8371',.06);continue}
-    const deep=clamp(grade>.02?.15/grade:9,.34,1.5),n=max(2,round(l/deep)),set=surface(chunkAt(...at(l/2)),'roof');
-    const spot=(d,v,y)=>{const [x,z,dx,dz]=at(d);return [x-dz*v,y,z+dx*v]};
-    for(let i=0;i<n;i++){
-      const a=i*l/n,b=(i+1)*l/n,y=max(G(a),G(b),G((a+b)/2))+.05,under=min(G(a),G(b))-.12;quadTint.set(i%2?'#cfc5b4':'#c2b8a7');
-      roofFace(set,[spot(a,-half,y),spot(b,-half,y),spot(b,half,y),spot(a,half,y)],quadTint);
-      const dark=quadTint.multiplyScalar(.86);
-      roofFace(set,[spot(a,-half,under),spot(a,half,under),spot(a,half,y),spot(a,-half,y)],dark);
-      roofFace(set,[spot(b,half,under),spot(b,-half,under),spot(b,-half,y),spot(b,half,y)],dark);
-      for(const s of [-1,1])roofFace(set,[spot(a,s*half,under),spot(b,s*half,under),spot(b,s*half,y),spot(a,s*half,y)],dark);
-    }
-    if(total<.75||l>26)continue;
-    // A stone kerb and an iron rail on either side.
-    const m=max(1,round(l/2.2)),iron_='#2b2f33';
-    for(const s of [-1,1]){
-      const v=s*(half+.14);if([.1,.5,.9].some(t=>{const [x,,z]=spot(l*t,v+s*.3,0);return wallsAt(x,z).some(b=>touching(b,x,z,.1))}))continue;
-      for(let i=0;i<m;i++){
-        const a=i*l/m,b=(i+1)*l/m,ya=G(a),yb=G(b),f=(u,k,h)=>spot(u,v+k*.13,h);quadTint.set('#b7ad9d');
-        roofFace(set,[f(a,-1,ya+.22),f(b,-1,yb+.22),f(b,1,yb+.22),f(a,1,ya+.22)],quadTint);
-        for(const k of [-1,1])roofFace(set,[f(a,k,ya-.3),f(b,k,yb-.3),f(b,k,yb+.22),f(a,k,ya+.22)],quadTint);
-        quadTint.set(iron_);const e=.028;
-        roofFace(set,[f(a,-.2,ya+1.05),f(b,-.2,yb+1.05),f(b,.2,yb+1.05),f(a,.2,ya+1.05)],quadTint);
-        for(const k of [-.2,.2])roofFace(set,[f(a,k,ya+.99),f(b,k,yb+.99),f(b,k,yb+1.05),f(a,k,ya+1.05)],quadTint);
-      }
-      for(const [d,k] of [[0,1],[l,-1]]){quadTint.set('#b7ad9d');roofFace(set,[spot(d,v-.13,G(d)-.3),spot(d,v+.13,G(d)-.3),spot(d,v+.13,G(d)+.22),spot(d,v-.13,G(d)+.22)],quadTint)}
-      for(let i=0;i<=m;i++){const d=clamp(i*l/m,.06,l-.06),[x,y,z]=spot(d,v,G(d));prism(set,ringOf(x,z,.045,4,PI/4),y,y+1.02,iron_,false)}
     }
   }
 }

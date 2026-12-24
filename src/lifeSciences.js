@@ -60,17 +60,3 @@ function sidneyFrank(hall){
   // Plant behind louvres.
   for(const [x,z,w,d,y] of [[149,-279,11,22,high],[100,-291.5,34,8,top+.4],[185,-262,26,11,top+.4]])roofBox(hall,{at:[x,z],w,d,h:3.6,c:'#a3abae',wall:'seam',y});
 }
-// The stairs of The Walk between Sidney Frank Hall and the Biomedical Center: two flights with a landing, rails on both sides.
-const lifeStairsAt=(x,z)=>abs(x-120.5)<8&&abs(z+282.6)<1.5;
-function lifeStairs(){
-  const set=surface(chunkAt(120,-282.5),'roof'),N=-284,S=-281,rise=.15,run=.36,foot=127,G=x=>elevation(x,-282.5),stone=i=>i%2?'#cfc5b4':'#c0b6a5';
-  const tile=(x,X,y,c)=>tread(set,[[x,N],[X,N],[X,S],[x,S]],min(G(x),G(X))-.5,y,c).ride=true,low=G(foot),flight=6*run;
-  // From the bottom: six steps, a landing out to where the slope reaches it, six more, and level to the top of the slope.
-  const level=y=>{let x=foot;while(x>112&&G(x)<y-.02)x-=.1;return x};
-  const mid=low+6*rise,edge=foot-flight,turn=level(mid),high=mid+6*rise,start=max(112.6,level(high));
-  for(let i=0;i<5;i++)tile(edge+i*run,edge+(i+1)*run,mid-(i+1)*rise,stone(i));tile(turn-run,edge,mid,'#c9bfae');
-  for(let i=0;i<5;i++)tile(turn-flight+i*run,turn-flight+(i+1)*run,high-(i+1)*rise,stone(i));tile(start,turn-flight,high,'#c9bfae');
-  // Pale edges on the steps, so the flight reads from above.
-  for(const [x,y] of [[edge,mid],[turn-flight,high]])for(let i=0;i<6;i++)prism(set,[[x+i*run-.07,N],[x+i*run+.02,N],[x+i*run+.02,S],[x+i*run-.07,S]],y-i*rise-.05,y-i*rise+.012,'#efe7d6');
-  for(const z of [N+.14,S-.14]){const f=(u,v)=>[v,z+u];handrail(set,f,0,edge-.3,mid,foot-.2,low+.1);handrail(set,f,0,turn-flight-.3,high,turn-.1,mid);handrail(set,f,0,turn-.1,mid,edge-.3,mid)}
-}

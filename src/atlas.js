@@ -106,15 +106,18 @@ function paintCity(c,v,plain=false){
 
 // ---------- Names
 const shortNames={'164 Angel':'164 Angell Street','Perry and Marty Granoff Center for the Creative Arts':'Granoff Center','Watson Center for Information Technology':'Watson CIT',
-  "Stephen Robert '62 Campus Center":'Faunce House','Watson Institute for International Studies':'Watson Institute','Brown University Department of Modern Culture and Media':'Modern Culture and Media',
+  "Stephen Robert '62 Campus Center":'Faunce House','Watson Institute for International Studies':'Watson School','Brown University Department of Modern Culture and Media':'Modern Culture and Media',
   'Sarah Doyle Center for Women and Gender':'Sarah Doyle Center','The Center for the Study of Slavery and Justice (CSSJ)':'Center for the Study of Slavery and Justice',
   'Salomon Center for Teaching':'Salomon Center','John D. Rockefeller Jr. Library':'Rockefeller Library','Brown Fox Point Early Childhood Education Center':'Fox Point Early Childhood Center',
   'First Baptist Church in America':'First Baptist Church','Bayard Ewing Building, RISD Architecture Building':'Bayard Ewing Building','Soldiers Memorial Gate':'Soldiers Arch','John O. Pastore Federal Building and Post Office':'Pastore Federal Building',
   'United States Federal Building and Courthouse':'Federal Courthouse','Dr. Martin Luther King, Jr. Elementary School':'King Elementary School','Kennedy Plaza Intermodal Transportation Center':'Kennedy Plaza',
   // The map data has older or clipped names for these; the university's own list has the names in use.
-  BERT:'85 Waterman Street','Prince Engineering Lab':'Lassonde Innovation and Design Hub','North House':'111 Brown Street','219 Bowen':'Plantations House','Theatre Arts Building':'50 John Street','Wellness Center & Residence Hall':'Sternlicht Commons',
-  'German Department':'190 Hope Street',Dyer:'Dyer House',Feinstein:'Feinstein House',Steinert:'Steinert Center','67 George':'67 George Street','180 George':'180 George Street','182 George':'182 George Street',Goddard:'Goddard House',Wayland:'Wayland House',
-  '86 Waterman':'86 Waterman Street','169 Angell':'169 Angell Street',Annex:'155 George Street Annex','BioMed Center ACF':'BioMed Center, 173 Meeting Street'};
+  BERT:'Institute at Brown for Environment and Society','Prince Engineering Lab':'Lassonde Innovation and Design Hub','North House':'111 Brown Street','219 Bowen':'Plantations House','Theatre Arts Building':'50 John Street','Wellness Center & Residence Hall':'Sternlicht Commons',
+  'German Department':'German and Italian Studies',Dyer:'Dyer House',Feinstein:'Feinstein House',Steinert:'Steinert Center','67 George':'67 George Street','180 George':'Center for Computation and Visualization','182 George':'Applied Mathematics',Goddard:'Goddard House',Wayland:'Wayland House',
+  '86 Waterman':'86 Waterman Street','169 Angell':'169 Angell Street',Annex:'155 George Street Annex','BioMed Center ACF':'BioMed Center, 173 Meeting Street','Smith Buonanno Hall':'Smith-Buonanno Hall','GeoChem Building':'Geo-Chem Building','Wexford Innovation Complex':'Point225',
+  // Houses the map has only by their address, by who is there: Brown's campus map, the departments' own pages, the Herald's.
+  '25 George Street':'Center for Philosophy, Politics, and Economics','195 Angell Street':'Center for Language Studies','70 Brown Street':'English Department','68½ Brown Street':'Literary Arts',
+  '59 Charlesfield Street':'Latin American and Caribbean Studies','133 Waterman Street':'The Leadership Alliance','51 Prospect Street':'Brown-RISD Catholic Center'};
 const calledShort=n=>(shortNames[n]??n).replace(/'/g,'’');
 // The landmarks that stand at one of the halls on the map, so a hall isn't named twice.
 const hallOf={university:'University Hall',sayles:'Sayles Hall',faunce:"Stephen Robert '62 Campus Center",jcb:'John Carter Brown Library',slater:'Slater Hall',salomon:'Salomon Center for Teaching',
@@ -126,7 +129,7 @@ const hallOf={university:'University Hall',sayles:'Sayles Hall',faunce:"Stephen 
 const quads=[['Quiet Green',-104,-62,-90,86,.8],['Main Green',-62,50,-52,86,.6],['Simmons Quad',78,222,-48,62,.8],['The Walk',96,150,-182,-104,1.2],['Pembroke Campus',38,226,-484,-326,.42],['Wriston Quad',40,160,102,262,.7],
   ['Keeney Quad',-78,24,186,262,1.2],['Graduate Center',136,226,284,372,1.4],['Gregorian Quad',240,330,280,374,1.2],['Ittleson Quad',380,500,-512,-425,.8],['Athletic Complex',372,612,-612,-372,.55],['Prospect Terrace Park',-304,-268,-502,-386,.6],
   ['RISD Museum',-404,-325,-112,-19,.9],['RISD Quad',-306,-183,-171,-118,.9]];
-const parksBig=['Memorial Park','Market Square','Burnside Park','Roger Williams National Monument','Mary Elizabeth Sharpe Park','RISD Beach','Brown Street Playground','Gaebe Commons','Riverwalk','Sciences Park','Pembroke Field','Campanella Field'];
+const parksBig=['Memorial Park','Market Square','Burnside Park','Roger Williams National Monument','Mary Elizabeth Sharpe Park','RISD Beach','Brown Street Playground','Gaebe Commons','Riverwalk','Sciences Park','Pembroke Field','Campanella Field','Moran Softball Field','Berylson Family Fields','Goldberger Family Field','Varsity Courts'];
 const shopKinds={restaurant:'Restaurant',cafe:'Café',bank:'Bank',fast_food:'Quick bites',bar:'Bar',pub:'Pub',library:'Library',theatre:'Theater',cinema:'Cinema',ice_cream:'Ice cream',pharmacy:'Pharmacy',hairdresser:'Hair salon',clothes:'Clothes',books:'Bookstore',convenience:'Convenience store',gift:'Gifts',post_office:'Post office'};
 const shopList=()=>atlas.shops??=campusData.shops.map(([name,kind,x,z])=>({name:name.replace(/'/g,'’').replace(/;/g,' / '),kind:shopKinds[kind]??'Shop',x:x/10,z:z/10}));
 const shortStreet=n=>n.replace(/ Street$/,' St').replace(/ Avenue$/,' Ave').replace(/ Boulevard$/,' Blvd').replace(/ Place$/,' Pl').replace(/ Court$/,' Ct').replace(/ Lane$/,' Ln').replace(/ Terrace$/,' Ter').replace(/ Parkway$/,' Pkwy');
@@ -281,7 +284,7 @@ function namesAt(step,places,others,key){
   atlas.labels.set(id,out);return out;
 }
 // Landmarks named first when the map is far out.
-const pinRank={main:0,stadium:2,ladd:1,gates:1,riverwalk:1,ittleson:2,pembroke:1,thayer:2,wriston:2,university:2,meeting:2,sayles:3,rock:3,hay:3,lindemann:3,scili:3,ratty:3,nelson:4,museum:2};
+const pinRank={main:0,stadium:2,soccer:2,ladd:1,gates:1,riverwalk:1,ittleson:2,pembroke:1,thayer:2,wriston:2,university:2,meeting:2,sayles:3,rock:3,hay:3,lindemann:3,scili:3,ratty:3,nelson:4,museum:2};
 const pinSize=s=>s<.55?4:s<1.2?6:s<2?8.5:10.5;
 function writeNames(c,v,list,skip,alpha){
   const {s,w,h,dpr}=v;

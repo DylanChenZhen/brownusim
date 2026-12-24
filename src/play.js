@@ -104,7 +104,7 @@ function isBlocked(x,z,r=.57,y=0,top=Infinity){
   for(const b of wallsAt(x,z)){
     if(!touching(b,x,z,r)||b.underside&&y+2.27+elevation(x,z)<b.base+b.underside)continue;
     const height=barrierHeight(b,x,z);
-    if(height<=y+(b.ride?.9:.12)&&b.h<top)continue; // `ride`: outdoor stairs that wheels bump over.
+    if(height<=y+.12&&b.h<top)continue;
     return true;
   }
   return false;

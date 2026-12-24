@@ -80,14 +80,14 @@ function lowFence(line,h=1.05){
     for(let k=0;k<n;k++)ironRail(P(k),P(k+1),elevation(...P(k)),elevation(...P(k+1)),h);
   }
 }
-// One stretch of iron railing from a to b, its foot at ya and yb.
-function ironRail(a,b,ya,yb,h=1){
+// One stretch of iron railing from a to b, its foot at ya and yb. It is solid from `foot` up.
+function ironRail(a,b,ya,yb,h=1,foot=min(ya,yb)-.3){
   const l=hypot(b[0]-a[0],b[1]-a[1]),at=axes(a[0],a[1],(b[0]-a[0])/l,(b[1]-a[1])/l),set=surface(chunkAt(a[0],a[1]),'roof'),Y=u=>lerp(ya,yb,u/l),P=(u,v,y)=>{const [x,z]=at(u,v);return [x,y,z]},n=round(l/.24);
   skyTint.set(dormIron);
   for(const y of [.12,h]){roofFace(set,[P(0,.025,ya+y),P(l,.025,yb+y),P(l,.025,yb+y-.05),P(0,.025,ya+y-.05)],skyTint);roofFace(set,[P(0,-.025,ya+y),P(l,-.025,yb+y),P(l,.025,yb+y),P(0,.025,ya+y)],skyTint)}
   for(let k=1;k<n;k++){const u=k*l/n;roofFace(set,[P(u-.016,0,Y(u)+.1),P(u+.016,0,Y(u)+.1),P(u+.016,0,Y(u)+h),P(u-.016,0,Y(u)+h)],skyTint)}
   prism(set,oblong(at,-.035,.035,-.035,.035),ya-.3,ya+h+.08,dormIron);
-  solidPart(oblong(at,0,l,-.08,.08),min(ya,yb)-.3,max(ya,yb)+h-min(ya,yb)+.3);
+  return solidPart(oblong(at,0,l,-.08,.08),foot,max(ya,yb)+h-foot);
 }
 
 // ---------- Pembroke: Miller Hall, 1910, Metcalf Hall, 1919, and Andrews Hall, 1947
@@ -131,21 +131,27 @@ function andrewsCentre(hall){
   // A white bay on the terrace at both ends of the court.
   for(const s of [-1,1])bayWindow(hall,{side:()=>(u,v)=>[x+s*15.2-s*v,-463.5+s*u],u:0,w:3.6,d:.9,from:1,n:1,win:'many',c:'#ece5d2',wall:'plain',roof:'flat'});
 }
-// Seven arches under a terrace with a railing. Lanterns hang beside the door.
+// The dining hall under the terrace. Lanterns hang beside the door.
 function andrewsCommons(hall){
-  hallSign(hall,['ANDREWS COMMONS',0,3.86,7.2,'#4c3b30','#e2d6b8',.42]);for(const s of [-1,1])wallLantern(hall,s*1.75,2.1);
+  andrewsTerrace(hall);hallSign(hall,['ANDREWS COMMONS',3.5,3.86,6.4,'#4c3b30','#e2d6b8',.36]);for(const s of [-1,1])wallLantern(hall,s*1.72,2.1);
   terraceEdge([[115.1,-414.5],[115.1,-435.4]],1);terraceEdge([[114.3,-439.4],[114.3,-446.6]],1);terraceEdge([[95.9,-414.5],[95.9,-435.4]],-1);terraceEdge([[95.6,-439.4],[95.6,-448.6]],-1);
 }
 
 // ---------- The Pembroke Quadrangle, 1960 and 1963: brick between bands of concrete, windows in pairs over grey panels
-const pembrokeQuad=(number,house)=>({f:5,H:[3.2,3,3,3,3],base:.1,c:'#8c4a3b',t:'#ded6c6',ts:['#6d2f29'],win:['pair','stacked','stacked'],pane:{stacked:{w:2.3,h:2.74,sill:.13},pair:{w:2.1,h:2.2,sill:.5}},bay:4.7,roof:'flat',par:.7,parColor:'#cbc1b0',cor:'none',baseBand:0,
-  belt:[1,2,3,4,5],beltColor:'#d6cdbd',pil:{w:.5,out:.14,c:'#ded6c6',all:true,stop:12},extra:h=>pembrokeSlab(h,number,house),door:{kind:'glass',w:3.4,color:'#7d2c28',canopy:false}});
-function pembrokeSlab(hall,number,house){
-  const {q,set,trimSet,floor,top,front,spot}=hall,u=-spot.mid,y=spot.y;
+const pembrokeQuad=(number,house,own={})=>({f:5,H:[3.2,3,3,3,3],base:.1,c:'#8c4a3b',t:'#ded6c6',ts:['#6d2f29'],win:['pair','stacked','stacked'],pane:{stacked:{w:2.3,h:2.74,sill:.13},pair:{w:2.7,h:2.8,sill:.12}},bay:4.7,roof:'flat',par:.7,parColor:'#cbc1b0',cor:'none',baseBand:0,
+  belt:[1,2,3,4,5],beltColor:'#d6cdbd',extra:h=>{quadPosts(h);pembrokeSlab(h,house);pembrokeCanopy(h,number);doorsBy(h,h.look.doors||[],quadDoor)},door:{kind:'glass',w:3.4,color:'#7d2c28',canopy:false},...own});
+function pembrokeSlab(hall,house){
+  const {q,trimSet,floor,top}=hall;
   // Posts of concrete at the corners.
   q.forEach((b,i)=>{const a=q[(i+q.length-1)%q.length],c=q[(i+1)%q.length];if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])<4)return;const f=edgeFrame(a,b).at,l=edgeFrame(a,b).l;prism(trimSet,oblong(f,l-.4,l+.12,-.4,.12),floor-.3,top+.5,'#d6cdbd',false)});
   // The white house on the roof, under a slab that reaches far out.
   const {q:r,high}=roofBox(hall,{at:house,w:9.5,d:6,h:2.8,c:'#e9e6dc',wall:'seam',win:'attic',t:'#8b9395',n:1,bay:1.9});prism(trimSet,widen(r,1.1),high,high+.3,'#d9d4c8');skyTint.set('#b9b4a8');roofFace(trimSet,widen(r,1.1).map(([x,z])=>[x,high,z]),skyTint);
+}
+function pembrokeCanopy(hall,number){
+  const {trimSet,front,spot}=hall,u=-spot.mid,y=spot.y;
+  kept.push([spot.x+spot.nx*2,spot.z+spot.nz*2,2.4]);
+  // halls.js leaves out the door of a hall with shops nearby, and those of Thayer Street are near Woolley Hall.
+  if(shopsBy(hall.wall))raisePorch(hall.set,trimSet,spot,{color:hall.trim,...hall.look.door});
   // A flat canopy with the number of the house, between screens of red slats, and hedges in concrete boxes.
   prism(trimSet,oblong(front,u-3.9,u+3.9,-.05,2.5),y+2.95,y+3.32,'#e6e0d2');skyTint.set('#c6bfb0');roofFace(trimSet,oblong(front,u-3.9,u+3.9,0,2.5).map(([x,z])=>[x,y+2.95,z]),skyTint);
   for(const s of [-1,1]){
@@ -221,10 +227,10 @@ function ringPlanter(x,z,r){
 // ---------- Perkins Hall, 1960, built as a dormitory of Bryant College
 function perkinsFront(hall){
   const {trimSet,front,floor,spot}=hall,u=-spot.mid,at=(a,v)=>front(u+a,v);
-  // A relief of a sower beside the door, and the name under it.
-  wallPanel(trimSet,at(2.62,0),at(4.62,0),floor+.85,floor+3.45,'#a9a69a',.07);wallPanel(trimSet,at(2.7,0),at(4.54,0),floor+.93,floor+3.37,'#cfccc0',.09);
-  const f=([a,b])=>{const [x,z]=at(3.6+a,.12);return [x,floor+2.05+b,z]},shape=(color,...parts)=>{skyTint.set(color);for(const p of parts)roofFace(trimSet,p.map(f),skyTint)};
+  // A relief of a sower near the corner, and the name under it.
+  wallPanel(trimSet,at(6.7,0),at(8.7,0),floor+.85,floor+3.45,'#a9a69a',.07);wallPanel(trimSet,at(6.78,0),at(8.62,0),floor+.93,floor+3.37,'#cfccc0',.09);
+  const f=([a,b])=>{const [x,z]=at(7.7+a,.12);return [x,floor+2.05+b,z]},shape=(color,...parts)=>{skyTint.set(color);for(const p of parts)roofFace(trimSet,p.map(f),skyTint)};
   shape('#96938a',[[-.2,-.05],[.24,-.05],[.3,.62],[.12,.74],[-.14,.7],[-.24,.5]],[[-.2,-.02],[.02,-.02],[-.3,-.95],[-.5,-.95]],[[0,-.02],[.24,-.02],[.36,-.5],[.14,-.5]],[[.14,-.5],[.36,-.5],[.56,-.95],[.36,-.95]],[[-.1,.78],[.1,.78],[.14,1],[.02,1.1],[-.1,1.02]],[[.3,.6],[.62,.2],[.52,.08],[.2,.42]]);
   shape('#bab7ab',[[-.24,.48],[-.12,.6],[.24,.12],[.1,0]],[[-.52,.1],[.02,.02],[-.06,-.2],[-.4,-.18]]);
-  hallSign(hall,['PERKINS HALL',u+3.62,.5,1.5,'#e8e4d8','#3f3a36',.36]);
+  hallSign(hall,['PERKINS HALL',u+7.7,.5,1.5,'#e8e4d8','#3f3a36',.36]);
 }

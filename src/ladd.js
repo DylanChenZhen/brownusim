@@ -42,10 +42,10 @@ function observatory(){
     }
   }
   const door=group(g,0,0,8.15);
-  markDoor(door,5.08,3.26);
+  markDoor(door,5.08,3.26,1.1);
   for(let j=0;j<6;j++){
     const len=3.26-.47*j;
-    blockMesh(box(door,'#c88d65',0,.092*(j+1),len*.5,5.08,.184*(j+1),len));
+    blockMesh(box(door,'#c88d65',0,.092*(j+1),len*.5,5.08,.184*(j+1),len)).step=true;
     box(door,'#edc19c',0,.184*(j+1),len-.05,5.12,.049,.18);
   }
   arch(door,sill,0,4.42,.08,1.58,.48,.53);

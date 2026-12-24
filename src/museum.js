@@ -2,7 +2,7 @@
 // with pictures up to the ceiling, ancient art, the great wooden Buddha, French painting, costume, and a parlor of Pendleton
 // House. Works with names are in the museum's collection and out of copyright, drawn here from scratch as loose sketches.
 // Pictures without a name on the wall are the game's own.
-interiors.museum={door:{x:-397.9,z:-39.4},also:[{x:-330,z:-81.2}],loc:'museum',name:'RISD Museum',icon:'pencil',subtitle:'Chace Center gallery',
+interiors.museum={door:{x:-397.9,z:-39.4},also:[{x:-329.6,z:-81.3}],loc:'museum',name:'RISD Museum',icon:'pencil',subtitle:'Chace Center gallery',
   action:'Sketch from the collection',width:16,depth:20,height:7.9,build:museumRooms,inspect:museumLook};
 
 // ---------- Drawings. All in a square of 100, as smooth lines through a few points; `s` marks straight ones.

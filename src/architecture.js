@@ -2,10 +2,10 @@
 // Models face local +z. Steps, projecting walls and piers share the world
 // collision model, so a long portico is a walking space as well as a roof.
 function landing(g,w,depth,steps=4,run=.38){
-  markDoor(g,w,depth+(steps-1)*run);
+  markDoor(g,w,depth+(steps-1)*run,.15*steps);
   const h=.15*steps;
-  blockMesh(box(g,'#c9baa9',0,h/2,depth/2,w,h,depth));
-  for(let i=1;i<steps;i++)blockMesh(box(g,i%2?'#d5c4ad':'#c9baa9',0,h-.15*i-.075,depth+(i-.5)*run,w,.15,run+.002));
+  blockMesh(box(g,'#c9baa9',0,h/2,depth/2,w,h,depth)).step=true;
+  for(let i=1;i<steps;i++)blockMesh(box(g,i%2?'#d5c4ad':'#c9baa9',0,h-.15*i-.075,depth+(i-.5)*run,w,.15,run+.002)).step=true;
   return h;
 }
 function paneledDoor(g,x,y,z,w,h,trim='#295049',glazed=false,panel='#643d30'){
@@ -68,6 +68,8 @@ function manningHall(){
     box(p,trim,0,9.41,0,1.96,.33,1.96);
     blockMesh(p);
   }
+  // The wall behind the columns lies in their shade.
+  box(front,'#cba98a',0,h+4.7,.03,12.4,9.4,.06);
   // Tall dark green doors in a plain frame.
   box(front,trim,0,h+2.75,.08,3.7,5.5,.2);box(front,trim,0,h+5.6,.16,4.1,.3,.4);
   for(const s of [-1,1]){box(front,'#2f4238',s*.76,h+2.6,.2,1.46,5.1,.12);for(let k=0;k<6;k++)for(const u of [-.34,.34])box(front,'#22332b',s*.76+u,h+.5+k*.84,.27,.5,.62,.04)}
@@ -99,7 +101,6 @@ function salomonCenter(){
   const g=building(42,-44,23.6,17,13.2,-PI/2),tan='#cbb08c',black='#2f2d30',brick='#a05140';
   const auditorium=building(58,-44,27.4,31.6,13,-PI/2),look={base:1.2,c:brick,t:tan,wt:'#d6bd98',baseColor:'#a99a88',baseWall:'ashlar',ct:black,cor:'mod',corDeep:.95,rc:'#4c4c52',roof:'hip',limit:1};
   dress(auditorium,{...look,H:[4,6.4],win:['one','arch'],pane:{one:{w:1.4,h:2,sill:.9},arch:{w:1.6,h:4.4,sill:.7}},bay:4.2,belt:[1],beltColor:'#8a4636',pitch:.18,cor:'plain',corDeep:.5});
-  const rear=group(auditorium,0,0,0,PI),out=group(rear,0,0,15.8);stoop(out,4,1.2,6);portal(out,1.2,{w:1.9,h:2.4,leaf:'#5b3626',frame:tan,head:'hood'});
   g.userData.dressed=true;dressed.push({g,wall:g.userData.hall,look:{...look,H:[4.4,5],win:['arch','arch'],pane:{arch:{w:1.55,h:3.3,sill:.75}},bay:4.3,pitch:.24,belt:[],cor:'bracket',gap:.95,side:({front})=>front?{count:5}:{count:2}},
     q:[[10.81,8.5],[-10.81,8.5],[-10.81,-1.18],[10.81,-1.18]]});
   const f=group(g,0,0,8.5);

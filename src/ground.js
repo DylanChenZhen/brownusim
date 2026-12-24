@@ -177,8 +177,8 @@ function layStreets(){
   const colors={g:'#a3b162',p:'#8fac62',t:'#b8604b',k:'#96908c',f:'#94a65a',b:'#94a65a',z:'#d6c4a6'};
   for(const a of covers){
     // On the green hill, lawns are the ground itself.
-    if('gfb'.includes(a.k)&&paved(a.p[0],a.p[1])<.02)continue;
-    triangles(a.p,a.holes,t=>drape(t.flat(),a.k==='z'?'walk':'street',a.k==='z'?null:colors[a.k],a.k==='p'?.03:.02));
+    const own=ownTurf(a.p);if(!own&&'gfb'.includes(a.k)&&paved(a.p[0],a.p[1])<.02)continue;
+    triangles(a.p,a.holes,t=>drape(t.flat(),a.k==='z'?'walk':'street',a.k==='z'?null:own||colors[a.k],a.k==='p'?.03:.02));
   }
   pavePassages();
   for(const w of walks){

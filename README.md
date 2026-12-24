@@ -6,10 +6,11 @@ The title page has everything in one place: **Play**, or **Continue** once there
 
 Start on the Main Green as Bruno. Choose **Tour Brown** or press **G** when you first arrive to see a year on College Hill. You can also open the **Brown University** panel, then **Take a tour**. Pick **Go inside**, **Explore here** or **Play event** at a stop to take over. On a small phone, use **Tour**.
 
-- Walk, bike, drive a cart or glide between 39 campus and Providence landmarks. Open the map with **M** to explore College Hill street by street, or search it for a hall, street, shop or activity.
+- Walk, bike, drive a cart or glide between 40 campus and Providence landmarks. Open the map with **M** to explore College Hill street by street, or search it for a hall, street, shop or activity.
 - Race the clock on seven campus runs, on foot, by bike, cart and glider or swinging. Catch a bus and ride on its roof, or press **X** to see campus through Bruno’s eyes.
 - Meet eight fictional students on campus paths. Wave, hear their tips and follow them to their favorite spots.
 - Walk into Sayles Hall, the Blue Room, the John Hay Library, the Lindemann, Ladd Observatory or the RISD Museum. Change a stage layout, zoom in on Saturn, set a clock by the stars or sketch a great wooden Buddha.
+- Kick a ball around on Stevenson-Pincince Field, home of Brown soccer and lacrosse, and see the baseball, softball, hockey and football fields beside it.
 - Ride the shuttle up to Brown Stadium. Climb its stands and kick field goals from 20 to 60 yards.
 - Play six traditions from Convocation to Commencement. Steer a WaterFire boat on the Providence River or draw a halftime formation for the Brown Band.
 - Find four bear sculptures, try five Open Curriculum field studies, deliver café orders and save postcards or a personalized yearbook page.

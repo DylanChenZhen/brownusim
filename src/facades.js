@@ -3,7 +3,7 @@
 // shader lays its bricks or boards in metres and sets a window in the middle of every bay, so none is cut by a corner.
 // Red of the window art is trim, green is glass (it lights up at night), blue is how much of the wall is covered.
 const windowKinds=['sash','two','one','many','arch','segment','pair','triple','tudor','lancet','punched','ribbon','curtain','slit','factory','office',
-  'shop','round','blind','louvre','door','doors','garage','chicago','palladian','pediment','deep','lunette','attic','open','grille','balcony','blindarch','stacked','barred'];
+  'shop','round','blind','louvre','door','doors','garage','chicago','palladian','pediment','deep','lunette','attic','open','grille','balcony','blindarch','stacked','barred','plate'];
 const windowCell=Object.fromEntries(windowKinds.map((k,i)=>[k,i]));
 const wallKinds={plain:0,brick:1,clap:2,shingle:3,ashlar:4,rubble:5,panel:6,seam:7,concrete:8,slate:9,roman:10,deck:11};
 const windowArt=texture(1024,1024,(c,W)=>{
@@ -51,7 +51,9 @@ const windowArt=texture(1024,1024,(c,W)=>{
     // A sash under a blind arch of stone; a pair of windows over panels; a sash behind bars.
     blindarch(){round_(50,42,38,'#e800ff');T(45,0,10,11);for(const x of [4,86])T(x,38,10,7);T(17,41,66,54);T(17,39,66,2,.5);panes(22,45,56,22,3,2);panes(22,70,56,22,3,2);T(8,94,84,6)},
     stacked(){T(0,0,100,100,.3);for(const x of [2,54]){G(x+3,4,38,56);T(x+3,31,38,3,.34);T(x+1,64,42,34,.5)}T(46,0,8,100,.97)},
-    barred(){sash(3,2);for(let x=15;x<88;x+=11.6)dark(x,9,2.6,86);for(const y of [20,83])dark(7,y,86,2.8)}
+    barred(){sash(3,2);for(let x=15;x<88;x+=11.6)dark(x,9,2.6,86);for(const y of [20,83])dark(7,y,86,2.8)},
+    // One sheet of glass in a thin frame.
+    plate(){T(0,0,100,100);G(3,3,94,94);G(3,3,94,20,.8)}
   };
   windowKinds.forEach((k,i)=>{c.save();c.setTransform(1.28,0,0,1.28,i%8*128,(7-floor(i/8))*128);c.beginPath();c.rect(0,0,100,100);c.clip();art[k]();c.restore()});
 });
@@ -415,24 +417,42 @@ function handrail(set,f,u,v0,y0,v1,y1){
   for(const s of [-.04,.04])roofFace(set,s<0?[P(s,v0,y0+h),P(s,v1,y1+h),P(s,v1,y1+h-.07),P(s,v0,y0+h-.07)]:[P(s,v1,y1+h),P(s,v0,y0+h),P(s,v0,y0+h-.07),P(s,v1,y1+h-.07)],skyTint);
   for(const [v,y] of [[v0,y0],[v1,y1]])prism(set,oblong(f,u-.035,u+.035,v-.035,v+.035),y-.1,y+h,iron);
 }
+// How many steps lead from a landing at height `floor` before a door down to the ground: `n` treads, each `rise` high and
+// `run` deep, from `room` metres out. They get steeper where the street or a walk along the front leaves less room for
+// them, and at last a landing with no posts on it (`slim`) gets shorter.
+const flightKinds=[[.172,.3],[.182,.28],[.2,.26],[.23,.26],[.2,.26,.55],[.24,.24,.5]];
+function doorFlight(ground,spot,floor,room,slim){
+  const [x,z]=spot(0),[X,Z]=spot(1),nx=X-x,nz=Z-z,near=streetsNear(x,z,14),kinds=slim?flightKinds:flightKinds.slice(0,4);
+  const passing=(a,b)=>(wayGrid.get(floor0(a/16)*4096+floor0(b/16))??noWalls).some(s=>{const dx=s[2]-s[0],dz=s[3]-s[1];return (s[5]==='w'||s[5]==='f')&&abs(dx*nx+dz*nz)<.5*hypot(dx,dz)&&segmentGap(a,b,s)<0});
+  const lay=(r,run,n)=>({n,run,room:r,rise:(floor-ground(r+n*run+.15))/(n+1)});
+  for(const strict of [true,false])for(const k of kinds){
+    const [most,run,r=room]=k;let n=0;while(n<30&&lay(r,run,n).rise>most)n++;
+    const open=m=>{const [a,b]=spot(r+m*run+.1);return gapTo(a,b,near)>(strict?.15:.02)&&!(strict&&passing(a,b))};
+    if(!n||open(n))return lay(r,run,n);
+    if(strict||k!==kinds.at(-1))continue;
+    while(n>1&&!open(n))n--;return lay(r,run,n);
+  }
+}
 // A landing or step: drawn down to the ground, but as a wall low enough to stand on (see standCap in play.js).
 function tread(set,q,low,top,color){prism(set,q,low,top,color);const b=solidPart(q,top-1,1);b.step=true;return b}
+// Every doorway that raisePorch() made, for checks that its steps can be climbed.
+const porches=[];
 function raisePorch(set,trimSet,spot,o){
+  porches.push({spot,o});
   const {x,z,ux,uz,nx,nz}=spot,f=(u,v)=>[x+ux*u+nx*v,z+uz*u+nz*v],at=f,y=spot.y,floor=spot.floor;
   // From inside the building a front runs right to left, so what `oblong` makes of `f` is turned over: put it right.
   const flip=(u,v)=>f(u,v),tool={set,trimSet,f,at:flip,y,floor,
     steps(half,d,off=0,open=half){
-      // The landing, then steps of at most 30 cm down to the ground, clear of anything that passes by.
-      if(o.flat)return;const n=max(0,Math.ceil((floor-y-.02)/.3)-1),room=onWayTools(x,z,nx,nz,ux,uz,half,d)?d:min(d,.9),stone=o.step||'#b9ad9c';
-      const lie=(u,v)=>elevation(...f(off+u,v)),rise=(floor-y)/(n+1),deep=min(y,lie(-half,room),lie(half,room))-.3;let flight=0;
-      tread(trimSet,oblong(f,off-half,off+half,-.1,room),deep,floor,stone);
-      // On a slope the flight goes on below the threshold, as far as the street.
-      for(let i=1;i<=16;i++){
-        const v=room+(i-.5)*.32,t=floor-i*rise,low=min(lie(-open,v),lie(open,v),lie(0,v));
-        if(i>n&&(t<lie(0,v)+.06||gapTo(...f(off,v+.2),streetsNear(x,z,12))<.2))break;
-        tread(trimSet,oblong(f,off-open-.1,off+open+.1,room+(i-1)*.32,room+i*.32),min(low,t)-.3,t,stone);flight=i;
+      // The landing, then steps down to the ground, wherever it lies at their foot.
+      if(o.flat)return;if(o.wide)half=open=o.wide/2; // A flight broader than the doorway.
+      let room=onWayTools(x,z,nx,nz,ux,uz,half,d)?d:min(d,.9),stone=o.step||'#b9ad9c',lie=(u,v)=>elevation(...f(off+u,v)),deep=min(y,lie(-half,room),lie(half,room))-.3;
+      const plan=doorFlight(v=>lie(0,v),v=>f(off,v),floor,room,d<=1.2),{n,rise,run}=plan;room=plan.room;
+      tread(trimSet,oblong(f,off-half,off+half,-.1,room),deep,floor,stone);skyTint.set(stone).multiplyScalar(.93);const shade='#'+skyTint.getHexString();
+      for(let i=1;i<=n;i++){
+        const a=room+(i-1)*run,b=a+run,t=floor-i*rise,low=min(lie(-open,b),lie(open,b),lie(0,b),t);
+        tread(trimSet,oblong(f,off-open-.1,off+open+.1,a,b),low-.3,t,i%2?shade:stone);
       }
-      if(flight>1&&o.rails!==0)for(const s of [-1,1])handrail(trimSet,f,off+s*(open-.02),room-.06,floor,room+flight*.32-.12,floor-flight*rise);
+      if(n*rise>.4&&o.rails!==0)for(const s of o.wide?[0]:[-1,1])handrail(trimSet,f,off+s*(open-.02),room-.06,floor,room+n*run-.12,floor-n*rise);
     },
     pediment(half,d,low,h,color,roof){
       const P=(u,v,k)=>{const [a,b]=f(u,v);return [a,k,b]};skyTint.set(roof??color);roofFace(trimSet,[P(-half-.08,d+.08,low),P(-half-.08,-.05,low),P(0,-.05,low+h),P(0,d+.08,low+h)],skyTint);roofFace(trimSet,[P(half+.08,-.05,low),P(half+.08,d+.08,low),P(0,d+.08,low+h),P(0,-.05,low+h)],skyTint);

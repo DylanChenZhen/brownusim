@@ -15,7 +15,7 @@ from pathlib import Path
 
 LAT0, LON0, TURN = 41.826235, -71.403215, math.radians(5.4)
 SHIFT = (3, -5)                              # Puts University Hall's and Sayles Hall's doors on z = 0.
-BOUNDS = W, N, E, S = -760, -1470, 640, 640  # Metres.
+BOUNDS = W, N, E, S = -760, -1470, 930, 640  # Metres.
 CELL = 10                                    # Ground heights every ten metres.
 BOX = -71.4125, 41.8200, -71.3895, 41.8405
 MX, MZ = 111320 * math.cos(math.radians(LAT0)), 111070
@@ -118,7 +118,8 @@ NAMED = [
     (248, -462, '315 Thayer Street'), (-70, -146, '8 Fones Alley'), (217, -342, '272 Thayer Street'), (379, -439, '172 Cushing Street'),
     (470, -349, 'Swearer Center'), (301, -270, '257 Thayer Street'), (461, -64, '137 Waterman Street'), (442, -89, '133 Waterman Street'),
     (431, -85, '131 Waterman Street'), (418, -88, '129 Waterman Street'), (51, -410, '84-86 Cushing Street'), (184, -172, '165 Angell Street'),
-    (-88, -206, '51 Prospect Street'), (250, -452, '307 Thayer Street'), (180, -280, '205 Meeting Street'), (504, 326, '125 Hope Street')]
+    (-88, -206, '51 Prospect Street'), (250, -452, '307 Thayer Street'), (180, -280, '205 Meeting Street'), (504, 326, '125 Hope Street'),
+    (762, -468, 'Murray Stadium'), (802, -264, 'Brown Softball Field')]
 # Buildings with a hand-made model in the game: the footprint here is left out.
 MODELS = {'University Hall', 'Sayles Hall', 'Manning Hall', 'Slater Hall', 'Hope College', 'Rhode Island Hall',
           'John Carter Brown Library', 'Salomon Center for Teaching', "Stephen Robert '62 Campus Center",

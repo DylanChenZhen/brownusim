@@ -14,6 +14,7 @@ PLACES=[
   ('Main Green, west',"sim.state.hour=15.5;sim.applyWeather();sim.teleport(4.6,0,Math.PI/2)",158,40,1200),
   ('Quiet Green',"sim.state.hour=15.5;sim.applyWeather();sim.travel(sim.locations.find(p=>p.id==='quiet'))",120,35,1000),
   ('Pembroke',"sim.travel(sim.locations.find(p=>p.id==='pembroke'))",80,25,680),
+  ('Stevenson Field',"sim.travel(sim.locations.find(p=>p.id==='soccer'))",75,12,360),
   ('River',"sim.teleport(-205,20,Math.PI/2)",100,25,690),
   ('Glide, 40 m up',"sim.teleport(4.6,0,Math.PI/2,3);sim.player.y=40;sim.state.liftTo=0",155,40,1250),
   ('Spring Weekend',"sim.teleport(4.6,0,Math.PI/2);sim.beginEvent(3)",185,42,1450),

@@ -473,8 +473,10 @@ function claim(c,j){
   }
   for(const o of traffic.cars){
     if(o===c)continue;
-    // Room to leave the junction again.
     const last=o.segs[o.i];
+    // Whoever is in front on the same lane goes first, or the two would wait for each other.
+    if(last===g[j-1]&&(j-1>c.i||o.s>c.s)&&!o.claims.some(n=>n.node===wanted[0].node))return false;
+    // Room to leave the junction again.
     if((last===room||o.segs[o.i-1]===room)&&o.v<2.5&&(last===room?o.s:room.len)-o.len+o.fo<c.len+1.6)return false;
     // Side streets let the main road go first.
     if(!rush&&last.lane&&last.to===wanted[0].node&&last.rank>g[c.i].rank&&o.v>1.5&&o.next&&!o.claims.some(n=>n.curve===o.next)

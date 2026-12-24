@@ -21,6 +21,7 @@ SIZES = {
     'dante': (2.2, 2.7),     # Guess from photos.
     'america': (1.85, 2.2),   # Guess from photos, beside the doors of the Watson CIT.
     'infinite': (1.77, 2.2),  # 15 ft long (Brown news, 2019); the height with its posts is a guess from photos.
+    'champlin': (2.95, 3.5),  # Guess from photos, beside the storeys of Morriss Hall.
     'pembroke': (.83, .95),  # Guess from photos.
 }
 

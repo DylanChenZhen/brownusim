@@ -2,7 +2,7 @@
 // it. Plans are in looks.js. Metres throughout; colours are those of the real walls as far as photographs tell.
 const paneSizes={sash:[1.1,1.95,.8],two:[1.1,2,.8],one:[1.1,1.95,.8],many:[1.35,2.2,.65],arch:[1.35,2.5,.6],segment:[1.15,2.25,.65],pair:[1.9,2,.75],triple:[2.7,2.05,.7],tudor:[2.2,2.1,.75],
   lancet:[1.1,2.7,.5],punched:[1.6,1.75,.85],ribbon:[99,1.6,.95],curtain:[99,99,0],slit:[.6,2.5,.5],factory:[2.5,2.4,.65],office:[2.6,2.8,.35],shop:[99,2.9,.05],round:[1.1,1.1,1.2],blind:[1.3,2,.8],
-  louvre:[1.6,1.4,1],door:[1,2.2,0],doors:[2,2.7,0],garage:[3.2,3,0],chicago:[2.7,2.05,.7],palladian:[2.5,2.7,.45],pediment:[1.45,2.5,.55],deep:[99,99,0],lunette:[2.2,1.15,1.2],attic:[.9,.85,1.1],open:[99,99,0],grille:[1.4,2.2,.5],balcony:[1.7,2.5,.1],blindarch:[1.9,3.35,.12],stacked:[2.3,2.74,.13],barred:[1.45,2.05,.7]};
+  louvre:[1.6,1.4,1],door:[1,2.2,0],doors:[2,2.7,0],garage:[3.2,3,0],chicago:[2.7,2.05,.7],palladian:[2.5,2.7,.45],pediment:[1.45,2.5,.55],deep:[99,99,0],lunette:[2.2,1.15,1.2],attic:[.9,.85,1.1],open:[99,99,0],grille:[1.4,2.2,.5],balcony:[1.7,2.5,.1],blindarch:[1.9,3.35,.12],stacked:[2.3,2.74,.13],barred:[1.45,2.05,.7],plate:[1.4,1.8,.9]};
 const paneOf=(kind,floor,bay,trim,look,own={})=>{
   const [w,h,s]=paneSizes[kind],high=own.h??(h>90?floor:min(h*(look.big||1),floor-.42)),sill=own.sill??(h>90?0:max(.05,min(s,floor-high-.3)));
   return {kind,trim,bay,floor,w:own.w??(w>90?bay:w*(look.big||1)),h:high,sill,tone:look.tone||0};

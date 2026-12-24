@@ -46,11 +46,11 @@ def limits():
             return True
         return False
     c = Campus()
-    game = dict(x=(-730, 610), y=(0, 76), z=(-1440, 610), a=(-math.pi, math.pi), speed=(0, 45))
+    game = dict(x=(-730, 900), y=(0, 76), z=(-1440, 610), a=(-math.pi, math.pi), speed=(0, 45))
     for k, ends in list(game.items()) + list(FIELDS.items()):
         for val in ends:
             assert not rejected(c, state(c, **{k: val})), (k, val)
-    for k, val in [('x', 610.02), ('x', -730.02), ('z', -1440.02), ('z', 610.02), ('y', -.001), ('y', 76.02),
+    for k, val in [('x', 900.02), ('x', -730.02), ('z', -1440.02), ('z', 610.02), ('y', -.001), ('y', 76.02),
                    ('speed', -.001), ('speed', 45.02), ('a', math.pi + .02), ('a', -math.pi - .02)]:
         assert rejected(c, state(c, **{k: val})), (k, val)
     for val in [float('nan'), float('inf'), float('-inf'), True, False, None, '1', [1], 10 ** 400]:
