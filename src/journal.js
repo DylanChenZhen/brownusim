@@ -15,7 +15,7 @@ function journalPanel(){
     ${complete<events.length?'<p class="small">Collect all six stamps to unlock your yearbook portrait.</p>':''}
     <h2>The bear hunt</h2><p class="small">Find four outdoor sculptures to unlock the golden jersey. Get close, then select the bear’s name.</p>
     <div class="bearList">${bears.map((p,i)=>`<button data-bear="${i}">${icon(prefs.bears.includes(p.id)?'check':'paw',22)}<span>${p.name}<small>${p.clue}</small></span>${icon('flag',17)}</button>`).join('')}</div>
-    <button class="courseLink" id="toPots">${icon('pot',22)}<span>Carberry’s cracked pots<small>${prefs.pots.length} / ${pots.length} found · On lawns and on roofs</small></span>${icon('right',18)}</button>
+    <button class="courseLink" id="toBirbs">${icon('birb',22)}<span>Birbs<small>${prefs.pots.length} / ${birbs.length} crocheted ducks found · On lawns and on roofs</small></span>${icon('right',18)}</button>
     <button class="courseLink" id="cafeRun">${icon('cup',22)}<span>Blue Room run<small>${activeOrder()?'Meet '+activeOrder().name+' · '+placeById(activeOrder().loc).name:prefs.drops.length+' / 3 classmates met · Unlock the blue jersey'}</small></span>${icon('right',17)}</button>
     ${prefs.webRun?'<p class="small">Longest web run · '+prefs.webRun+' m without touching down</p>':''}
     <h2>Bruno’s wardrobe</h2>
@@ -33,7 +33,7 @@ function journalPanel(){
   };
   if($('yearbook'))$('yearbook').onclick=yearbookPanel;
   if($('takeClassPhoto'))$('takeClassPhoto').onclick=openClassPhoto;
-  $('cafeRun').onclick=orderPanel;$('toRuns').onclick=runsPanel;$('toRecord').onclick=recordPanel;$('toBoards').onclick=boardsPanel;$('toPots').onclick=potsPanel;$('toWardrobe').onclick=wardrobePanel;
+  $('cafeRun').onclick=orderPanel;$('toRuns').onclick=runsPanel;$('toRecord').onclick=recordPanel;$('toBoards').onclick=boardsPanel;$('toBirbs').onclick=birbsPanel;$('toWardrobe').onclick=wardrobePanel;
   $('study').onclick=coursePanel;
   $('photoWalk').onclick=()=>albumPanel();
   $('toMap').onclick=()=>openMap();

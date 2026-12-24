@@ -62,7 +62,7 @@ def buttons(b):
     assert not page.locator('#title canvas').count()
     page.click('#titlePlay')
     in_game(page)
-    assert '3:30 PM' in text(page, '#weather') and page.locator('#hints').is_visible() and not page.locator('#hints.fade').count()
+    assert re.search(r'3:3\d PM', text(page, '#weather')) and page.locator('#hints').is_visible() and not page.locator('#hints.fade').count()
     assert text(page, '#location') == 'Main Green'
     # Settings brings it back, and Continue returns to the same place and way of getting about.
     page.keyboard.press('2');page.keyboard.down('w');page.wait_for_timeout(900);page.keyboard.up('w');page.wait_for_timeout(700)

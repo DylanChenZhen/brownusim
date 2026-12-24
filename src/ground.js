@@ -170,7 +170,7 @@ const roads=[], walks=[], covers=[], waters=[];
 const onCampus=(x,z)=>x>-118&&x<292&&z>-360&&z<262;
 function readMap(){
   for(const [k,w,p,name,one,bridge,joints] of campusData.roads)roads.push({k,w:w/10,p:unpack(p),name:name||'',one,bridge,joints});
-  for(const [k,w,p,brick,through] of campusData.paths)walks.push({k,w:w/10,p:unpack(p),brick,through}); // `through`: see passages.js.
+  for(const [k,w,packed,brick,through] of campusData.paths){const p=unpack(packed);if(libraryWalk(p))walks.push({k,w:w/10,p,brick,through})} // `through`: see passages.js.
   for(const [k,p,holes,name] of campusData.areas)(k==='w'?waters:covers).push({k,p:unpack(p),holes:(holes||[]).map(unpack),name:name||''});
 }
 function layStreets(){
@@ -230,6 +230,8 @@ function cityPart(name,mat,list){
   m.sortObjects=m.frustumCulled=m.matrixAutoUpdate=false;
   // three.js r170 looks for this name to tell whether the colours changed. Undefined would mean yes, every frame.
   m.colorTexture=null;
+  // The ground goes last: what stands on it hides much of it, and hidden points are not painted.
+  if(name==='land'||name==='street'||name==='walk')m.renderOrder=.5;
   m.receiveShadow=name!=='grove';m.castShadow=!['land','street','walk','door','fence','iron','grove'].includes(name);m.customDepthMaterial=cityShadow;
   const spots=list.map(([chunk,{pos,nor,uv,col,index,...more}])=>{
     const geo=new T.BufferGeometry();
@@ -243,13 +245,14 @@ function cityPart(name,mat,list){
   });
   scene.add(m);cityParts.set(name,{mesh:m,spots});
 }
-// Show the chunks that the haze doesn't hide. Beyond `near` the trees are simple shapes (see plantGroves).
-function showChunks(x,z,near,range,y){
+// Show the chunks up to `end`, where the haze hides them; streets and small things only for a share of `range`, where they
+// are too small to miss. Beyond `near` the trees are simple shapes (see plantGroves).
+function showChunks(x,z,near,range,end,y){
   // Streets and walks show farthest from above. three.js skips the chunks outside the view.
   const high=clamp(y/45,0,1),share={street:lerp(.6,.9,high),walk:lerp(.3,.5,high),quay:.7,door:.3,fence:.25,iron:.4};
   for(const c of chunks.values())c.far=hypot(max(0,abs(c.x-x)-chunkSize/2),max(0,abs(c.z-z)-chunkSize/2));
   for(const [name,{mesh,spots}] of cityParts){
-    const reach=range*(share[name]??1);
+    const reach=min(end,range*(share[name]??1));
     for(const {chunk,id} of spots)mesh.setVisibleAt(id,chunk.far<reach&&(name!=='grove'||chunk.far>=near));
   }
 }

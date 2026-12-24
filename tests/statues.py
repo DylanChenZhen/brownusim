@@ -19,13 +19,14 @@ SIZES = {
     'lin': (.69, .8),        # 27 in.
     'half': (3.8, 4.4),      # Guess from photos.
     'dante': (2.2, 2.7),     # Guess from photos.
-    'america': (2.4, 2.7),   # Guess.
+    'america': (1.85, 2.2),   # Guess from photos, beside the doors of the Watson CIT.
+    'infinite': (1.77, 2.2),  # 15 ft long (Brown news, 2019); the height with its posts is a guess from photos.
     'pembroke': (.83, .95),  # Guess from photos.
 }
 
 
 def art(page):
-    return page.evaluate("()=>sim.artworks.map(({id,name,x,z,height,scale,layers,walls})=>({id,name,x,z,height,scale,layers,walls:walls.map(w=>({h:w.h,base:w.base,poly:[...w.poly]}))}))")
+    return page.evaluate("()=>sim.artworks.map(({id,name,x,z,height,scale,layers,walls,deck})=>({id,name,x,z,height,scale,layers,deck,walls:walls.map(w=>({h:w.h,base:w.base,poly:[...w.poly]}))}))")
 
 
 def sizes(b):
@@ -63,14 +64,14 @@ def standing(b):
             reach = max(reach, high)
         # The foot goes down to the lowest ground under its walls.
         low = min(l for l, _ in a['layers'])
-        ground = page.evaluate("""a=>{const y=sim.elevation(a.x,a.z);return Math.min(...a.walls.filter(w=>['circle','shearer'].includes(a.id)||w.base<y+.01).flatMap(w=>w.poly.map((v,i)=>i&1?null:sim.elevation(v,w.poly[i+1])-y)).filter(v=>v!==null))}""", a)
+        ground = page.evaluate("""a=>{const y=sim.elevation(a.x,a.z);if(a.deck!==undefined)return 0;return Math.min(...a.walls.filter(w=>['circle','shearer'].includes(a.id)||w.base<y+.01).flatMap(w=>w.poly.map((v,i)=>i&1?null:sim.elevation(v,w.poly[i+1])-y)).filter(v=>v!==null))}""", a)
         assert low <= ground + .06, (a['name'], 'hangs over the slope', low, ground)
         near = page.evaluate("""a=>{const own=sim.artworks.find(o=>o.id===a.id).walls,out=[];
           const inside=(x,z,pad)=>own.some(w=>x>w.l-pad&&x<w.r+pad&&z>w.n-pad&&z<w.s+pad);
           for(const t of sim.trees)if(inside(t.x,t.z,.9))out.push(['tree',t.x,t.z]);
           for(const l of sim.lamps)if(!l.y&&inside(l.x,l.z,.5))out.push(['lamp',l.x,l.z]);
           for(const w of own)for(let i=0;i<w.poly.length;i+=2)for(const o of sim.wallsAt(w.poly[i],w.poly[i+1]))
-            if(!own.includes(o)&&sim.touching(o,w.poly[i],w.poly[i+1],.1))out.push([o.name||'wall',o.x,o.z]);
+            if(!own.includes(o)&&!o.step&&sim.touching(o,w.poly[i],w.poly[i+1],.1))out.push([o.name||'wall',o.x,o.z]);
           return out}""", a)
         assert not near, (a['name'], near)
     assert not errors, errors
@@ -85,7 +86,7 @@ def reach(b):
         if a['id'] == 'roger':
             continue
         got = page.evaluate("""a=>{
-          const own=sim.artworks.find(o=>o.id===a.id).walls,step=.25,n=44,key=(i,j)=>i*1000+j,free=(i,j)=>!sim.blockedFor(0,a.x+i*step,a.z+j*step,0,1);
+          const own=sim.artworks.find(o=>o.id===a.id).walls,step=.25,n=44,key=(i,j)=>i*1000+j,free=(i,j)=>{const x=a.x+i*step,z=a.z+j*step;return !sim.blockedFor(0,x,z,a.deck===undefined?0:Math.max(0,a.deck-sim.elevation(x,z)),1)};
           const hit=own.every(w=>sim.isBlocked(w.x,w.z,.3));
           // Fill the ground from the edge of the square, then look for a ring of it round the artwork.
           const seen=new Set(),todo=[];

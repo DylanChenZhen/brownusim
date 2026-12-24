@@ -9,7 +9,7 @@ WAYS = """()=>{
     const l=sim.pathLength(w.p);
     for(let d=.8;d<l-.8;d+=1.2){
       const [x,z]=sim.alongLine(w.p,d);n++;
-      for(const b of sim.wallsAt(x,z))if(!b.name&&!b.map&&b.w<9&&b.d<9&&b.h<14&&sim.touching(b,x,z,.25)&&(b.base??sim.elevation(b.x,b.z))+b.h>sim.elevation(x,z)+.45&&!(b.underside&&b.underside>2.3))
+      for(const b of sim.wallsAt(x,z))if(!b.name&&!b.map&&!b.step&&b.w<9&&b.d<9&&b.h<14&&sim.touching(b,x,z,.25)&&(b.base??sim.elevation(b.x,b.z))+b.h>sim.elevation(x,z)+.45&&!(b.underside&&b.underside>2.3))
         bad.set([b.x.toFixed(1),b.z.toFixed(1),b.w.toFixed(1),b.d.toFixed(1),b.h.toFixed(1),b.trunk?'trunk':''].join(' '),w.k);
     }
   }
@@ -20,7 +20,7 @@ WAYS = """()=>{
 FEET = """()=>{
   const out=[];
   for(const b of sim.barriers){
-    if(b.name||b.map||b.w>12||b.d>12||b.underside||b.base===undefined)continue;
+    if(b.name||b.map||b.step||b.w>12||b.d>12||b.underside||b.base===undefined)continue;
     const g=[[b.l,b.n],[b.r,b.n],[b.r,b.s],[b.l,b.s]].map(([x,z])=>sim.elevation(x,z)),low=Math.min(...g),high=Math.max(...g);
     if(b.base>low+.75||b.base+b.h<high-.2)out.push([b.x,b.z,b.w,b.d,b.h,b.base-low].map(v=>+v.toFixed(2)));
   }
@@ -87,11 +87,11 @@ def run(page, errors):
     ways = js(WAYS)
     trunks = [w for w in ways['bad'] if w[0].endswith('trunk')]
     print('Steps along walks', ways['n'], 'with something in the way', len(ways['bad']), 'of them trunks and poles', trunks)
-    # The rest are doorsteps of houses right on the pavement, which Bruno climbs.
-    assert ways['n'] > 80000 and not trunks and len(ways['bad']) <= 212, ways['bad']
+    # Flights marked as steps are left out, for Bruno climbs them. The rest are the older hand-made steps, posts and corners.
+    assert ways['n'] > 80000 and not trunks and len(ways['bad']) <= 70, ways['bad']
     feet = js(FEET)
     print('Small solid things off the ground or below it', len(feet))
-    assert len(feet) <= 157, feet  # Flights of steps, whose upper steps rest on the lower ones, and roofs.
+    assert len(feet) <= 143, feet  # Hand-made flights, whose upper steps rest on the lower ones, and roofs.
     trees = js(TREES)
     print('Trees', trees)
     assert trees['n'] > 3000 and not trees['wet'] and not trees['road'] and not trees['house'], trees

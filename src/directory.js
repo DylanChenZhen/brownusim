@@ -243,7 +243,10 @@ Object.assign(directory,{
 const services=[
   ['Mail Services','Mail room',44,-108.9,'mail room mailroom mail building mail center mailbox packages package pickup parcel letters post office shipping','In Page-Robinson Hall, 69 Brown Street, at the corner of Waterman Street. Student mailboxes, packages and shipping.'],
   ['Global Brown Center','Student center',44,-108.9,'gbc global brown center for international students international student center the globe global lounge','For international students. In Page-Robinson Hall, 69 Brown Street, third floor.'],
-  ['U-FLi Center','Student center',263.4,-30,'ufli u-fli flic undocumented first generation first-generation firstgen first gen low income low-income student center','For undocumented, first-generation college and low-income students. In the Sciences Library, 201 Thayer Street, fifth floor.']
+  ['U-FLi Center','Student center',263.4,-30,'ufli u-fli flic undocumented first generation first-generation firstgen first gen low income low-income student center','For undocumented, first-generation college and low-income students. In the Sciences Library, 201 Thayer Street, fifth floor.'],
+  ['MoChamp','Archway',157.2,-416,'mochamp mo champ mo-champ morriss champlin arch bridge arch sing a cappella pembroke','The open passage between Morriss and Champlin on the Pembroke Campus. A cappella groups sing in it.'],
+  ['Infinite Possibility','Sculpture',348.6,1,'infinite sculpture infinity mobius moebius strip loop sundial noon analemma steel engineering research center erc giancarlo plaza','A Möbius strip of polished steel, designed by students and dedicated in 2019. Light through a small hole marks noon on it. In front of the Engineering Research Center.'],
+  ['America One','Sculpture',299.6,-37.6,'dzamonja džamonja round metal ball sphere sculpture watson cit terrace','By Dušan Džamonja, 1990. On the terrace of the Watson CIT.']
 ];
 const brownBuilding=name=>name in directory&&!/[xsd]/.test(directory[name][3]??'');
 const risdBuilding=name=>directory[name]?.[3]==='d';

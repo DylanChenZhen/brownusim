@@ -3,7 +3,7 @@
 // shader lays its bricks or boards in metres and sets a window in the middle of every bay, so none is cut by a corner.
 // Red of the window art is trim, green is glass (it lights up at night), blue is how much of the wall is covered.
 const windowKinds=['sash','two','one','many','arch','segment','pair','triple','tudor','lancet','punched','ribbon','curtain','slit','factory','office',
-  'shop','round','blind','louvre','door','doors','garage','chicago','palladian','pediment','deep','lunette','attic','open','grille','balcony'];
+  'shop','round','blind','louvre','door','doors','garage','chicago','palladian','pediment','deep','lunette','attic','open','grille','balcony','blindarch','stacked','barred'];
 const windowCell=Object.fromEntries(windowKinds.map((k,i)=>[k,i]));
 const wallKinds={plain:0,brick:1,clap:2,shingle:3,ashlar:4,rubble:5,panel:6,seam:7,concrete:8,slate:9,roman:10,deck:11};
 const windowArt=texture(1024,1024,(c,W)=>{
@@ -47,7 +47,11 @@ const windowArt=texture(1024,1024,(c,W)=>{
     attic(){T(4,8,92,84);panes(10,15,80,70,3,1)},
     open(){dark(2,4,96,92);T(2,4,96,7,.5);T(20,15,60,2.4,.85);T(8,50,30,12,.42);T(3,58,42,15,.42);T(62,48,26,13,.3);T(56,58,40,15,.3);T(2,72,96,5,.75);T(2,77,96,17,.55)},
     grille(){dark(3,3,94,94);for(let i=0;i<9;i++)T(5+i*10.4,3,4.6,94,.9)},
-    balcony(){T(5,3,90,95);panes(10,8,80,64,2,1);T(3,60,94,4);for(let i=0;i<9;i++)T(7+i*10.4,64,3.4,32,.9);T(3,94,94,4)}
+    balcony(){T(5,3,90,95);panes(10,8,80,64,2,1);T(3,60,94,4);for(let i=0;i<9;i++)T(7+i*10.4,64,3.4,32,.9);T(3,94,94,4)},
+    // A sash under a blind arch of stone; a pair of windows over panels; a sash behind bars.
+    blindarch(){round_(50,42,38,'#e800ff');T(45,0,10,11);for(const x of [4,86])T(x,38,10,7);T(17,41,66,54);T(17,39,66,2,.5);panes(22,45,56,22,3,2);panes(22,70,56,22,3,2);T(8,94,84,6)},
+    stacked(){T(0,0,100,100,.3);for(const x of [2,54]){G(x+3,4,38,56);T(x+3,31,38,3,.34);T(x+1,64,42,34,.5)}T(46,0,8,100,.97)},
+    barred(){sash(3,2);for(let x=15;x<88;x+=11.6)dark(x,9,2.6,86);for(const y of [20,83])dark(7,y,86,2.8)}
   };
   windowKinds.forEach((k,i)=>{c.save();c.setTransform(1.28,0,0,1.28,i%8*128,(7-floor(i/8))*128);c.beginPath();c.rect(0,0,100,100);c.clip();art[k]();c.restore()});
 });
@@ -412,7 +416,7 @@ function handrail(set,f,u,v0,y0,v1,y1){
   for(const [v,y] of [[v0,y0],[v1,y1]])prism(set,oblong(f,u-.035,u+.035,v-.035,v+.035),y-.1,y+h,iron);
 }
 // A landing or step: drawn down to the ground, but as a wall low enough to stand on (see standCap in play.js).
-function tread(set,q,low,top,color){prism(set,q,low,top,color);solidPart(q,top-1,1).step=true}
+function tread(set,q,low,top,color){prism(set,q,low,top,color);const b=solidPart(q,top-1,1);b.step=true;return b}
 function raisePorch(set,trimSet,spot,o){
   const {x,z,ux,uz,nx,nz}=spot,f=(u,v)=>[x+ux*u+nx*v,z+uz*u+nz*v],at=f,y=spot.y,floor=spot.floor;
   // From inside the building a front runs right to left, so what `oblong` makes of `f` is turned over: put it right.

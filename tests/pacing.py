@@ -70,6 +70,13 @@ def run(page,errors):
     print('Frame pacing passed')
 
 def settle(page,errors):
+    # Each graphics setting is lighter than the one above it; Medium keeps the ink's shadows, and is kept when saved.
+    q=page.evaluate("""()=>{const {prefs,qualityChanged,renderer}=sim,out={};
+      for(const k of ['High','Medium','Low']){prefs.quality=k;qualityChanged();sim.render();sim.render();out[k]=[renderer.getPixelRatio(),renderer.info.render.triangles,renderer.shadowMap.enabled]}
+      out.kept=sim.sanitize({quality:'Medium'}).quality;prefs.quality='Auto';qualityChanged();return out}""")
+    print('Graphics settings',q)
+    assert q['High'][0]>=q['Medium'][0]>q['Low'][0] and q['High'][1]>q['Medium'][1]>q['Low'][1],q
+    assert q['High'][2] and q['Medium'][2] and not q['Low'][2] and q['kept']=='Medium',q
     # Auto quality on a device that crawls: straight to a low resolution, then no shadows, then less far detail, in a
     # few seconds. A lone hitch changes nothing, and at 60 Hz, where no frame is under 14 ms, a brief slowdown isn't
     # forever: the resolution rises again, less eagerly each time the frames can't keep up.
@@ -110,7 +117,7 @@ def warm(page,errors):
       sim.pacing.idle=true;
       while(warmup.queue.length)await new Promise(f=>setTimeout(f,50));
       const warmed=programs(),same=pixels()===view,seedKept=sim.seed===seed,added={};
-      for(const id of ['sayles','faunce','hay','lindemann','ladd','museum']){
+      for(const id of ['sayles','faunce','hay','lindemann','salomon','ladd','museum','stadium']){
         beginEvent(-1,null,id);sim.render();added[id]=programs()-warmed;endActivity();sim.render();
       }
       beginEvent(-4);sim.render();added.stadium=programs()-warmed;endActivity();sim.render();
@@ -119,7 +126,7 @@ def warm(page,errors):
       warmup.off=true;return {waited,before,warmed,same,seedKept,added};
     }""")
     print('Shader warm-up',r)
-    assert r['waited']==8 and r['warmed']>r['before'] and r['same'] and r['seedKept'],r
+    assert r['waited']==10 and r['warmed']>r['before'] and r['same'] and r['seedKept'],r
     assert not any(r['added'].values()),r
     assert not errors,errors
     print('Shader warm-up passed')

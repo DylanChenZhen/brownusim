@@ -4,18 +4,22 @@ add geometries, textures, shader programs, scene objects or page elements."""
 from preview import browser, sync_playwright
 from sim import test_page
 
-# Most draw calls allowed in the main pass and in a shadow redraw: about a quarter above what the scenes need now.
+# Most draw calls allowed in the main pass and in a shadow redraw, about a quarter above what the scenes need now, and
+# most thousands of triangles, about a sixth above: how far the view reaches shows there.
+# The game starts facing Sayles Hall. The other way, over the lawn to University Hall, is a place of its own.
+START="sim.teleport(4.6,0,-1.66);sim.state.pitch=.2;sim.state.zoom=1"
 PLACES=[
-  ('Start',"sim.teleport(4.6,0,Math.PI/2)",160,50),
-  ('Start at night',"sim.state.hour=22;sim.applyWeather();sim.teleport(4.6,0,Math.PI/2)",165,50),
-  ('Quiet Green',"sim.state.hour=15.5;sim.applyWeather();sim.travel(sim.locations.find(p=>p.id==='quiet'))",120,45),
-  ('Pembroke',"sim.travel(sim.locations.find(p=>p.id==='pembroke'))",80,40),
-  ('River',"sim.teleport(-205,20,Math.PI/2)",110,40),
-  ('Glide, 40 m up',"sim.teleport(4.6,0,Math.PI/2,3);sim.player.y=40;sim.state.liftTo=0",155,50),
-  ('Spring Weekend',"sim.teleport(4.6,0,Math.PI/2);sim.beginEvent(3)",185,55),
-  ('Campus Dance',"sim.endActivity();sim.beginEvent(4)",200,65),
-  ('WaterFire',"sim.endActivity();sim.beginEvent(-3)",135,35),
-  ('Brown Band',"sim.endActivity();sim.beginEvent(-4)",35,0),
+  ('Start',START,145,35,1250),
+  ('Start at night',"sim.state.hour=22;sim.applyWeather();"+START,145,35,1250),
+  ('Main Green, west',"sim.state.hour=15.5;sim.applyWeather();sim.teleport(4.6,0,Math.PI/2)",158,40,1200),
+  ('Quiet Green',"sim.state.hour=15.5;sim.applyWeather();sim.travel(sim.locations.find(p=>p.id==='quiet'))",120,35,1000),
+  ('Pembroke',"sim.travel(sim.locations.find(p=>p.id==='pembroke'))",80,25,680),
+  ('River',"sim.teleport(-205,20,Math.PI/2)",100,25,690),
+  ('Glide, 40 m up',"sim.teleport(4.6,0,Math.PI/2,3);sim.player.y=40;sim.state.liftTo=0",155,40,1250),
+  ('Spring Weekend',"sim.teleport(4.6,0,Math.PI/2);sim.beginEvent(3)",185,42,1450),
+  ('Campus Dance',"sim.endActivity();sim.beginEvent(4)",195,55,1700),
+  ('WaterFire',"sim.endActivity();sim.beginEvent(-3)",90,10,560),
+  ('Brown Band',"sim.endActivity();sim.beginEvent(-4)",35,0,1400),
 ]
 COUNT="""()=>{
   const r=sim.renderer,map=r.shadowMap,shade=map.render;let shadow=0;
@@ -32,15 +36,16 @@ COUNT="""()=>{
 
 def calls(page,errors):
     fresh=None
-    for name,setup,main,shadow in PLACES:
+    for name,setup,main,shadow,triangles in PLACES:
         page.evaluate('()=>{'+setup+'}')
         c=page.evaluate(COUNT)
-        print('%-15s %4d draws, %3d in the shadow pass, %6d triangles'%(name,c['main'],c['shadow'],c['triangles']))
+        print('%-16s %4d draws, %3d in the shadow pass, %6d triangles'%(name,c['main'],c['shadow'],c['triangles']))
         assert 0<c['main']<=main and c['shadow']<=shadow,(name,c,(main,shadow))
+        assert c['triangles']<=triangles*1000,(name,c,triangles)
         assert not c['again'],(name,'materials set up again every frame',c['again'])
         fresh=fresh or c
     # The skyline behind the gates is part of the view from the Greens, before and after an event.
-    page.evaluate("()=>{sim.endActivity();sim.state.season='Fall';sim.state.hour=15.5;sim.applyWeather();sim.teleport(4.6,0,Math.PI/2)}")
+    page.evaluate("()=>{sim.endActivity();sim.state.season='Fall';sim.state.hour=15.5;sim.applyWeather();"+START+"}")
     after=page.evaluate(COUNT)
     print('Start again after the events',after)
     assert abs(after['main']-fresh['main'])<8,(fresh,after)
@@ -64,7 +69,7 @@ def detail(page,errors):
 
 def leaks(page,errors):
     r=page.evaluate("""()=>{
-      const visits=[0,1,2,3,4,5,-2,-3,-4,-5].map(i=>[i]).concat(['sayles','faunce','hay','lindemann','ladd','museum'].map(id=>[-1,null,id]));
+      const visits=[0,1,2,3,4,5,-2,-3,-4,-5].map(i=>[i]).concat(['sayles','faunce','hay','lindemann','salomon','ladd','museum','stadium'].map(id=>[-1,null,id]));
       const count=()=>{const i=sim.renderer.info;let objects=0;sim.campus.parent.traverse(()=>objects++);
         return {geometries:i.memory.geometries,textures:i.memory.textures,programs:i.programs.length,objects,elements:document.querySelectorAll('*').length}};
       const round=()=>{for(const v of visits){sim.beginEvent(...v);sim.render();sim.step(.4);sim.render();sim.endActivity();sim.render()}return count()};

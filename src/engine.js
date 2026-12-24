@@ -29,9 +29,15 @@ const V = (x,y,z)=>new T.Vector3(x,y,z);
 	inkShade = 1. - saturate( dot( reflectedLight.directDiffuse, vec3( 1. ) ) / max( 1e-4, .6 * dot( BRDF_Lambert( diffuseColor.rgb ) * directionalLights[ 0 ].color, vec3( 1. ) ) ) );
 	inkShade *= 1. - smoothstep( .05, .2, max( totalEmissiveRadiance.r, totalEmissiveRadiance.g ) );
 #endif`;
+  // What faces away from the sun is dark without a look at the shadow map.
+  swap('lights_fragment_begin','( directLight.visible && receiveShadow ) ? getShadow( directional','( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > .03 ) ? getShadow( directional');
   // The edge of a shadow is a line, not a blur.
   swap('lights_fragment_begin','? getShadow( directionalShadowMap[ i ]','? smoothstep( .3, .7, getShadow( directionalShadowMap[ i ]');
   swap('lights_fragment_begin','vDirectionalShadowCoord[ i ] ) : 1.0','vDirectionalShadowCoord[ i ] ) ) : 1.0');
+  // The haze lies low, so towers and spires stand out of it and show from farther away than the streets do.
+  C.fog_vertex=`#ifdef USE_FOG
+	vFogDepth = - mvPosition.z * ( 1. - .38 * smoothstep( 14., 70., cameraPosition.y + dot( viewMatrix[ 1 ].xyz, mvPosition.xyz ) ) );
+#endif`;
   C.fog_pars_fragment+='\nfloat inkShade = 0.;';
   C.fog_fragment+=`
 #ifdef OPAQUE
@@ -56,7 +62,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints>0;
-const defaults = {sound:false, volume:.8, motion:!matchMedia('(prefers-reduced-motion: reduce)').matches, labels:true, goals:true, quality:'Auto', style:'Comic', lookSpeed:1, invertY:false, stamps:[], bears:[], visited:[], best:{}, outfit:0, drops:[], order:-1, cap:false, courses:[], courseBadge:false, flight:0, webRun:0, eyes:false, pots:[], honors:[], look:',,,', bear:'', closet:'', posting:'', initials:'', boardKey:'', tops:{}, epoch:0};
+const defaults = {sound:false, volume:.8, motion:!matchMedia('(prefers-reduced-motion: reduce)').matches, labels:true, goals:true, clock:true, quality:'Auto', style:'Comic', lookSpeed:1, invertY:false, stamps:[], bears:[], visited:[], best:{}, outfit:0, drops:[], order:-1, cap:false, courses:[], courseBadge:false, flight:0, webRun:0, eyes:false, pots:[], honors:[], look:',,,', bear:'', closet:'', posting:'', initials:'', boardKey:'', tops:{}, epoch:0};
 const rideModes=[0,1,2,3,4];
 const saveKey = 'brunos-brown-v1';
 // Rebuild saved progress from known fields only. With ids, also drop unknown places, bears, courses and records.
@@ -64,8 +70,8 @@ function sanitize(raw,ids){
   const o=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{}, p={...defaults};
   const list=(v,ok)=>Array.isArray(v)?[...new Set(v.filter(ok))]:[];
   const real=v=>typeof v==='number'&&Number.isFinite(v);
-  for(const k of ['sound','motion','labels','goals','invertY','eyes','courseBadge'])if(typeof o[k]==='boolean')p[k]=o[k];
-  if(['Auto','High','Low'].includes(o.quality))p.quality=o.quality;
+  for(const k of ['sound','motion','labels','goals','clock','invertY','eyes','courseBadge'])if(typeof o[k]==='boolean')p[k]=o[k];
+  if(['Auto','High','Medium','Low'].includes(o.quality))p.quality=o.quality;
   if(['Comic','Inked'].includes(o.style))p.style=o.style;
   if(real(o.lookSpeed))p.lookSpeed=clamp(o.lookSpeed,.4,2.5);
   if(real(o.volume))p.volume=clamp(o.volume,0,1);
@@ -117,7 +123,7 @@ function absorb(o){
 function stored(){try{const raw=localStorage.getItem(saveKey);return raw?sanitize(JSON.parse(raw),known):null}catch{return null}}
 // Settings and the outfit follow the tab that changed them last. A save writes the ones changed in this tab
 // since it last saved or synced (the dirty ones) and keeps the stored values of the rest, which this tab adopts.
-const settingKeys=['sound','volume','motion','labels','goals','quality','style','lookSpeed','invertY','eyes','outfit','cap','look','bear','closet','order','posting','initials','boardKey'], synced={};
+const settingKeys=['sound','volume','motion','labels','goals','clock','quality','style','lookSpeed','invertY','eyes','outfit','cap','look','bear','closet','order','posting','initials','boardKey'], synced={};
 const settle=()=>settingKeys.forEach(k=>synced[k]=prefs[k]);
 const dirty=()=>new Set(settingKeys.filter(k=>prefs[k]!==synced[k]));
 settle();
@@ -147,9 +153,9 @@ function checkStorage(){
 }
 const state = {
   season:'Fall', hour:15.5, mode:0, time:0, panel:'', activity:null, target:null, photo:false, first:true,
-  yaw:PI/2, pitch:.005, zoom:1, loc:'Main Green', moved:false, near:null, panelOpened:0, kick:0, landAt:-9, input:touch?'touch':'keyboard'
+  yaw:-1.66, pitch:.2, zoom:1, loc:'Main Green', moved:false, near:null, panelOpened:0, kick:0, landAt:-9, input:touch?'touch':'keyboard'
 };
-const player = {x:4.6,y:0,z:0,facing:PI/2,forward:0,vY:0,vx:0,vz:0,speed:0,ground:true,phase:0,lift:0};
+const player = {x:4.6,y:0,z:0,facing:-1.66,forward:0,vY:0,vx:0,vz:0,speed:0,ground:true,phase:0,lift:0};
 // The world's edges and the glide altitude range: collisions and gliding (play.js) and meet-ups with friends
 // (friends.js) use them, and serve.py's FIELDS mirror them.
 const world={minX:campusData.bounds[0]+30,maxX:campusData.bounds[2]-30,minZ:campusData.bounds[1]+30,maxZ:campusData.bounds[3]-30,glideMin:2.6,glideMax:76};
@@ -414,7 +420,7 @@ function detailSize(geo,m){
 // The batches of fine detail, each with its pieces' positions, sizes and ranges. updateDetail() packs the pieces
 // near the player and in view to the front: matrices and colours of instances, or the indices of a merged mesh.
 const detailLevel=()=>prefs.quality==='Auto'&&adaptive.lean?'Low':prefs.quality;
-const detail=[], visibilityCache = {x:Infinity,z:0,quality:'',yaw:0};
+const detail=[], visibilityCache = {x:Infinity,z:0,quality:'',yaw:0,near:null};
 const viewCheck = new T.Frustum(), viewProjection=new T.Matrix4(), visibleSphere=new T.Sphere();
 const wideCamera = camera.clone();
 function registerDetail(o,pieces){
@@ -443,6 +449,9 @@ function updateDetail(){
   const v=visibilityCache, quality=detailLevel();
   if(quality===v.quality&&distance(player,v)<2.1&&abs(state.yaw-v.yaw)<.149&&abs(player.y-v.y)<3
       &&abs(state.pitch-v.pitch)<.12&&abs(state.zoom-v.zoom)<.1&&v.aspect===camera.aspect&&v.mode===state.mode)return;
+  // Turning on the spot changes what is in view, but not what is near enough.
+  const moved=quality!==v.quality||v.x===Infinity||distance(player,v.near)>1||abs(player.y-v.near.y)>1;
+  if(moved)v.near={x:player.x,y:player.y,z:player.z};
   Object.assign(v,{x:player.x,z:player.z,y:player.y,yaw:state.yaw,pitch:state.pitch,zoom:state.zoom,mode:state.mode,aspect:camera.aspect,quality});
   // In three.js r170 a shadow pass stores each caster in WebGLObjects'
   // upload cache under the frame number the next main pass will see.
@@ -454,10 +463,12 @@ function updateDetail(){
   wideCamera.updateMatrixWorld();
   viewProjection.multiplyMatrices(wideCamera.projectionMatrix,wideCamera.matrixWorldInverse);
   viewCheck.setFromProjectionMatrix(viewProjection);
-  // Only what is in view is drawn, so the ranges can reach far ahead: nothing pops up close by.
-  const factor=quality==='Low'?1:quality==='High'?4:2.6;
+  // Only what is in view is drawn, so the ranges can reach far ahead: nothing pops up close by, and the
+  // smallest things have `more` metres on top.
+  const factor={Low:1,Medium:1.4,High:3.2}[quality]??2.1, more=quality==='Low'?0:10;
   const fx=-sin(v.yaw),fz=-cos(v.yaw),worldY=v.y+elevation(v.x,v.z);
-  clearAir();showChunks(v.x,v.z,treeReach(),quality==='Low'?650:2100,v.y);packForest();tendFurniture();
+  if(moved){clearAir();showChunks(v.x,v.z,treeReach(),{Low:650,Medium:1000,High:1700}[quality]??1600,hazeEnd(),v.y);tendFurniture()}
+  packForest();
   for(const o of detail){
     const {spots,spans,source,colors}=o.userData.visibility;
     const out=(spans?o.geometry.index:o.instanceMatrix).array,tint=o.instanceColor?.array;
@@ -466,7 +477,7 @@ function updateDetail(){
       const x=spots[k],y=spots[k+1],z=spots[k+2],rad=spots[k+3],range=spots[k+4];
       const dx=x-v.x,dz=z-v.z,dy=y-worldY,far=dx*dx+dz*dz;
       const depth=dx*fx+dz*fz;
-      if(far+dy*dy>(range*factor+rad)**2 || (depth<-30-rad&&v.y<24))continue;
+      if(far+dy*dy>(range*factor+more+rad)**2 || (depth<-30-rad&&v.y<24))continue;
       // Retain nearby shadow casters even when behind the camera.
       if(depth<-12 || far>34*34 || !o.castShadow || quality==='Low'){
         visibleSphere.center.set(x,y,z);

@@ -30,7 +30,7 @@ function tree(x,z,size=1,color=floor(rnd(0,7)),sparse=false){
   block(x,z,size*.82,size*.82,6*size).trunk=true; // The camera may stand behind it: see leafGap.
   forest.push({x,z,size,color,kind:sparse?2:floor(rnd(0,2)),turn:rnd(0,TAU),tint:rnd(.88,1.1)});
 }
-const treeNear=()=>detailLevel()==='Low'?48:75, treeReach=()=>({Low:120,High:420})[detailLevel()]??320;
+const treeNear=()=>({Low:48,Medium:60})[detailLevel()]??75, treeReach=()=>({Low:120,Medium:210,High:330})[detailLevel()]??250;
 const nearTrees=160;
 function growForest(){
   // See crowns.js. The draws of the shapes that were made here before keep the rest of the layout where it is.
@@ -87,7 +87,7 @@ function packForest(){
     treeSpot.toArray(wood.instanceMatrix.array,n*16);treeSpot.toArray(crown.instanceMatrix.array,n*16);
     treeTint.copy(seasonLeaves[t.color]).multiplyScalar(t.tint).toArray(crown.instanceColor.array,n*3);
   }
-  treeKinds.forEach((kind,i)=>kind.forEach((m,j)=>{m.count=counts[i][j>>1];m.visible=m.count>0&&!(j&1&&state.season==='Winter');m.instanceMatrix.needsUpdate=true;if(j&1)m.instanceColor.needsUpdate=true}));
+  treeKinds.forEach((kind,i)=>kind.forEach((m,j)=>{m.count=counts[i][j>>1];m.visible=m.count>0&&!(j&1&&state.season==='Winter');if(!m.count)return;upload(m.instanceMatrix,m.count*16);if(j&1)upload(m.instanceColor,m.count*3)}));
 }
 function dressForest(){seasonLeaves=leafColors[state.season].map(c=>new T.Color(c));tintGroves();visibilityCache.x=Infinity}
 const lampGlow=persistent('#ffe9ae',{emissive:'#ffecbc',emissiveIntensity:.38});

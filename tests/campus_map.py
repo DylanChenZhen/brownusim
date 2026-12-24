@@ -71,7 +71,7 @@ def run(page, errors):
     total=page.locator('[data-place]').count()
     assert total==js('sim.locations.length')
     offers={
-        'inside':{'sayles','faunce','hay','lindemann','ladd','museum'},
+        'inside':{'sayles','faunce','hay','lindemann','salomon','ladd','museum','stadium'},
         'events':{'gates','main','sayles','wriston','ittleson','riverwalk'},
         'studies':{'jos','amphi','rock','carrie','ladd'}
     }
@@ -86,7 +86,7 @@ def run(page, errors):
             assert js("document.querySelector('[data-place][aria-pressed=true]').dataset.place")==loc
             assert page.locator('#visitHere').count()==1
             actions+=page.locator('[data-open]').count()
-        assert actions=={'events':8,'inside':6}.get(tab,5)
+        assert actions=={'events':8,'inside':8}.get(tab,5)
     click('[data-filter="all"]')
     for term,dest in [('JCB','jcb'),("Jo's",'jos'),('Cafe','faunce'),('  Spicy   With  ','jos'),
                       ('Brown Band','ittleson'),('SATURN','ladd'),('WaterFire','riverwalk'),

@@ -109,7 +109,7 @@ function sayles(){
   for(let i=0;i<13;i++)box(t,sand,(i-6)*.84,top-.62,face+.2,.3,.4,.5);
   for(const s of [-1,1])for(let y=1.9;y<top-1;y+=1.1)box(t,sand,s*(W/2-.36),y,face,.8,.56,.16);
   for(let j=-2;j<=2;j++){sash(t,j*1.36,14.05,face+.02,.92,2.9,1,sand);arch(t,sand,j*1.36,15.5,face+.04,.5,.32,.28)}
-  for(const s of [-1,1]){sash(t,s*1.25,9.45,face+.02,1.4,2.7,1,sand);arch(t,sand,s*1.25,10.8,face+.04,.76,.42,.32)}
+  for(const s of [-1,1]){sash(t,s*1.25,9.74,face+.02,1.4,2.12,1,sand);arch(t,sand,s*1.25,10.8,face+.04,.76,.42,.32)}
   const way=group(t,0,0,face),deep=[['#6f5443',2.9,.62],['#8d6e57',2.34,.86],['#a5876c',1.86,1.06]];
   for(const [c,r,z] of deep){arch(way,c,0,4.05,.02,r,.56,z);for(const s of [-1,1])box(way,c,s*(r+.28),2.5,z/2,.56,3.1,z)}
   box(way,sand,0,7.1,.5,7.6,.4,1.1);box(way,sand,0,6.8,.42,7.2,.3,.9);
@@ -139,6 +139,95 @@ function faunceFront(h,at,banners){
   o(-2.5,2.5,0,.12,L0,L0+3.1);
   for(let i=-1;i<=1;i++){for(const [a,b] of [[.02,2.35],[2.5,2.95]])wallPanel(T,at(i*1.5-.62,.14),at(i*1.5+.62,.14),L0+a,L0+b,low,0);o(i*1.5-.04,i*1.5+.04,0,.18,L0,L0+2.35)}
 }
+// The arch from Waterman Street to the Main Green: a wide brick arch at each end and between them a pale plaster vault,
+// lit from below, over the glass front of the Stephen Robert Campus Center. After a photograph from Waterman Street.
+// Outside: half as wide as `wide`, straight up to `spring` and `rise` higher in the middle.
+const faunceWay={wide:2.9,spring:3.75,rise:1.05,half:3.5,deep:7.1,end:.9};
+function faunceArch(link,lime){
+  const {wide,spring,rise,half,deep,end}=faunceWay,frame='#2a2320',brick='#8f5a44',l=(deep-end)*2,lit=c=>form('lit'+c,()=>new T.MeshBasicMaterial({color:c})),plaster=lit('#f1d8b2');
+  // A flat arch through (±w, 0) and (0, h), as points from right to left.
+  const bow=(w,h,n=12)=>{const r=(w*w+h*h)/2/h,a=Math.asin(w/r);return Array.from({length:n+1},(_,i)=>{const k=a-2*a*i/n;return [r*sin(k),r*cos(k)-r+h]})};
+  const shell=(key,w,h,t,d,n)=>form(key,()=>{const at=(q,y=0)=>new T.Vector2(q[0],q[1]+y),low=bow(w,h,n),high=bow(w+t*.35,h+t*.8,n);return new T.ExtrudeGeometry(new T.Shape([...low.map(q=>at(q)),...high.reverse().map(q=>at(q))]),{depth:d,bevelEnabled:false})});
+  const face=form('faunceFace',()=>{
+    const s=new T.Shape([[-7.2,0],[-wide,0],...bow(wide,rise).reverse().map(([x,y])=>[x,y+spring]),[wide,0],[7.2,0],[7.2,10.6],[-7.2,10.6]].map(q=>new T.Vector2(...q)));
+    const geo=new T.ExtrudeGeometry(s,{depth:end,bevelEnabled:false}),uv=geo.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/4,uv.getY(i)/4);
+    return geo;
+  });
+  box(link,'#8c8a86',0,10.75,0,14.3,.3,14);
+  for(const s of [-1,1]){
+    const [x,z]=[link.position.x,link.position.z];
+    block(x+s*(half+7.2)/2,z,7.2-half,deep*2,14,true);block(x+s*(half+wide)/2,z+deep-end/2,half-wide,end,14);block(x+s*(half+wide)/2,z-deep+end/2,half-wide,end,14);
+    box(link,'#a0907d',s*(half+7.25)/2,-.6,0,7.25-half,1.3,14.4);for(const e of [-1,1])box(link,'#a0907d',s*(wide+half)/2,-.6,e*(deep-end/2),half-wide+.1,1.3,end+.2);
+    const f=group(link,0,0,0,s>0?0:PI);
+    mesh(f,face,paintTexture(redTex),0,0,deep-end);
+    // A ring of brick on edge round the arch, with a stone at its crown.
+    mesh(f,shell('faunceRing',wide,rise,.62,.09,12),'#a8644a',0,spring,deep-.02);box(f,lime,0,spring+rise+.36,deep+.05,.5,.95,.2);
+    mesh(f,shell('faunceRing',wide,rise,.62,.09,12),'#a8644a',0,spring,deep-end-.07);box(f,lime,0,spring+rise+.3,deep-end-.08,.44,.8,.12);
+    for(const [y,h,e] of [[5.72,.26,.3],[10.3,.4,.36],[10.65,.3,.9]])box(f,lime,0,y,7.1,14.6,h,e);
+    for(const x of [-4.95,0,4.95])sash(f,x,8,7.12,1.45,2.1,1,lime);
+    for(const x of [-5.05,5.05])sash(f,x,3.2,7.12,1.4,2.4,1,lime);
+    // A balustrade along the flat roof over the arch.
+    box(f,lime,0,11.75,7.1,14.4,.16,.3);for(let i=-17;i<=17;i++)box(f,lime,i*.42,11.3,7.1,.16,.8,.16).castShadow=false;
+    for(const x of [-7,-2.4,2.4,7])box(f,lime,x,11.4,7.1,.5,1.1,.42);
+  }
+  // Overhead, for heads, gliders and the camera.
+  const over=block(link.position.x,link.position.z,half*2,deep*2,14);over.underside=spring+rise-.2;
+  // The vault, brightest along its sides where the light comes from.
+  mesh(link,shell('faunceVault',half,1.05,.3,l,14),plaster,0,4.62,-l/2);
+  for(const s of [-1,1]){
+    box(link,brick,s*(half+.1),4.33,0,.24,.62,l);box(link,frame,s*(half+.06),3.96,0,.26,.16,l);
+    const glow=box(link,lit('#fff3d6'),s*(half-.04),4.67,0,.09,.07,l);glow.castShadow=false;
+  }
+  // ---------- The campus center, to the west: u runs north, v out into the passage.
+  const w=group(link,-half,0,0,PI/2),milk='#c3d3c6',edge=1.05,far=l/2;
+  const pane=(c,u,y,v,W,H)=>{const m=box(w,c,u,y,v,W,H,.03);m.castShadow=false;return m},bar=(u,y,v,W,H,D=.09)=>box(w,frame,u,y,v,W,H,D);
+  // A lounge behind the glass, half a storey up: a warm room with lamps, books and armchairs.
+  const back=-2.3,floor=1.5,wall=lit('#dcb988');
+  box(w,'#8a6446',(edge-far)/2,floor-.05,back/2,edge+far,.1,-back);box(w,'#8a6446',(edge+far)/2,.02,back/2,far-edge,.1,-back);box(w,wall,0,2.1,back-.04,l,4,.08);box(w,lit('#f3dfb8'),0,3.97,back/2-.05,l,.08,-back-.1);
+  for(const s of [-1,1])box(w,lit('#cba674'),s*(far-.02),2.1,back/2,.06,4,-back);
+  for(const u of [-5,-1.6]){box(w,'#4d3327',u,2.45,back+.16,1.5,1.9,.3);for(let j=0;j<3;j++)for(let k=0;k<6;k++)box(w,['#a3242b','#c9973f','#3f6275','#5d7a58'][(j*3+k*5)%4],u-.55+k*.22,.25+1.55+j*.58,back+.33,.13,.3+(k+j)%3*.05,.05).castShadow=false}
+  for(const u of [-5.2,-3.4,-1.7,.1,2.5,5])for(const [r,h,y,c] of [[.02,.5,3.68,frame],[.32,.12,3.4,lit('#fff6de')]])cyl(w,c,u,y,back*.55,r,h).castShadow=false;
+  for(const [u,a,c] of [[-4.7,1,'#7c4a35'],[-3.3,-1,'#a3242b'],[-2.2,1,'#7c4a35'],[-.7,-1,'#8d5b3a']]){
+    const g=group(w,u,floor,-1.05,0);box(g,c,0,.3,0,.72,.34,.7);box(g,c,-a*.32,.72,0,.14,.8,.7);for(const s of [-1,1])box(g,c,0,.52,s*.31,.66,.2,.12);
+    if(a>0){cyl(w,'#5b3b2a',u+.72,floor+.52,-1.05,.34,.05);cyl(w,frame,u+.72,floor+.25,-1.05,.04,.5)}
+  }
+  for(const [u,shirt,hair] of [[-3.3,'#c4532f','#2f211c'],[-4.7,'#48698a','#6b4128']]){box(w,shirt,u,floor+.72,-.95,.36,.56,.44);ball(w,'#c98f6b',u,floor+1.18,-.95,.17);ball(w,hair,u,floor+1.26,-.99,.18,.15,.18)}
+  // The stairs behind the plain doors at the Waterman Street end.
+  for(let i=0;i<8;i++)box(w,i%2?'#b9ab98':'#cabca8',far-1.05,.07+(i+1)*.1,-.55-i*.22,1.9,(i+1)*.2,.24);
+  // The glass: milky below, clear above, in a dark frame.
+  const from=-far+.05;
+  pane(milk,(from+edge)/2,1.15,.02,edge-from,1.5);for(const u of [-4.2,-2.5,-.7])pane('#dce6da',u,1.15,.04,.12,1.5);
+  pane('#7a2a24',.35,1.3,.05,.34,.5);pane('#ead9b4',.35,1.36,.07,.24,.26);
+  for(let i=0;i<=4;i++)bar(lerp(from,edge,i/4),i<3?2.1:1.5,.03,.05,i<3?3.6:2.5,.06);bar((from+edge)/2,.37,.05,edge-from,.12,.14);
+  // A porch of dark metal with a turning door, and two plain leaves beside it.
+  const lobby=group(w,2.45,0,0),D=.78,W=1.35;
+  for(const s of [-1,1]){box(lobby,frame,s*W,1.35,D/2,.14,2.7,D);box(lobby,frame,s*.03,1.4,D*.4+s*.02,.05,2.4,.05)}
+  box(lobby,frame,0,2.6,D/2,W*2+.14,.3,D+.04);box(lobby,'#1c1917',0,1.25,.02,W*2,2.5,.04);
+  for(const [u,a] of [[-.62,.5],[.62,-.5]]){const leaf=group(lobby,u,0,D*.5,a);for(const s of [-1,1])box(leaf,frame,s*.52,1.27,0,.09,2.5,.07);for(const y of [.08,2.46])box(leaf,frame,0,y,0,1.1,.12,.07);box(leaf,'#b9cfc8',0,.72,0,.96,1.1,.03).castShadow=false;box(leaf,lit('#e4c795'),0,1.85,0,.96,1.1,.03).castShadow=false;box(leaf,'#c9b48a',0,1.12,.06,.86,.05,.05)}
+  for(let i=0;i<3;i++)bar(3.95+i*1.08,1.35,.05,.1,2.7,.12);bar(5.03,2.7,.05,2.26,.12,.14);for(const s of [-1,1])box(w,'#c9b48a',5.03+s*.16,1.2,.13,.05,.7,.05);
+  bar(edge,1.4,.05,.12,2.7,.12);bar(3.88,2.1,.05,.12,3.7,.12);
+  // The post with the button that opens the doors.
+  box(w,frame,4.02,.62,.98,.2,1.24,.2);box(w,'#aeb4b0',4.02,1.05,1.09,.12,.17,.03);
+  // Its name in gold on the glass, and the arms of the University.
+  const name=form('campusCenterName',()=>art(1024,220,(c,W,H)=>{c.textAlign='center';c.textBaseline='middle';for(const [o,f] of [[3,'#4a2a10'],[0,'#b4720f']]){c.fillStyle=f;c.font='800 82px "Gill Sans",Optima,sans-serif';c.fillText('STEPHEN ROBERT ’62',W/2+o,56+o,W-30);c.font='800 96px "Gill Sans",Optima,sans-serif';c.fillText('CAMPUS CENTER',W/2+o,160+o,W-60)}}));
+  plane(w,name,1.3,3.33,.14,4.1,.88);shieldRelief(w,5.02,3.33,.1,.78);
+  // ---------- Opposite: glazed cases with posters along the theatre's wall
+  const e=group(link,half,0,0,-PI/2);box(e,'#8f5a44',0,2.1,-.03,l,3.7,.1);
+  const poster=(u,W,paper,ink,big,small,mark)=>{
+    sheetPlane(e,sheetFace(256,round(256*2.5/W),(c,w,h)=>{c.fillStyle=paper;c.fillRect(0,0,w,h);c.fillStyle=ink;c.globalAlpha=.9;if(mark==='sun'){c.beginPath();c.arc(w/2,h*.36,w*.27,0,TAU);c.fill();for(let i=0;i<12;i++){c.save();c.translate(w/2,h*.36);c.rotate(i*TAU/12);c.fillRect(w*.31,-5,w*.1,10);c.restore()}}
+      else if(mark==='waves')for(let j=0;j<6;j++){c.beginPath();for(let x=0;x<=w;x+=8)c.lineTo(x,h*(.16+j*.075)+sin(x*.05+j)*h*.02);c.lineWidth=h*.022;c.strokeStyle=ink;c.stroke()}
+      else for(let j=0;j<3;j++)c.fillRect(w*(.14+j*.26),h*(.5-.1*(j+1)),w*.19,h*.1*(j+1));
+      c.globalAlpha=1;c.textAlign='center';c.font='bold '+round(w*.17)+'px Georgia,serif';c.fillText(big,w/2,h*.72,w*.88);c.font=round(w*.085)+'px Georgia,serif';c.fillText(small,w/2,h*.82,w*.86)}),u,2.15,.05,W,2.5);
+  };
+  for(const [i,q] of [['#a3242b','#fbf1dc','Welcome','to the Main Green','sun'],['#f7efdc','#a3242b','Tonight','on the stage next door','bars'],['#2f5363','#f3d9a0','WaterFire','down by the river','waves'],['#f3c64f','#4a2a20','Blue Room','muffins until they are gone','sun'],['#fbf7ec','#2b2a2e','Join a club','there are hundreds','bars'],['#4a6b4c','#fbf1dc','A cappella','under the arch','waves']].entries())poster(-far+1.03+i*2.07,1.72,...q);
+  box(e,frame,0,.72,.05,l,.14,.18);box(e,frame,0,3.62,.05,l,.14,.18);for(let i=0;i<=6;i++)box(e,frame,-far+i*2.066,2.15,.05,.1,2.9,.18);
+  // Granite kerbs along both walls, and a broad step before the doors.
+  box(w,'#b9b0a2',3.65,-.25,.55,5,.5,1.3);box(w,'#aaa193',3.65,-.55,.775,5,.54,1.75);
+  for(const g of [w,e])box(g,'#b9b0a2',g===w?-2.6:0,-.1,.17,g===w?l-5.2:l,.6,.36);
+  const door=group(w,2.45,0,D);markDoor(door,0,0);
+  const solid=(u,v,W,D)=>block(link.position.x-half+v,link.position.z-u,D,W,3);solid(2.45,D/2,2.84,D);solid(4.02,.98,.2,.2);for(const [d,h] of [[1.3,.01],[1.75,-.28]]){const s=solid(3.65,d/2-.1,5,d);s.h=h;s.step=true}
+}
 // Faunce, 1904: three storeys of brick on a granite basement, a gabled middle with a tall window over a balcony.
 function faunce(){
   // West: the student centre with its broad steps. An arched passage to Waterman Street divides it from the theatre.
@@ -165,29 +254,7 @@ function faunce(){
       for(const x of [k*10.1,k*3.4]){rod(a,iron,[x,2.5,3.1],[x,1.1,3.1+8*tread],.04);for(const i of [0,4,8])box(a,iron,x,2.05-i*.176,3.1+i*tread,.06,.9,.06)}
     }
   }
-  const link=group(campus,31.2,0,-74.6);
-  // Brick around a vaulted opening, in one piece.
-  const vault=form('faunceArch',()=>{
-    const t=new T.Shape();t.moveTo(-7.2,0);t.lineTo(-2.7,0);t.lineTo(-2.7,3.6);t.absarc(0,3.6,2.7,PI,0,true);t.lineTo(2.7,0);t.lineTo(7.2,0);t.lineTo(7.2,10.6);t.lineTo(-7.2,10.6);t.closePath();
-    const geo=new T.ExtrudeGeometry(t,{depth:14.2,bevelEnabled:false,curveSegments:10}),uv=geo.attributes.uv;
-    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/4,uv.getY(i)/4);
-    return geo;
-  });
-  mesh(link,vault,paintTexture(redTex),0,0,-7.1);
-  box(link,'#8c8a86',0,10.75,0,14.3,.3,14);
-  for(const s of [-1,1]){
-    block(31.2+s*4.95,-74.6,4.5,14.2,14,true);
-    box(link,'#a0907d',s*4.95,-.6,0,4.6,1.3,14.4);
-    const f=group(link,0,0,0,s>0?0:PI);
-    for(const [y,h,e] of [[5.4,.26,.3],[10.3,.4,.36],[10.65,.3,.9]])box(f,lime,0,y,7.1,14.6,h,e);
-    arch(f,lime,0,3.6,7.05,2.7,.42,.22);
-    for(const k of [-1,1])box(f,lime,k*2.91,1.8,7.12,.42,3.6,.22);
-    for(const x of [-4.95,0,4.95])sash(f,x,8,7.12,1.45,2.1,1,lime);
-    for(const x of [-4.95,4.95])sash(f,x,3.2,7.12,1.4,2.4,1,lime);
-    // A balustrade along the flat roof over the arch.
-    box(f,lime,0,11.75,7.1,14.4,.16,.3);for(let i=-17;i<=17;i++)box(f,lime,i*.42,11.3,7.1,.16,.8,.16).castShadow=false;
-    for(const x of [-7,-2.4,2.4,7])box(f,lime,x,11.4,7.1,.5,1.1,.42);
-  }
+  faunceArch(group(campus,31.2,0,-74.6),lime);
   const wing=building(54.2,-74.1,31.6,17.3,15);
   dress(wing,{...look,...storeys,base:.6,bay:3.5,side:({l})=>l>20?{count:9}:null});
   for(const s of [0,1]){const d=group(group(wing,0,0,0,s*PI),0,0,8.65);stoop(d,3.6,.6,4);portal(d,.6,{w:1.7,h:2.4,leaf:wood,frame:lime,head:'ped'})}

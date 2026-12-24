@@ -1,36 +1,36 @@
-"""Cracked pots, honors, the record book, the dressing room and saves from before they existed."""
+"""Cracked birbs, honors, the record book, the dressing room and saves from before they existed."""
 from sim import test_page, browser, sync_playwright
 from traffic import SETUP
 
 def run(page,errors):
     js=page.evaluate;js(SETUP);js('sim.crowd.off=true')
-    # Every pot stands in the open where Bruno can touch it: on the ground, or on a roof high above it.
-    pots=js("""()=>{const {pots,elevation,isBlocked,webFloor,webObstruction,findWay}=sim,bad=[],main=sim.locations.find(l=>l.id==='main');
-        for(const p of pots){const up=p.y-elevation(p.x,p.z);
+    # Every birb stands in the open where Bruno can touch it: on the ground, or on a roof high above it.
+    birbs=js("""()=>{const {birbs,elevation,isBlocked,webFloor,webObstruction,findWay}=sim,bad=[],main=sim.locations.find(l=>l.id==='main');
+        for(const p of birbs){const up=p.y-elevation(p.x,p.z);
             if(p.roof?up<8||Math.abs(webFloor(p.x,p.z,1e6)-p.y)>.3:Math.abs(up)>1||isBlocked(p.x,p.z,.6,0))bad.push([p.id,up]);
             if(!p.roof&&toRoad(p.x,p.z).d<1)bad.push([p.id,'on a street',toRoad(p.x,p.z).d]);
             if(!p.roof){const w=findWay(main,p,.78),e=w.at(-1);if(Math.hypot(e.x-p.x,e.z-p.z)>1.5)bad.push([p.id,'no way'])}
-            for(const o of pots)if(o!==p&&Math.hypot(o.x-p.x,o.z-p.z)<12)bad.push([p.id,o.id])}
-        return {n:pots.length,roofs:pots.filter(p=>p.roof).length,high:Math.max(...pots.map(p=>p.y-elevation(p.x,p.z))),bad}}""")
-    print('Pots',pots);assert pots['n']==24 and pots['roofs']==6 and pots['high']>45 and not pots['bad'],pots
+            for(const o of birbs)if(o!==p&&Math.hypot(o.x-p.x,o.z-p.z)<12)bad.push([p.id,o.id])}
+        return {n:birbs.length,roofs:birbs.filter(p=>p.roof).length,high:Math.max(...birbs.map(p=>p.y-elevation(p.x,p.z))),bad}}""")
+    print('Birbs',birbs);assert js("""()=>{const l=Object.values(sim.birbLooks);return sim.birbs.every(p=>sim.birbLooks[p.id])&&new Set(l.map(b=>b.name)).size===24&&new Set(l.map(b=>b.wool+b.stitch+b.extra)).size===24&&sim.birbField.body.isBatchedMesh}"""),'every birb looks different';assert birbs['n']==24 and birbs['roofs']==6 and birbs['high']>45 and not birbs['bad'],birbs
     # Walking into one picks it up, once. One on a roof can't be picked up from the ground.
-    found=js("""()=>{const {pots,player,prefs,tickPots}=sim,g=pots.find(p=>!p.roof),r=pots.find(p=>p.roof),out=[];
-        const at=(p,y)=>{Object.assign(player,{x:p.x,z:p.z,y});tickPots()};
+    found=js("""()=>{const {birbs,player,prefs,tickBirbs}=sim,g=birbs.find(p=>!p.roof),r=birbs.find(p=>p.roof),out=[];
+        const at=(p,y)=>{Object.assign(player,{x:p.x,z:p.z,y});tickBirbs()};
         at(r,0);out.push(prefs.pots.length);at(g,0);at(g,0);out.push(prefs.pots.join()===g.id,document.getElementById('notice').textContent.includes('1 of 24'));
         at(r,r.y-sim.elevation(r.x,r.z));out.push(prefs.pots.length);return out}""")
     print('Found',found);assert found==[0,True,True,2],found
     # The clue list leads to the right spot, and a jump there is a walk away.
-    page.keyboard.press('KeyJ');page.click('#toPots')
-    assert page.locator('[data-pot]').count()==24 and page.locator('[data-pot][disabled]').count()==2
-    page.locator('[data-pot]:not([disabled])').first.click()
-    assert js("sim.state.target.id.startsWith('pot:')&&!sim.state.panel");js("sim.state.target=null")
+    page.keyboard.press('KeyJ');page.click('#toBirbs')
+    assert page.locator('[data-birb]').count()==24 and page.locator('[data-birb][disabled]').count()==2
+    page.locator('[data-birb]:not([disabled])').first.click()
+    assert js("sim.state.target.id.startsWith('birb:')&&!sim.state.panel");js("sim.state.target=null")
     # Rewards arrive with the sixth, the fourteenth and the last.
     page.keyboard.press('KeyJ');page.click('#toWardrobe')
     locked=js("[...document.querySelectorAll('[data-wear][disabled]')].map(b=>b.dataset.wear)")
     print('Locked',locked);assert set(locked)=={'jersey:2','jersey:3','hat:grad','hat:bowler','face:specs','neck:bow','back:cape'},locked
     page.click('#wardrobeDone')
-    gifts=js("""()=>{const {pots,player,prefs,tickPots}=sim,out=[];for(const p of pots){Object.assign(player,{x:p.x,z:p.z,y:p.y-sim.elevation(p.x,p.z)});tickPots();
-        const t=document.getElementById('notice').textContent;if(t.includes('Carberry'))out.push([prefs.pots.length,t.trim()])}return out}""")
+    gifts=js("""()=>{const {birbs,player,prefs,tickBirbs}=sim,out=[];for(const p of birbs){Object.assign(player,{x:p.x,z:p.z,y:p.y-sim.elevation(p.x,p.z)});tickBirbs();
+        const t=document.getElementById('notice').textContent;if(t.includes('makers'))out.push([prefs.pots.length,t.trim()])}return out}""")
     print('Gifts',gifts);assert [g[0] for g in gifts]==[6,14,24],gifts
     # Dress up. What is worn shows on Bruno, one hat at a time, and is kept.
     page.keyboard.press('KeyJ');page.click('#toWardrobe')
@@ -76,7 +76,7 @@ def run(page,errors):
     assert js("()=>{const p=sim.prefs;return !p.pots.length&&!p.honors.length&&p.look===',,,'&&!p.stats.m.some(Boolean)&&!p.stats.buses&&p.eyes}")
     js("sim.prefs.eyes=false;sim.render()");assert js("sim.wearsNow()")==[]
     assert not errors,errors
-    print('Pots, honors and dressing room passed')
+    print('Birbs, honors and dressing room passed')
 
 def eyes(page,errors):
     js=page.evaluate;js("sim.teleport(4.6,0,1.2);sim.render()")
@@ -105,7 +105,7 @@ def phone(b):
     page,errors=test_page(b,390,844,csp=True);js=page.evaluate
     for w,h in [(390,844),(844,390),(320,568)]:
         page.set_viewport_size(dict(width=w,height=h))
-        for name in ['runsPanel','potsPanel','recordPanel','wardrobePanel']:
+        for name in ['runsPanel','birbsPanel','recordPanel','wardrobePanel']:
             js("n=>sim[n]()",name);page.wait_for_timeout(120)
             out=js("""()=>{const d=document.querySelector('.dialog'),r=d.getBoundingClientRect(),c=d.querySelector('.content');
                 const wide=[...d.querySelectorAll('*')].filter(e=>{const b=e.getBoundingClientRect();return b.width&&(b.right>r.right+1||b.left<r.left-1)}).length;

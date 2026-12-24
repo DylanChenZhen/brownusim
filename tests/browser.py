@@ -15,13 +15,14 @@ def check_viewport(page,width,height):
     resize_to(page,width,height)
     conflicts=page.evaluate("""()=> {
         const boxes=[...document.querySelectorAll('#hud button,#pad,#hints')]
-          .filter(b=>!b.closest('#mini')||b.id==='minimap')
+          .filter(b=>!b.closest('#mini')||b.id==='minimap'||b.id==='findPlace')
           .filter(b=>b.offsetWidth&&b.offsetHeight)
           .map(b=>[b.id||b.title,b.getBoundingClientRect()]);
         const fail=[];
         boxes.forEach(([id,b],i)=>{
           if(b.left<0||b.top<0||b.right>innerWidth+.1||b.bottom>innerHeight+.1)fail.push(id+' outside');
           boxes.slice(i+1).forEach(([key,r])=>{
+            if(id==='minimap'&&key==='findPlace')return;
             if(Math.min(b.right,r.right)-Math.max(b.left,r.left)>3&&
                Math.min(b.bottom,r.bottom)-Math.max(b.top,r.top)>3)fail.push(id+' / '+key);
           })

@@ -73,7 +73,8 @@ ceiling = """()=>{""" + head + """
 
 # No wall, window or band is drawn across an opening. (Lamps, columns and slats are near its edges.)
 empty = """()=>{""" + head + """
-  const found={},at=(p,x,y,z)=>{const u=p.along(x,z),v=p.across(x,z);return u>.1&&u<p.l-.1&&Math.abs(v)<p.half-.95&&y>elevation(x,z)+.4&&y<p.roofAt(Math.abs(v)+.3)-1.1};
+  const rise=(x,z)=>Math.max(0,...sim.wallsAt(x,z).filter(b=>b.ride&&sim.touching(b,x,z,.1)).map(b=>b.base+b.h-elevation(x,z))); // Stairs on the way.
+  const found={},at=(p,x,y,z)=>{const u=p.along(x,z),v=p.across(x,z);return u>.1&&u<p.l-.1&&Math.abs(v)<p.half-.95&&y>elevation(x,z)+.4+rise(x,z)&&y<p.roofAt(Math.abs(v)+.3)-1.1};
   let count=0;
   for(const name of ['hall','roof','brick','clap','office','door']){
     const part=sim.cityParts.get(name);if(!part)continue;const o=part.mesh.geometry.attributes.position.array;

@@ -148,7 +148,18 @@ varying vec2 at;
 ${printCode}
 // One over the distance ahead of the camera.
 float q(vec2 o){return (1.-textureLod(depth,at+o*pixel,0.).r*(far-near)/far)/near;}
+// A tile at the size for this distance, blended into the one of twice the size. Mostly only one of them shows.
+vec4 blend(sampler2D tile,vec2 h,vec2 x,vec2 y,float k,float t){
+  if(t<=0.)return textureGrad(tile,h*k,x*k,y*k);
+  vec4 wide1=textureGrad(tile,h*.5*k,x*.5*k,y*.5*k);
+  return t>=1.?wide1:mix(textureGrad(tile,h*k,x*k,y*k),wide1,t);
+}
 vec3 spot(float k){vec3 v=vec3((at*2.-1.)*ray.xy+ray.zw,-1.)/k;return (turn*vec4(v,1.)).xyz;}
+// How much something stands above the plane through this point, far1 pixels away in the direction a.
+float rises(vec2 g1,float o,float a,float far1,float reach,float facing){
+  vec2 O=vec2(cos(a),sin(a))*far1;float rise=(1./max(o+dot(g1,O),1e-4)-1./max(q(O),1e-4))*facing;
+  return smoothstep(.04*reach,.3*reach,rise)*(1.-smoothstep(1.6*reach,3.*reach,rise));
+}
 void main(){
   vec4 c=texture2D(color,at);
   float s=wide,o=q(vec2(0.)),l=q(vec2(-s,0.)),r=q(vec2(s,0.)),d=q(vec2(0.,-s)),u=q(vec2(0.,s));
@@ -182,11 +193,15 @@ void main(){
   vec3 p=spot(o+hi);
   float level=log2(max(z,2.)/9.),f=floor(level),t=smoothstep(.25,.75,level-f);
   vec2 along=vec2(p.x+p.z,p.y*1.1+(p.x-p.z)*.41)*.075;
-  vec2 press=mix(texture2D(marks,along*exp2(-f)).rg,texture2D(marks,along*exp2(-f-1.)).rg,t);
-  float far1=exp(-z*air*1.4),nib=.42-.5*smoothstep(.3,.7,press.r);
-  float line=max(smoothstep(nib,nib+.62,outline)*step(.004,outline),corner*(.35+.6*press.r))*smoothstep(.22,.3,press.g+.3*bold);
-  // Nothing is known past the edge of the page.
-  line*=step(2.5*s,min(min(at.x,1.-at.x)/pixel.x,min(at.y,1.-at.y)/pixel.y));
+  vec2 alongX=dFdx(along),alongY=dFdy(along);
+  float far1=exp(-z*air*1.4),line=0.;
+  // Most of the picture has no line, and needs no look at the pen.
+  if(max(outline-.004,corner)>0.){
+    vec2 press=blend(marks,along,alongX,alongY,exp2(-f),t).rg;float nib=.42-.5*smoothstep(.3,.7,press.r);
+    line=max(smoothstep(nib,nib+.62,outline)*step(.004,outline),corner*(.35+.6*press.r))*smoothstep(.22,.3,press.g+.3*bold);
+    // Nothing is known past the edge of the page.
+    line*=step(2.5*s,min(min(at.x,1.-at.x)/pixel.x,min(at.y,1.-at.y)/pixel.y));
+  }
   vec3 e=c.rgb;
   float dist=1./o;
   if(o>.0025){
@@ -205,7 +220,7 @@ void main(){
       // The brush goes across the ground at a slant, and along a wall.
       mat2 slant=up>.5?mat2(.88,.47,-.47,.88):mat2(1.);vec2 g=slant*h,x=slant*hx*1.5,y=slant*hy*1.5;
       // Two paints on every large surface, the second laid on with a dry brush.
-      vec3 brush=mix(textureGrad(print,g*.2*k,x*.2*k,y*.2*k).rgb,textureGrad(print,g*.1*k,x*.1*k,y*.1*k).rgb,t);
+      vec3 brush=blend(print,g,x,y,.2*k,t).rgb;
       float pool=texture2D(marks,h*.013).b+(brush.r-.8)*.35,second=smoothstep(.49-.0006*dist,.52+.0012*dist,pool);
       float strong=rich*still*clear*open;
       e*=mix(vec3(1.),mix(vec3(1.02,1.01,.985),mix(vec3(.92,.94,.99),vec3(.955,.975,1.01),smoothstep(.7,.9,lum)),second),strong*(up>.5?1.:.65*step(-.6,n.y)*(1.-smoothstep(.55,.8,lum))));
@@ -216,15 +231,13 @@ void main(){
       if(loose+moves<.5&&dist<160.){
         float R=clamp(.85/px,5.*s,46.*s),reach=R*px;
         vec2 g1=vec2(gx,gy)/s;
-        for(int i=0;i<8;i++){
-          float a=float(i)*.7854+.39;vec2 O=vec2(cos(a),sin(a))*R*(i%2==0?1.:.55);
-          float flatq=o+dot(g1,O),there=q(O),rise=(1./max(flatq,1e-4)-1./max(there,1e-4))*facing;
-          around+=smoothstep(.04*reach,.3*reach,rise)*(1.-smoothstep(1.6*reach,3.*reach,rise));
-        }
+        // Four looks at the full reach, and four nearer by only if those met something: open ground is done sooner.
+        for(int i=0;i<4;i++)around+=rises(g1,o,float(i)*1.5708+.39,R,reach,facing);
+        if(around>0.)for(int i=0;i<4;i++)around+=rises(g1,o,float(i)*1.5708+1.1754,.55*R,reach,facing);
         around=smoothstep(.12,.7,around/8.)*(1.-smoothstep(90.,160.,dist));
       }
       // Dots: dark ones in corners and where shade begins, light ones where the light falls full.
-      float apart=7.5*s*px/sqrt(max(facing,.2)),field=mix(texture2D(marks,h*.021*k).b,texture2D(marks,h*.0105*k).b,t);
+      float apart=7.5*s*px/sqrt(max(facing,.2)),field=blend(marks,h,hx,hy,.021*k,t).b;
       float dim=max(around*.5,(1.-smoothstep(.55,.95,lit))*.34*smoothstep(.36,.5,field)*(1.-smoothstep(.5,.56,field))*still*(1.-.6*loose));
       float glow=smoothstep(.93,.99,lit)*.3*smoothstep(.52,.7,field)*still*(1.-loose)*up*(1.-.45*green);
       bool darker=dim>glow;float cover=max(dim,glow);
@@ -235,7 +248,7 @@ void main(){
       // The edge that looks to the light.
       float edge=0.;
       // Bars and twigs are too thin for one: the page is behind them on the other side too.
-      if(lit>.3&&dist<60.&&1./max(min(q(-3.*s*sunward),q(-7.*s*sunward)),1./far)-dist<.5+.02*dist)for(int i=0;i<3;i++){
+      if(lit>.3&&dist<60.&&loose<.5&&1./max(min(q(-3.*s*sunward),q(-7.*s*sunward)),1./far)-dist<.5+.02*dist)for(int i=0;i<3;i++){
         vec2 toward=sunward*(1.7+.75*float(i))*s;float past=q(toward),flat1=o+dot(vec2(gx,gy)/s,toward);
         edge+=.333*smoothstep(.3,.9,(1./max(past,1./far)-1./max(flat1,1./far))*facing)*step(past,flat1);
       }
@@ -244,8 +257,8 @@ void main(){
     }
     // Shade is drawn in patches of strokes, not toned.
     if(lit<.97){
-      float strokes=mix(textureGrad(hatching,h*.22*k,hx*.22*k,hy*.22*k).r,textureGrad(hatching,h*.11*k,hx*.11*k,hy*.11*k).r,t);
-      float patchy=mix(texture2D(marks,h*.021*k).b,texture2D(marks,h*.0105*k).b,t);
+      float strokes=blend(hatching,h,hx,hy,.22*k,t).r;
+      float patchy=blend(marks,h,hx,hy,.021*k,t).b;
       float drawn=(1.-strokes)*smoothstep(.5,.56,patchy)*(1.-smoothstep(.55,.95,lit));
       e=mix(e,e*.42+ink*.12,drawn*shade*clear*(1.-.5*loose));
     }
@@ -266,6 +279,7 @@ void main(){
 // `out` is a target to draw into instead of the page (the dressing room's mirror).
 function drawScene(world,lens,out=null){
   if(world===scene&&!out)moveAccents(lens);
+  if(world===scene){if(!crowd.away)crowd.cast?.sift(lens);state.activity?.cast?.sift(lens)}
   skyDots.value=printed()?1:0;
   if(!inked()){
     printLook.rich.value=0;

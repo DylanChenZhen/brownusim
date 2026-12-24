@@ -71,11 +71,12 @@ function layKerbs(){
   }
 }
 
-// ---------- Steps. Bruno walks on the ground itself, so each tread is level where the slope passes through its middle.
+// ---------- Steps. Bruno walks on the ground itself; each tread is level with its upper edge, so none is buried in the slope.
 function layStairs(){
   for(const w of walks){
-    if(w.k!=='s')continue;
+    if(w.k!=='s'||libraryGround(w.p))continue;
     const l=pathLength(w.p);if(l<.8)continue;
+    if(lifeStairsAt(...alongLine(w.p,l/2))){lifeStairs();continue}
     const at=d=>alongLine(w.p,clamp(d,0,l)),half=w.w/2,G=d=>{const [x,z]=at(d);return elevation(x,z)},total=abs(G(l)-G(0)),grade=total/l;
     if(wetCell(...at(l/2)))continue;
     // On level ground the map's stairs are a step or two at a door that is drawn already: only their joints show.
@@ -83,7 +84,7 @@ function layStairs(){
     const deep=clamp(grade>.02?.15/grade:9,.34,1.5),n=max(2,round(l/deep)),set=surface(chunkAt(...at(l/2)),'roof');
     const spot=(d,v,y)=>{const [x,z,dx,dz]=at(d);return [x-dz*v,y,z+dx*v]};
     for(let i=0;i<n;i++){
-      const a=i*l/n,b=(i+1)*l/n,y=G((a+b)/2)+.06,under=min(G(a),G(b))-.12;quadTint.set(i%2?'#cfc5b4':'#c2b8a7');
+      const a=i*l/n,b=(i+1)*l/n,y=max(G(a),G(b),G((a+b)/2))+.05,under=min(G(a),G(b))-.12;quadTint.set(i%2?'#cfc5b4':'#c2b8a7');
       roofFace(set,[spot(a,-half,y),spot(b,-half,y),spot(b,half,y),spot(a,half,y)],quadTint);
       const dark=quadTint.multiplyScalar(.86);
       roofFace(set,[spot(a,-half,under),spot(a,half,under),spot(a,half,y),spot(a,-half,y)],dark);

@@ -371,6 +371,8 @@ function folkGeometry(n,kind){
   }
   geo.userData.free=false;return geo;
 }
+const folkView=new T.Frustum(),folkLens=new T.Matrix4(),folkTurn=new T.Matrix4(),folkBall=new T.Sphere(V(),2);
+const swapRow=(a,i,k,n)=>{for(let j=0;j<n;j++){const v=a[i*n+j];a[i*n+j]=a[k*n+j];a[k*n+j]=v}};
 class Folk extends T.InstancedMesh{
   constructor(n=1,kind=0,geo=folkGeometry(n,kind)){
     super(geo,folkMat,n);
@@ -392,6 +394,19 @@ class Folk extends T.InstancedMesh{
     for(const k in folkParts)upload(g[k],n*4);
     upload(this.instanceMatrix,n*16);
   }
+  // Of the first n, move those in view to the front. Everybody stays in the list, for another camera to look at.
+  sift(n){
+    const m=this.instanceMatrix.array,parts=this.geometry.attributes;let k=0;
+    for(let i=0;i<n;i++){
+      const e=i*16;folkBall.center.set(m[e+12],m[e+13]+.95,m[e+14]);
+      if(!folkView.intersectsSphere(folkBall))continue;
+      if(i!==k){
+        swapRow(m,i,k,16);for(const name in folkParts)swapRow(parts[name].array,i,k,4);
+      }
+      k++;
+    }
+    this.show(k);
+  }
   dispose(){
     super.dispose();
     const g=this.geometry,key=g.userData.key;
@@ -406,13 +421,19 @@ class Cast{
     for(const m of [this.near,this.far]){m.frustumCulled=false;m.count=0;parent.add(m)}
     this.begin();
   }
-  begin(){this.a=this.b=0;this.reach=detailLevel()==='Low'?9:19}
+  begin(){this.a=this.b=0;this.reach={Low:9,Medium:14}[detailLevel()]??19}
   add(m,pose,look,drop){
     const e=m.elements,d=hypot(e[12]-camera.position.x,e[13]-camera.position.y,e[14]-camera.position.z);
     if(d<this.reach&&this.a<this.near.instanceMatrix.count)this.near.put(this.a++,m,pose,look,drop);
     else if(this.b<this.far.instanceMatrix.count)this.far.put(this.b++,m,pose,look,drop);
   }
   end(){this.near.show(this.a);this.far.show(this.b)}
+  // A figure has thousands of points, and most of a crowd is behind the camera: draw only who is in view of `lens`.
+  sift(lens){
+    lens.updateMatrixWorld();
+    folkView.setFromProjectionMatrix(folkLens.multiplyMatrices(lens.projectionMatrix,folkTurn.copy(lens.matrixWorld).invert()));
+    this.near.sift(this.a);this.far.sift(this.b);
+  }
 }
 // One person among other objects. Its arms, legs and head are plain groups beside it, which anything may turn and hold
 // things in; just before a picture is taken their angles go to the figure. Most are put into a batch or a crowd before

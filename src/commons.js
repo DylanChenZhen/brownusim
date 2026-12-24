@@ -1,7 +1,7 @@
 // Two indoor stops. These are compressed game spaces, with original
 // activities inspired by the café and the library collections.
 Object.assign(interiors,{
-  faunce:{door:{x:-1.9,z:-59.9},loc:'faunce',name:'Blue Room Café',icon:'cup',subtitle:'Faunce House',action:'See café orders',width:10.9,depth:11.8,height:6.9,build:buildCafe,inspect:cafeCounter},
+  faunce:{door:{x:-1.9,z:-59.9},also:[{x:25.3,z:-73.5}],loc:'faunce',name:'Blue Room Café',icon:'cup',subtitle:'Faunce House',action:'See café orders',width:10.9,depth:11.8,height:6.9,build:buildCafe,inspect:cafeCounter},
   hay:{door:{x:-124.6,z:-35.4},loc:'hay',name:'John Hay Library',icon:'book',subtitle:'Reading room',action:'Explore Magicana',width:11.4,depth:18,height:10.5,build:buildReadingRoom,inspect:magicDesk}
 });
 function commonShell(r,wall,wood,floorA,floorB){

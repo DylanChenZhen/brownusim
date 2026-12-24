@@ -135,7 +135,7 @@ def run(page, errors):
     # A long, careless joyride: positions stay finite, inside the world and out of walls.
     ride=js("""()=>{const {player,state,people,world,keys}=sim;let falls=0,bad=0,was=false;
         const walls=people.filter(p=>p.walks);scene();
-        for(let leg=0;leg<60;leg++){
+        for(let leg=0;leg<60||!sim.crowd.knocked&&leg<240;leg++){ // Whom he meets is chance: ride on until he has met someone.
             sim.setMode(1+leg%2,true);keys.clear();keys.add('KeyW');keys.add('ShiftLeft');if(leg%3)keys.add(leg%2?'KeyA':'KeyD');
             if(leg%6===0)sim.teleport(...[[4.6,0],[-68,0],[0,-184],[100,60],[1,131],[-150,5]][leg/6%6],leg,1+leg%2);
             run(1.5);

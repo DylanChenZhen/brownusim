@@ -33,12 +33,13 @@ svg{flex-shrink:0}i{display:inline-flex;font-style:normal}button:active{transfor
 /* On touch every control answers over at least 44 × 44 px. Where a bigger button would crowd the layout, an unseen ::after widens its reach. */
 @media(pointer:coarse){
   .circle,.exit,#weather,#startTour,#sceneLight,.photoTools button,.mapFilters button,#skyTabs button,:is(#goal,#marker,#action,#route) button{position:relative}
-  :is(.circle,.exit,#weather,#startTour,#groupStatus,#sceneLight,#lineUp,.photoTools button,.mapFilters button,#skyTabs button,:is(#goal,#marker,#action,#route) button)::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;min-width:100%;min-height:100%;transform:translate(-50%,-50%)}
+  :is(.circle,.exit,#weather,#findPlace,#startTour,#groupStatus,#sceneLight,#lineUp,.photoTools button,.mapFilters button,#skyTabs button,:is(#goal,#marker,#action,#route) button)::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;min-width:100%;min-height:100%;transform:translate(-50%,-50%)}
 }
 #mini,.bottomright,.center{bottom:var(--bottom)}
 #minimap{width:clamp(150px,12.8vw,212px);aspect-ratio:1;border:5px solid var(--paper);border-radius:50%;outline:1px solid #6b524440;overflow:hidden}
 #miniCanvas{width:100%;height:100%;border-radius:50%}
-#expandMap{position:absolute;right:0;bottom:0;width:45px;height:45px}
+#mini{padding-bottom:22px}
+#findPlace{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:38px;padding:0 13px;gap:7px;font-size:14px;white-space:nowrap}#findPlace i{font-style:normal}
 .center{left:50%;transform:translateX(-50%);flex-direction:column;gap:15px;justify-content:flex-end}
 #modes{padding:6px;gap:3px;pointer-events:auto}
 #modes button{flex-direction:column;position:relative;height:67px;width:94px;border-radius:2px;font-weight:700;font-size:14px;gap:4px}
@@ -52,7 +53,7 @@ svg{flex-shrink:0}i{display:inline-flex;font-style:normal}button:active{transfor
 .bottomright svg{color:var(--red)}
 #pad,#touchActions{display:none}
 @media(hover:hover){
-  #hud button.panel:hover,.circle:hover,.bottomright button:hover,#minimap:hover{transform:translateY(-2px);background:#fbf7ec}
+  #hud button.panel:hover,.circle:hover,.bottomright button:hover,#minimap:hover{transform:translateY(-2px);background:#fbf7ec}#hud #findPlace:hover{transform:translate(-50%,-2px)}
   #modes button:hover{background:#f1e8d6}
 }
 @media(max-width:1050px){
@@ -60,7 +61,7 @@ svg{flex-shrink:0}i{display:inline-flex;font-style:normal}button:active{transfor
   #brand strong{font-size:22px}.crest{width:38px;height:46px}
   #brand{padding:9px 14px 9px 12px;gap:9px}
   .topright{gap:7px}.circle,#weather{height:43px}.circle{width:43px}#weather{gap:5px;font-size:13px;padding:0 12px}
-  #minimap{width:131px}#modes button{width:78px;height:59px;font-size:13px}
+  #minimap{width:131px}#findPlace i{display:none}#modes button{width:78px;height:59px;font-size:13px}
   .bottomright{gap:8px}.bottomright button{width:66px;height:70px;font-size:12px}
   #hints{font-size:12px;gap:10px;padding:8px 12px}
 }
@@ -70,7 +71,8 @@ svg{flex-shrink:0}i{display:inline-flex;font-style:normal}button:active{transfor
   #brand{padding:8px 12px 8px 9px;border-radius:2px;gap:7px}#brand small{font-size:12px;margin-top:2px;gap:2px}
   #brand small svg{width:12px}#weather{height:39px;padding:0 10px;gap:5px}
   #weather i svg{width:17px}#weather>svg,#weather span:nth-of-type(2),#hints,#modes kbd{display:none}
-  .circle,#expandMap{width:39px;height:39px}.circle svg{width:19px}
+  .circle{width:39px;height:39px}.circle svg{width:19px}
+  #mini{padding-bottom:18px}#findPlace{height:33px;padding:0 11px;gap:5px;font-size:13px}#findPlace i{display:none}
   #modes{border-radius:2px;gap:1px;padding:4px}
   #modes button{font-size:12px;width:57px;height:51px;gap:3px}
   #modes svg{width:22px;height:22px}
@@ -366,7 +368,6 @@ body.locked #scene{cursor:pointer}
   #photo{margin-left:0}
   #mini{top:calc(max(var(--pad),env(safe-area-inset-top)) + 58px)}
   #minimap{width:83px}
-  #expandMap{width:33px;height:33px;bottom:-4px;right:-3px}
   #pad{width:94px;height:94px}
   #thumb{width:38px;height:38px}
   #touchActions .circle{width:48px;height:48px}
@@ -384,7 +385,6 @@ body.locked #scene{cursor:pointer}
 @media(pointer:coarse) and (max-height:375px) and (orientation:landscape){
   #minimap{width:76px}#mini{top:calc(var(--pad) + 65px)}
   #pad{width:94px;height:94px}#thumb{width:39px;height:39px}
-  #expandMap{width:32px;height:32px;bottom:-6px;right:-6px}
   #touchActions .circle{width:44px;height:44px}
 }
 #groupStatus{position:absolute;top:calc(var(--pad) + 92px);left:var(--pad);font-size:13px;gap:6px;background:#2a1a14;color:var(--paper);padding:8px 12px;border-radius:2px;box-shadow:var(--lift)}
@@ -828,6 +828,7 @@ body.locked #scene{cursor:pointer}
   #places button:has(small){padding:5px 10px}
   #destination{gap:9px;padding:10px 12px 12px}#destination p{font-size:13px;line-height:1.35;margin-top:5px}
   #destination h2{font-size:19px}
+  .finding .dialog header{order:-2}.finding .mapSide{order:-1}
 }
 /* There the buttons come before the description, which can be scrolled to. */
 @media(max-width:900px) and (orientation:portrait){
@@ -1130,7 +1131,7 @@ body:not(.event) #cue{top:38%}
    A box is a flat colour with four pulls of a dry nib around it (strokes.css) and a hard shadow of the same ink. */
 .panel,.circle,.exit,.bottomright button,.dialog,.mapZoom,.primary,.sub,.courseLink,.relayCard,.sideTrips button,#marker button,#action button,#route,#route button,#runBar,#cue,#goal,#groupStatus,#notice,#startTour,#lineUp,#sceneLight,#tourVisit,#nextBuoy,#stoke,.eventList button,.seasonGrid button,.stats>div,.stamps button,.albumStrip button,.answers button,.cardTable button,.drums button,.piano button,.manual button,.cuts div,.honors>div,.prediction,#byline,select,input[type=search]{border:1px solid transparent;border-image:var(--box);border-radius:1px}
 .sub,.courseLink,.relayCard,.eventList button,.seasonGrid button,.stats>div,.albumStrip button,.sideTrips button,.cuts div,.honors>.earned,.stamps .earned,#startTour,#byline,select,input[type=search],.circle:not(#touchActions *),.exit{border-image:var(--box-light)}
-.topright .circle,#expandMap,#eventTools .circle{border-image:var(--box)}
+.topright .circle,#eventTools .circle{border-image:var(--box)}
 .stamps button:not(.earned),.honors>div:not(.earned){border:1px dashed #a08b74;border-image:none}
 .primary{box-shadow:2px 3px 0 var(--ink)}.primary:active,.bottomright button:active,.circle:active{box-shadow:none;transform:translate(2px,3px)}
 .primary:hover{background:#9d0303}.sub:hover,.exit:hover{background:var(--tone)}
@@ -1148,7 +1149,7 @@ body:not(.event) #cue{top:38%}
 .timeGrid [aria-pressed=true]{border-bottom:1px solid transparent;border-image:var(--under-red)}
 /* Round things are drawn round. */
 #mini::before{content:'';position:absolute;left:-3px;top:-3px;width:calc(100% + 6px);aspect-ratio:1;background:var(--disc) center/100% 100% no-repeat;pointer-events:none;z-index:1}
-#minimap{border-color:var(--paper);outline:0;background:var(--paper)}#expandMap{z-index:2}
+#minimap{border-color:var(--paper);outline:0;background:var(--paper)}#findPlace{z-index:2}
 #touchActions .circle,.helm .circle,#pad{border:0;border-image:none;border-radius:50%;background:var(--disc) center/100% 100% no-repeat,var(--paper)}
 #pad{background-color:#fbf7ec59;box-shadow:none}#thumb{background:var(--disc) center/100% 100% no-repeat,var(--paper);box-shadow:none}
 .swinging #touchActions #jump{background-color:var(--red)}

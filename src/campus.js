@@ -263,20 +263,20 @@ function layout(){
   site('University Hall',university);site('Sayles Hall',sayles,[42.7,2.75]);site('Manning Hall',manningHall,[-45.35,-35.5]);site('Slater Hall',slaterHall);
   site('Faunce',faunce,[-1.9,-71.1]);site('Carrie Tower',carrie);
   site('Hope College',hopeCollege);site('Rhode Island Hall',rhodeIslandHall,[-63.5,72.3]);
-  site('Salomon Center for Teaching',salomonCenter,[53.7,-31.3]);site('John Carter Brown Library',johnCarterBrown,[51.2,73.1]);
-  site('John Hay Library',johnHay,[-142,-35.4]);site('John D. Rockefeller Jr. Library',rockefellerLibrary,[-161.2,38.4]);
-  site('Sciences Library',sciencesLibrary);site('Lindemann Performing Arts Center',lindemannCenter,[100.6,-212.3]);
+  site('Salomon Center for Teaching',salomonCenter,[53.7,-31.3]);
+  site('John Hay Library',johnHay,[-142,-35.4]);
+  site('Lindemann Performing Arts Center',lindemannCenter,[100.6,-212.3]);
   site('Engineering Research Center',engineeringResearchCenter,[392.05,10.25]);
   site('Sharpe Refectory',sharpeRefectory,[171.5,137.1]);site('Soldiers Memorial Gate',archway,[223.8,-3.45]);
   site('First Baptist Church in America',meetingHouse,[-401.5,-179.7]);site('Ladd Observatory',observatory,[laddX,laddZ]);
-  raiseLandmarks();raiseFences();
+  raiseLandmarks();sciencesLibrary();rockefellerLibrary();johnCarterBrown();raiseFences();
   groundWalls();
   buildLand();buildShore();layStreets();layWater();
   pavedSpots();sportsField();layQuays();layKerbs();markBays();markCourts();
   markKerbs();campusData.buildings.forEach((b,i)=>monumentOutline(b)||raiseBlock(b,i));raiseSkyline();
   let known=barriers.length;raiseLines();layStairs();layPark();for(;known<barriers.length;known++)barriers[known].placed=true;
   quadDetails();addBears();groundWalls();
-  signposts();hallDoors();bookstore();shopfronts();mural();brownShuttle(228.4,-168,0);athleticCenter();josiahs();cafes();risdGrounds();groundWalls();
+  signposts();hallDoors();bookstore();shopfronts();mural();brownShuttle(228.4,-168,0);stadiumStop();athleticCenter();josiahs();cafes();risdGrounds();groundWalls();
   // Trees, lamps and benches of the map, where nothing built stands in their place.
   const each=(k,f)=>{const p=unpack(campusData.points[k]);for(let i=0;i<p.length;i+=2)f(p[i],p[i+1],i/2)};
   const open=(x,z,r)=>!keptFree(x,z,r)&&![...wallsAt(x,z)].some(b=>touching(b,x,z,r)&&(b.placed||b.map));
@@ -327,6 +327,7 @@ function pavedSpots(){
   const disc=(x,z,r,n=24)=>{const p=[];for(let i=0;i<n;i++)p.push(x+r*sin(-i*TAU/n),z+r*cos(-i*TAU/n));return p};
   drape(disc(amphi.x,amphi.z,4.4),'street','#cdb99c',.05);
   drape([25.3,-81,29.9,-81,29.9,-60,25.3,-60],'walk',null,.05);          // under the Faunce arch
+  drape([23.8,-78.4,30.8,-78.4,30.8,-63.8,23.8,-63.8],'street','#a39c91',.07); // and from wall to wall
   drape([278.6,316,284.2,316,284.2,342.4,278.6,342.4],'street','#cdb99c',.04); // Jo's terrace
   drape([-23.5,-63.6,-12.4,-63.6,-12.4,-55.4,-23.5,-55.4],'street','#cdb99c',.04);
 }
@@ -404,7 +405,7 @@ function signposts(){
   for(const q of [
     [-32.4,6.2,PI/2,'University Hall','The College Green'],[31.5,-9.2,-PI/2,'Sayles Hall','Department of Music'],[-31.7,-38.5,PI/2,'Manning Hall','Welcome Center'],
     [-121.4,-46.6,PI/2,'John Hay Library','Special Collections'],[118,15,0,'Simmons Quad','Sondheim Amphitheater'],[43.9,-22.2,-PI/2,'Salomon Center','Main Green'],
-    [33.6,79,-PI/2,'John Carter Brown','Library'],[157.4,125,-PI/2,'Sharpe Refectory','The Ratty'],[99,142,-PI/2,'Wriston Quad','Residence halls'],
+    [33.6,79,-PI/2,'John Carter Brown','Library'],[504.5,248,0,'Orwig Music','Building'],[157.4,125,-PI/2,'Sharpe Refectory','The Ratty'],[99,142,-PI/2,'Wriston Quad','Residence halls'],
     [280.6,346.4,-PI/2,'Josiah’s','Gregorian Quad'],[97,-345.4,0,'Pembroke Campus','Pembroke Green'],[427.4,-418.2,.4,'Ittleson Quad','Brown Athletics'],
     [-424.4,-189,-PI/2,'First Baptist','Meeting House'],[laddX+5.4,laddZ+17,-.18,'Ladd Observatory','Public observing nights']
   ]){placard(...q);kept.push([q[0]+sin(q[2])*1.4,q[1]+cos(q[2])*1.4,2.4])}

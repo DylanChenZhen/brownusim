@@ -291,16 +291,17 @@ function sheetDisc(g,{geo,mat},x,y,z,rx,rz){
 const artworks=[];
 // `k` enlarges a piece that is modelled in true metres. `solids` are blocks [x, z, width, depth, height] or, with one
 // width, round ones [x, z, across, 0, height]; `room` is how far lamps, trees and benches keep away.
-function artwork(id,name,x,z,yaw,k,solids,build,room=2,apart=false){
+// `deck` is the level of a terrace that it stands on.
+function artwork(id,name,x,z,yaw,k,solids,build,room=2,apart=false,deck){
   const g=group(campus,x,0,z,yaw),body=group(g);body.scale.setScalar(k);build(body,g);
   const s=sin(yaw),c=cos(yaw),at=(a,b)=>[x+(a*c+b*s)*k,z+(b*c-a*s)*k];
   const walls=solids.map(([a,b,w,d,h])=>{
     const p=[];if(d)for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]])p.push(...at(a+u*w/2,b+v*d/2));else for(let i=0;i<10;i++)p.push(...at(a+sin(i*TAU/10)*w/2,b+cos(i*TAU/10)*w/2));
-    return solidPoly(new Float32Array(p),h*k,elevation(...(apart?at(a,b):[x,z])));
+    return solidPoly(new Float32Array(p),h*k,deck??elevation(...(apart?at(a,b):[x,z])));
   });
   g.updateWorldMatrix(true,true);let top=0;const layers=[]; // [low, high] of every part, for tests/statues.py.
   body.traverse(o=>{if(o.isMesh){worldBox.setFromObject(o);top=max(top,worldBox.max.y);layers.push([worldBox.min.y,worldBox.max.y])}});
-  kept.push([x,z,room]);artworks.push({id,name,x,z,yaw,scale:k,true:round(top/k*100)/100,height:round(top*100)/100,walls,layers});return g;
+  kept.push([x,z,room]);artworks.push({id,name,x,z,yaw,scale:k,true:round(top/k*100)/100,height:round(top*100)/100,walls,layers,deck});if(deck!==undefined)g.userData.base=deck;return g;
 }
 const paleGranite='#c9c6bf',graniteJoint='#8f8b86',cappedStone='#b39c86';
 function bearStatue([name,x,z,yaw,clue,fact,radius],k,solids,build,room){
@@ -528,12 +529,46 @@ function oneAndHalf(g){
   half(-.05,PI-.05,'#d8dbd6');half(PI-.05,TAU-.05,'#c99a4b');
   for(const s of [-1,1]){ball(g,'#7d5a2b',.28,2.05,s*.02,.2,.16,.2,2)}
 }
-// Dušan Džamonja, “America One”, 1990: a great ball of metal bound in thick bands.
+// Dušan Džamonja, “America One”, 1990: a ball of brushed metal, taller than a person, made of thick discs that cut into one
+// another so that their edges stand out as crescents. After photographs of the terrace of the Watson CIT.
 function americaOne(g){
-  cyl(g,'#87827b',0,.05,0,1.05,.5,1.05,28);const y=1.42;ball(g,'#4c4a48',0,y,0,1.02,1.02,1.02,3);
-  for(let i=0;i<5;i++)for(const [a,b] of [[0,0],[PI/2,0]]){
-    const u=(i-2)*.37,q=sqrt(max(0,1.06-u*u)),t=group(g,0,y,0,a);const o=ring(t,i%2?'#9aa0a2':'#c0c4c3',0,0,u,q,.075,30);o.scale.z*=1.6;
+  tapered(g,'#8d8a86',-.3,.2,[1.9,1.5],[1.9,1.5]);tapered(g,'#a5a29d',.2,.26,[2,1.6],[1.96,1.56]);
+  // Broad lenses about two leaning lines: where one cuts into the next, a crescent is left.
+  model(group(g,0,1.05,0,.3),'americaOne',()=>skin([...both(s=>[0,1,2].map(i=>{const a=.35+i*PI/3+s*.26;return mass([s*(.3-i*.05)*cos(a)+s*.16,.05*(i-1),-s*(.3-i*.05)*sin(a)],[.24,.86,.8],[s*.3,a,s*.42],.012)})),cut(lump([0,-1.35,0],[2,.5,2]),0)],.042,
+    (x,y,z,u,v,w)=>clayRgb(['#59646b','#8d979c','#b3bbbe','#d2d7d8','#f0f2f1'][clamp(floor(2.1+v*1.5+u*.8+w*.5),0,4)])));
+}
+// “Infinite Possibility”, 2019: a Möbius strip of polished steel, 15 ft long, that students designed and that marks noon.
+// Light through a small hole in the upper band falls on a long figure eight drawn on the lower one. On two posts of glass.
+function mobiusSundial(g){
+  const n=96,half=.27,thin=.024,y0=1.04;
+  const at=t=>V(2.02*cos(t)+.1*cos(2*t),y0+.36*sin(2*t)+.15*cos(t),.4*sin(t));
+  const frame=i=>{
+    const t=i*TAU/n,p=at(t),d=at(t+.01).sub(at(t-.01)).normalize(),z=V(0,0,1),a=z.clone().addScaledVector(d,-z.dot(d)).normalize(),b=V().crossVectors(d,a);
+    // Half a turn in the strip over the whole loop: its one side meets itself.
+    const k=(t-PI/2)/2,wide=b.clone().multiplyScalar(cos(k)).addScaledVector(a,sin(k)),up=V().crossVectors(d,wide);return {p,wide,up,d};
+  };
+  const corner=(f,i)=>f.p.clone().addScaledVector(f.wide,[1,1,-1,-1][i]*half).addScaledVector(f.up,[1,-1,-1,1][i]*thin);
+  model(g,'mobius',()=>{
+    const pos=[],hue=[],tri=[],tones=['#5d6a68','#8b989b','#b3bec3','#d5dde0','#f4f7f6'].map(clayRgb);
+    for(let i=0;i<n;i++)for(let j=0;j<4;j++){
+      // The last piece joins the first upside down.
+      const F=frame(i),G=frame(i+1),q=[corner(F,j),corner(F,(j+1)%4),corner(G,(j+1)%4),corner(G,j)],m=pos.length/3,c=q[1].clone().sub(q[0]).cross(q[3].clone().sub(q[0])).normalize();
+      if(c.dot(q[0].clone().add(q[1]).multiplyScalar(.5).sub(F.p))<0)tri.push(m,m+3,m+2,m,m+2,m+1);else{tri.push(m,m+1,m+2,m,m+2,m+3);c.negate().negate()}
+      const out=c.clone();if(c.dot(q[0].clone().add(q[1]).multiplyScalar(.5).sub(F.p))<0)out.negate();
+      const s=out.y*1.5+out.x*.35+.3*sin(i*.55)+(j%2?0:.8),tone=tones[s<-.8?0:s<-.15?1:s<.45?2:s<1?3:4];
+      for(const v of q){pos.push(v.x,v.y,v.z);hue.push(...tone)}
+    }
+    return clayPieces(pos,pos,hue,tri,true);
+  });
+  // The hole, and the year's noons as a figure eight on the broad front band.
+  const face=(t,u,k,s=1)=>{const f=frame(t*n/TAU);return f.p.addScaledVector(f.wide,u).addScaledVector(f.d,k).addScaledVector(f.up,s*(thin+.006)).toArray()};
+  for(const s of [-1,1]){
+    let last=null;for(let i=0;i<=28;i++){const a=i*TAU/28,p=face(1.98+.42*cos(a),.085*sin(2*a),0,s);if(last)rod(g,'#4d565a',last,p,.009,.009,4);last=p}
+    rod(g,'#4d565a',face(1.5,0,0,s),face(2.46,0,0,s),.006,.006,4);
   }
+  {const f=frame(n*.11),p=f.p.toArray(),k=thin+.01;rod(g,'#2d3335',f.p.clone().addScaledVector(f.up,-k).toArray(),f.p.clone().addScaledVector(f.up,k).toArray(),.045,.045,12)}
+  // Posts of thick glass, up into the lowest bends.
+  for(const t of [1.18*PI/1,1.78*PI]){const p=at(t);for(const k of [-.075,.075]){box(g,'#a9cfc0',p.x+k,(p.y-.1)/2-.12,p.z,.05,p.y+.1,.3);box(g,'#d9eee4',p.x+k,(p.y-.1)/2-.12,p.z+.151,.05,p.y+.1,.012)}}
 }
 // The bronze plan of Pembroke College as it stood, on a block of granite.
 function pembrokeTribute(g){
@@ -570,13 +605,16 @@ function raiseArt(){
   artwork('war','War Memorial',195.6,-14,-.45,1.2,[[0,0,3.46,.3,2.86],[-.62,0,.3,1.7,2.4],[.1,1.75,3.3,.5,.46]],warMemorial,3);
   artwork('lin','Under the Laurentide',134.9,-67.6,.2,1.25,[[0,0,2.1,3.3,.68]],waterTable,2.9);
   artwork('half','1 1/2',268.5,-17.5,0,1.25,[[0,0,2.05,.75,1.1],[0,0,2.2,.3,3.75]],oneAndHalf,2.8);
-  // Where exactly the next two stand is a guess: in front of the John Hay Library, and by the Watson Center.
+  // On the terrace to the right of the doors of the Watson CIT.
+  artwork('america','America One',303.5,-37.75,-.4,1.25,[[0,0,1.9,1.5,2.1]],americaOne,2.6,false,-7.32);
+  // On the green before the Engineering Research Center, along Brook Street.
+  artwork('infinite','Infinite Possibility',351.4,1,PI/2,1.3,[[0,0,4.5,.95,1.75]],mobiusSundial,3.2);
+  // Where exactly this one stands is a guess: in front of the John Hay Library.
   artwork('dante','Dante',-121.2,-24.6,PI/2,1.4,[[0,0,.8,.7,2.2]],g=>{
     const pale='#d2cdc2';tapered(g,'#aaa69e',-.4,.14,[.86,.78]);tapered(g,pale,.14,1.34,[.62,.54],[.54,.46]);tapered(g,'#aaa69e',1.34,1.42,[.58,.5],[.72,.62]);tapered(g,'#2b2622',1.42,1.5,[.44,.34]);
     sheetPlane(g,cutWords([['DANTE',46]],'#55514a',pale,{w:260,h:80}),0,1.02,.268,.44,.135).rotation.x=-.033;
     danteBust(group(g,0,1.5,0));
   },2.2);
-  artwork('america','America One',324,-37.4,0,1.2,[[0,0,2.1,0,2.4]],americaOne,2.6);
   artwork('pembroke','Pembroke College Tribute',91.6,-329.2,-PI/2,1.2,[[0,0,1.3,1.3,.83]],pembrokeTribute,2);
   const roger=artwork('roger','Roger Williams',-300.6,-435.5,-PI/2,2.5,[],g=>rogerFigure(group(g,0,.68,0)),4);
   roger.userData.base=elevation(-297.6,-435.5);

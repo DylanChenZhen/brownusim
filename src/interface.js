@@ -8,7 +8,7 @@ function setupHUD(){
       <button id="weather" class="panel" title="Change time and season"></button>
       ${btn('photo','camera','Photo mode (P)')}${btn('audio',prefs.sound?'sound':'muted','Toggle sound (V)','circle',' data-sound')}${btn('options','settings','Settings and controls (H)')}
     </div>
-    <div id="mini"><button id="minimap" aria-label="Open campus map (M)"><canvas width="380" height="380" id="miniCanvas"></canvas></button>${btn('expandMap','map','Campus map (M)')}</div>
+    <div id="mini"><button id="minimap" aria-label="Open campus map (M)"><canvas width="380" height="380" id="miniCanvas"></canvas></button><button id="findPlace" class="panel" title="Find a building or place (/)">${icon('search',16)}<span>Find<i>&nbsp;a place</i></span></button></div>
     <div id="goal" hidden><button id="goalGo"></button><button id="goalOff" aria-label="Hide next-goal tips" title="Hide next-goal tips">${icon('close',14)}</button></div>
     <div class="center"><div id="hints"></div>
     <nav id="modes" class="panel" aria-label="Travel mode">${modes.map((m,i)=>`<button data-mode="${i}" title="${m} (${i+1})" aria-pressed="${i===0}">${icon(modeIcons[i],26)}<span>${m}</span><kbd>${i+1}</kbd></button>`).join('')}</nav><div id="speedo" aria-hidden="true" hidden><b>0</b> mph<span id="webStatus" hidden></span><i></i></div></div>
@@ -48,7 +48,7 @@ function hintMode(){
     $('hints').innerHTML=`<span>Stick to ${['move','ride','drive','fly'][m]}</span><span>Drag to look</span><span>Pinch to zoom</span><span>${icon(m===1||m===2?'arrow':'jump',15)} ${['Jump','Sprint','Boost','Climb'][m]}</span>${m===3?'<span>'+icon('down',15)+' Descend</span>':''}`;
   }else if(input==='gamepad'){
     $('hints').innerHTML=`<span>Left stick ${['move','ride','drive','fly'][m]}</span><span>Right stick look</span><span><kbd>${m===3?'RB':'A'}</kbd>${m===3?'<kbd>LB</kbd> Altitude':' '+['Jump','Sprint','Boost'][m]}</span>`;
-  }else $('hints').innerHTML=`<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ${['Move','Ride','Drive','Fly'][m]}</span><span>${icon('mouse',18)} Drag to look</span><span><kbd>${m===3?'Space / Q':m?'Shift':'Space'}</kbd> ${['Jump','Sprint','Boost','Altitude'][m]}</span>`;
+  }else $('hints').innerHTML=`<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ${['Move','Ride','Drive','Fly'][m]}</span><span>${icon('mouse',18)} Drag to look</span><span><kbd>${m===3?'Space / Q':m?'Shift':'Space'}</kbd> ${['Jump','Sprint','Boost','Altitude'][m]}</span>${m?'':'<span><kbd>M</kbd> Map</span>'}`;
 }
 let toastTimeout,toastKeep=false,focusBefore;
 function toast(text,i='check',ms=2500){
@@ -126,7 +126,7 @@ function bindUI(){
     if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1).focus()}
     else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus()}
   };
-  $('brand').onclick=$('minimap').onclick=$('expandMap').onclick=()=>openMap();
+  $('brand').onclick=$('minimap').onclick=()=>openMap();$('findPlace').onclick=()=>openMap(null,true);
   $('weather').onclick=weatherPanel;$('photo').onclick=photoMode;
   $('options').onclick=settingsPanel;$('audio').onclick=toggleSound;
   $('groupStatus').onclick=friendsPanel;onlineBadge();
@@ -164,7 +164,7 @@ function weatherPanel(){
     <div class="row"><h2>Time of day</h2><strong id="clock">${timeText()}</strong></div>
     <div class="timeGrid"><input id="hours" aria-label="Time of day" type="range" value="${state.hour}" min="0" max="23.5" step=".5">
       ${[['Dawn',6],['Noon',12],['Sunset',18],['Night',22]].map(([k,v])=>`<button data-hour="${v}" title="${timeText(v)}">${k}</button>`).join('')}</div>
-    <div class="toggles"><button id="timeLapse" class="row switch" aria-pressed="${!!state.clock}">Day cycle · 4 minutes<i></i></button></div>
+    <div class="toggles"><button id="timeLapse" class="row switch" aria-pressed="${prefs.clock}">Day cycle · 4 minutes<i></i></button></div>
     <button class="primary" id="enjoy">Back to campus ${icon('arrow',18)}</button>`,'weatherPanel');
   $('overlay').querySelectorAll('[data-season]').forEach(b=>b.onclick=()=>{
     state.season=b.dataset.season;applyWeather();
@@ -183,7 +183,7 @@ function weatherPanel(){
     b.onclick=()=>{$('hours').value=b.dataset.hour;updateClock()};
   });
   mark();
-  $('timeLapse').onclick=()=>{state.clock=!state.clock;$('timeLapse').setAttribute('aria-pressed',state.clock)};
+  $('timeLapse').onclick=()=>{prefs.clock=!prefs.clock;save();$('timeLapse').setAttribute('aria-pressed',prefs.clock)};
   $('enjoy').onclick=closePanel;
 }
 const keyRows=list=>'<div class="keylist">'+list.map(([key,v])=>`<div class="row"><span>${key}</span><kbd>${v}</kbd></div>`).join('')+'</div>';
@@ -193,7 +193,7 @@ function controlLists(){
   return {
     touch:['Touch',keyRows([['Move','Stick'],['Look around','Drag'],['Zoom','Pinch'],['First person','Zoom in fully, then again'],['Explore','Tap the name'],['Jump / climb',pic('jump')],['Sprint / boost',pic('arrow')],['Wave / say hello',pic('paw')],['Bell / horn',pic('bell')+' '+pic('sound')],['Swing · hold',pic('web')],['Web zip · hold to perch',pic('arrow')],['Trick in the air',pic('star')],['Descend / dive',pic('down')],['Map',pic('map')]])],
     keyboard:['Keyboard',`<p class="small">Drag to look and scroll to zoom. In a vehicle, steer with A and D. Use the arrow keys to turn on foot. In Swing, steer with A and D or the mouse. Hold Space and let go on the way up: early to fly far, late to fly high. Shift pulls you forward. Keep it held to land on a lamp post or roof corner ahead, then press Space to launch. Press Space on a wall to leap off it.</p>
-    ${keyRows([['Move','W A S D'],['Jump / climb','Space'],['Run / boost','Shift'],['Glide down','Q'],['Look up / down','PgUp / PgDn'],['Zoom in / out','+ / −'],['Travel modes','1 – 5'],['Swing · hold','Space / click'],['Web zip / perch','Shift'],['Dive in Swing','Q'],['Trick in the air','R'],['Climb / run on walls','W into wall'],['Explore, sit / wave','F / R'],['First person','X'],['Next goal','G'],['Map / events','M / E'],['Journal / photo','J / P'],['Sound / help','V / H'],['Bell / horn','B'],['Play together','T'],['Close / leave event','Esc']])}`],
+    ${keyRows([['Move','W A S D'],['Jump / climb','Space'],['Run / boost','Shift'],['Glide down','Q'],['Look up / down','PgUp / PgDn'],['Zoom in / out','+ / −'],['Travel modes','1 – 5'],['Swing · hold','Space / click'],['Web zip / perch','Shift'],['Dive in Swing','Q'],['Trick in the air','R'],['Climb / run on walls','W into wall'],['Explore, sit / wave','F / R'],['First person','X'],['Next goal','G'],['Map / events','M / E'],['Find a place','/'],['Journal / photo','J / P'],['Sound / help','V / H'],['Bell / horn','B'],['Play together','T'],['Close / leave event','Esc']])}`],
     gamepad:['Gamepad',`${!navigator.getGamepads&&!isSecureContext?'<p class="small" id="padNote">This browser only allows gamepads on secure pages. Open the game file directly, or from localhost or an https address.</p>':''}
     ${keyRows([['Move / look','Sticks'],['Jump / boost','A'],['Explore / sit','X'],['Wave / bell','L3'],['Next goal','R3'],['First person','LB'],['Boost','RT / LT'],['Glide up / down','RB / LB'],['Travel modes','D-pad'],['Select Swing','Left twice'],['Swing · hold','A'],['Web zip / perch','RT / LT'],['Dive','LB'],['Trick in the air','RB'],['Map','Y'],['Journal','Back'],['Settings','Start'],['Close / leave event','B'],['Menus','D-pad / A'],['Sliders, lists','LB / RB']])}`]
   };
@@ -204,10 +204,10 @@ function settingsPanel(){
     <div class="toggles">${[['sound','Sound effects'],['motion','Ambient motion'],['labels','Landmark labels'],['goals','Next-goal tips'],['invertY','Invert vertical look'],['eyes','First-person view']].map(([k,t])=>`<button class="row switch" data-pref="${k}" aria-pressed="${prefs[k]}">${t}<i></i></button>`).join('')}
       <label class="row">Volume <input id="volume" type="range" min="0" max="1" step=".05" value="${prefs.volume}"></label>
       <label class="row">Look speed <input id="lookSpeed" type="range" min=".4" max="2.5" step=".1" value="${prefs.lookSpeed}"></label>
-      <label class="row">Graphics <select id="quality">${['Auto','High','Low'].map(s=>`<option ${s===prefs.quality?'selected':''}>${s}</option>`).join('')}</select></label>
+      <label class="row">Graphics <select id="quality">${['Auto','High','Medium','Low'].map(s=>`<option ${s===prefs.quality?'selected':''}>${s}</option>`).join('')}</select></label>
       <label class="row">Look <select id="style">${['Comic','Inked'].map(s=>`<option ${s===prefs.style?'selected':''}>${s}</option>`).join('')}</select></label>
     </div>
-    <p class="small" id="qualityNote">High also draws at your display’s full refresh rate. Comic adds printed dots and texture to the ink. Low leaves out both.</p>
+    <p class="small" id="qualityNote">Auto adjusts itself to your device. High is the sharpest and draws at your display’s full refresh rate. Medium keeps the look but draws less far away. Low is the lightest, without ink, printed dots or shadows. Comic adds the dots and texture to the ink.</p>
     <button class="courseLink" id="friends">${icon('paw',22)}<span>Explore together<small>${party.joined?online.on?'You’re online':'Group connected':roomKey?'Local multiplayer · Up to 8 players':'Play online · Up to 8 bears on a campus'}</small></span>${icon('right',18)}</button>
     ${state.input==='gamepad'?'<button class="sub" id="padPhoto">'+icon('camera',19)+' Make a postcard</button>':''}
     ${boardSettings()}

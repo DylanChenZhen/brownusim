@@ -3,7 +3,7 @@ import re
 from sim import test_page, browser, sync_playwright
 
 TOUR,WATERFIRE,BAND,CLASS_PHOTO=-2,-3,-4,-5
-ROOMS=['sayles','faunce','hay','lindemann','ladd','museum']
+ROOMS=['sayles','faunce','hay','lindemann','salomon','ladd','museum','stadium']
 ACTIVITIES=[TOUR,0,1,2,3,4,5,WATERFIRE,BAND,CLASS_PHOTO]+ROOMS
 FOCUS="(e=>(e.id||e.dataset.event||e.dataset.note||e.dataset.layer||e.dataset.peer||e.dataset.sky||e.tagName)+(e.disabled?' disabled':'')+(e!==document.body&&!e.offsetWidth?' hidden':''))(document.activeElement)"
 # Every name, tooltip and caption on the controls of an activity, or in a briefing.

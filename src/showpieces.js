@@ -65,22 +65,6 @@ function roofMonitor(hall,{w,d,c}){
   const g=hall.wings[0];if(!g)return;const [x,z]=g.at((g.u0+g.u1)/2,g.mid);
   roofBox(hall,{at:[x,z],w,d,h:1.5+d/2*g.pitch,y:g.y+g.rise-d/2*g.pitch,c,wall:'clap',win:'attic',bay:1.4,cap:.9});
 }
-// Two painted steel posts with an arch over them, round the door of a hall in Keeney Quad.
-function bannerFrame({trimSet,spot:p,floor},color,h=7.4,w=1.9){
-  const f=(u,v)=>[p.x+p.ux*u+p.nx*v,p.z+p.uz*u+p.nz*v];
-  for(const s of [-1,1])prism(trimSet,oblong(f,s*w-.22,s*w+.22,.34,.6),floor-.7,floor+h,color);
-  let last=[w+.22,0];for(let i=1;i<=6;i++){const a=i*PI/6,q=[(w+.22)*cos(a),1.1*sin(a)];skyTint.set(color);
-    const P=(u,y,v)=>{const [x,z]=f(u,v);return [x,floor+h+y,z]};roofFace(trimSet,[P(last[0],last[1],.34),P(last[0],last[1],.6),P(q[0],q[1],.6),P(q[0],q[1],.34)],skyTint);
-    roofFace(trimSet,[P(last[0],last[1]-.4,.6),P(last[0],last[1],.6),P(q[0],q[1],.6),P(q[0],q[1]-.4,.6)],skyTint);last=q}
-}
-// A tall stack that grows out of the point of a gable on the front.
-function apexStack(hall,u,rise,color){const {set,trimSet,front,top,spot}=hall,[x,z]=front(u,-.35);chimney(set,trimSet,x,z,spot.ux,spot.uz,top+rise-1.4,top+rise+3.6,1.5,.9,color)}
-// The arch of Marston's porch, over the middle pair of its columns.
-function marstonArch(hall){
-  const {trimSet,front,floor,spot}=hall,u=-spot.mid,y=floor+4.46;
-  archPanel(trimSet,front,u,.05,2.1,y,y+2.5,hall.trim);archPanel(trimSet,front,u,.1,1.65,y,y+2.05,'#5b564f');
-  prism(trimSet,oblong(front,u-.24,u+.24,0,.3),y+2,y+2.7,hall.trim);
-}
 // A small tiled roof along the front, over the shop windows.
 function skirtRoof({trimSet,spot,levels,front},i,d,color){
   const l=spot.l/2,y=levels[i],P=(u,v,k)=>{const [x,z]=front(u,v);return [x,k,z]};skyTint.set(color);
@@ -144,37 +128,12 @@ function nelsonCenter(hall){
   skyWall([o(-.6,1),o(-.6,L-1),o(-9,L-1),o(-9,1)],wall.base,reach+3.5,hall.name);
   const g=group(campus,...[x-.12],0,(z0+z1)/2,-PI/2);g.userData.base=0;sheetPlane(g,sheetFace(900,56,letter('NELSON CENTER FOR ENTREPRENEURSHIP','#2f3335','#cbbfa6','Georgia,serif',40)),0,levels[3]-.7,.02,14,.9);
 }
-// The pale middle of Andrews Hall, with its gable, over the terrace of the dining hall.
-function andrewsCentre(hall){
-  const {set,look,top,wall}=hall,x=104.8,z=-473.6,at=(u,v)=>[x-u,z+v],y=top-.34;
-  pavilion(hall,at,{w:10.8,d:.5,c:'#d6cbb1',wall:'ashlar',count:3,t:'#efe8d6',win:['arch','pediment','sash']},{y:elevation(x,z+1)-.6,eaveAt:y,cornice:true});
-  wingRoof(set,(u,v)=>at(-v,-u),[-.5,6,-5.4,5.4],top,.42,{kind:'gable',keep:true,color:look.rc,gable:'#d6cbb1',gableKind:4,over:.4,foot:wall.base,plan:hall.q,gableWin:null});
-}
-// MacMillan's entrance: a gable that runs up into a broad stack, a bay of glass and a stone porch.
-function macmillanGable(hall){const {set,trimSet,front,top,spot}=hall,[x,z]=front(5.1,-.7);chimney(set,trimSet,x,z,spot.ux,spot.uz,top-1,top+8.4,2.7,1.3,'#8f4a3a')}
-// A deep frame of concrete posts and beams before the long fronts of Barus & Holley, with white panels in it.
-function barusGrid({q,trimSet,levels,top},color){
-  eachEdge(q,(a,b)=>{
-    const l=hypot(b[0]-a[0],b[1]-a[1]),nx=(b[1]-a[1])/l;if(l<20||abs(nx)<.7)return;const at=axes(a[0],a[1],(b[0]-a[0])/l,(b[1]-a[1])/l),n=round(l/3);
-    for(let k=0;k<=n;k++)prism(trimSet,oblong(at,k*l/n-.14,k*l/n+.14,-.42,.05),levels[1]-.3,top+.6,color,false);
-    for(let i=1;i<levels.length;i++)prism(trimSet,oblong(at,0,l,-.34,.05),levels[i]-.16,levels[i]+.16,color);
-  });
-}
 // Steep brick gables along every street front of a building, one in every other bay or so.
 function gableRow(hall,{gap=9,w=6.4,pitch=1.05,win='pair',least=9}={}){
   eachEdge(hall.q,(a,b)=>{
     const l=hypot(b[0]-a[0],b[1]-a[1]);if(l<least)return;const ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,n=max(1,round(l/gap));
     for(let k=0;k<n;k++){const m=(k+.5)*l/n,x=a[0]+ux*m,z=a[1]+uz*m;frontGable(hall,(u,v)=>[x+ux*u+uz*v,z+uz*u-ux*v],{w,pitch,deep:3,win,ww:1.8,wh:1.7,sill:.5})}
   });
-}
-// The Biomedical Center's front: dark metal bays climb between plain brick, with a window in each cheek.
-function biomedBays(hall){
-  const {set,trimSet,front,levels,top}=hall;
-  for(const s of [-1,1])for(let i=1;i<levels.length-1;i++){
-    const u=s*6.4,q=[front(u-1.7,0),front(u-.9,1),front(u+.9,1),front(u+1.7,0)],y=levels[i],Y=i===levels.length-2?top+1.4:levels[i+1];
-    for(let e=0;e<3;e++)hallWall(set,q[e],q[e+1],y,Y,'#4d4a4b',wallKinds.seam,e===1?null:{kind:'one',trim:'#3a3839',bay:1.3,count:1,w:.8,h:1.7,sill:.9,floor:Y-y});
-    if(Y>top)prism(trimSet,q,Y-.1,Y,'#4d4a4b');
-  }
 }
 // Stephen Hopkins's house: the ridge runs along the front, and the older ell stands behind it.
 function hopkinsRoof(hall){
@@ -225,16 +184,69 @@ function branchColumns(hall){
     for(const s of [-2.2,-.8,.8,2.2]){const p=at(m+s);skyTint.set(dark);for(const [dx,dz] of [[ux*.09,uz*.09],[uz*.09,-ux*.09]])roofFace(trimSet,[[x-dx,f,z-dz],[x+dx,f,z+dz],[p[0]+dx*.8,y,p[1]+dz*.8],[p[0]-dx*.8,y,p[1]-dz*.8]],skyTint)}
   }});
 }
-// Granoff Center: two halves slipped past each other by half a storey, with a seam of glass between.
-function granoffHalves(hall){
-  const {trimSet,set,front,levels,reach,wall}=hall,xs=hall.q.map(a=>a[0]),x=lerp(min(...xs),min(...xs)+26,.5);
-  roofBox(hall,{at:[162.3,-215.2],w:12.6,d:32.6,h:1.9,c:'#5a5654',wall:'seam',rc:'#77736f'});
-  eachEdge(hall.q,(a,b)=>{
-    const l=hypot(b[0]-a[0],b[1]-a[1]);if(l<20||abs(b[0]-a[0])<20)return;const s=(168.8-a[0])/(b[0]-a[0])*l,at=u=>[lerp(a[0],b[0],u/l),lerp(a[1],b[1],u/l)],left=b[0]>a[0]?[0,s]:[s,l],right=b[0]>a[0]?[s,l]:[0,s],y=wall.base;
-    // The slabs of the higher half are half a storey up, so its windows run across the other's floors.
-    for(let i=0;i<4;i++){const h=levels[i]+2.05;wallPanel(trimSet,at(left[0]+.1),at(left[1]-.1),h+1.55,h+2.35,'#e6e3dc',.07);wallPanel(trimSet,at(left[0]+.1),at(left[1]-.1),h-.4,h+1.5,'#86a2aa',.05);if(i)wallPanel(trimSet,at(right[0]+.1),at(right[1]-.1),levels[i]-.4,levels[i]+.4,'#e6e3dc',.07)}
-    wallPanel(trimSet,at(max(0,s-.45)),at(min(l,s+.45)),y,reach+2.1,'#c9dde0',.1);
-  });
+// Granoff Center, by Diller Scofidio + Renfro: folded zinc round a wall of glass that faces the Lindemann across The
+// Walk. The building is split down the middle and one half has slipped half a storey, floors, roof and all. After a
+// photograph from Olive Street.
+function granoffCenter(hall){
+  const {set,trimSet,floor:F,wall,name}=hall,zinc=hall.color,pale='#7b8086',dark='#33363b',white='#dfe2df',mullion='#2c3338';
+  const run=(x,z,X,Z,out)=>{const l=hypot(X-x,Z-z),ux=(X-x)/l,uz=(Z-z)/l;return {l,P:(t,o=0)=>[x+ux*t+out*-uz*o,z+uz*t+out*ux*o],on:out<0}};
+  // t runs along each side from the corner by The Walk (from Olive Street on the glass side), o outwards.
+  const W=run(155.1,-232,156.2,-198.8,1),N=run(155.1,-232,180,-232.9,-1),S=run(156.2,-198.8,180.8,-199.6,1);
+  const ends=(k,t,T_,o)=>k.on?[k.P(t,o),k.P(T_,o)]:[k.P(T_,o),k.P(t,o)];
+  const slab=(k,t,T_,from,to,low,high,c)=>{const [a,b]=ends(k,t,T_,to),[d,e]=ends(k,t,T_,from);prism(trimSet,[a,b,e,d],F+low,F+high,c);skyTint.set(c).multiplyScalar(.8);roofFace(trimSet,[a,b,e,d].map(([x,z])=>[x,F+low,z]),skyTint)};
+  const panel=(k,t,T_,low,high,c,o=.05)=>{const [a,b]=ends(k,t,T_,0);wallPanel(trimSet,a,b,F+low,F+high,c,o)};
+  // Tall panes between fine mullions; the upper ones mirror clouds and sky.
+  const glass=(t,T_,o,low,high,n,tones,turn=0)=>{
+    const [a,b]=ends(W,t,T_,o);hallWall(set,a,b,F+low,F+high,mullion,0,null);
+    for(let i=0;i<n;i++){const v=(sin(i*.9+turn)+sin(i*2.3+turn*3))*.25+.5,w=(T_-t)/n,h=high-low,cut=low+h*clamp(.35+v*.5,.2,.85),at=t+i*w;
+      panel(W,at+.05,at+w-.05,low+.08,cut,tones[0],o+.03);panel(W,at+.05,at+w-.05,cut,high-.08,tones[1+(i+turn)%2],o+.03)}
+  };
+  const cool=['#5f8794','#94bccb','#a9cedb'],deep=['#49707c','#7199a6','#83abb6'],warm=['#c9a56c','#8fa9a4','#a5b8ae'];
+  const mid=16.9,L=W.l;
+  // ---------- The two halves above the common storeys
+  const M=W.P(mid),q=hall.q,[NE,NE2,E1,E2,SE2,SE,SW,NW]=q,seam=lerp(E1[1],E2[1],.66),E=[lerp(E1[0],E2[0],.66),seam],north=[NE,NE2,E1,E,M,NW],south=[E,E2,SE2,SE,SW,M];
+  for(const [o,high] of [[north,16.9],[south,14.5]]){
+    eachEdge(o,(a,b)=>hallWall(set,a,b,F+12.28,F+high,zinc,3));capRoof(set,o,F+high-.1,'#77736f');moulding(trimSet,o,F+high-.12,F+high+.1,.1,pale);skyWall(o,wall.base,F+high,name);
+  }
+  // ---------- The half by Olive Street
+  glass(.3,mid,.06,-.4,4.1,11,deep,1);
+  for(const [i,low] of [[2,1.6],[5,.2],[6,2]])panel(W,.35+i*1.509,.25+(i+1)*1.509,low,3.9,'#c4b184',.1); // Lit rooms behind.
+  panel(W,5.0,6.2,.2,2.9,'#e8e4d6',.11);panel(W,5.15,6.05,1.4,2.7,'#3f8f8a',.12); // A poster on the glass.
+  glass(.05,mid,1.1,4.5,8.05,13,cool,2);
+  slab(W,-.55,mid+.1,0,1.18,4.1,4.55,zinc);slab(W,-.55,mid+.25,0,1.55,8.05,8.3,pale);slab(W,-.55,mid+.25,0,1.3,8.3,8.55,zinc);
+  slab(W,-.55,.05,0,1.18,4.1,8.3,zinc);slab(W,mid-.1,mid+.12,0,1.12,4.1,8.3,zinc);
+  glass(.3,mid,.1,8.55,12.1,13,cool,3);slab(W,0,mid,0,.24,12.05,12.5,white);glass(.3,mid,.1,12.5,16,13,cool,5);
+  slab(W,-.1,mid+.1,0,.5,15.95,16.25,pale);slab(W,-.2,mid+.35,-.3,.95,16.25,17.05,zinc);
+  for(const [a,b] of [[-.1,.32]])slab(W,a,b,0,.35,8.5,16.2,zinc);
+  slab(W,-.05,.3,0,.2,-1,4.1,zinc);
+  // ---------- The half that has slipped down
+  glass(mid+.2,28.4,.06,2.7,6.15,9,deep,4);glass(mid+.2,L-.4,.1,6.6,10,12,cool,6);slab(W,mid+.1,L,0,.24,9.95,10.35,white);glass(mid+.2,L-.4,.1,10.35,13.7,12,cool,8);
+  slab(W,mid+.1,L+.1,0,.5,13.6,13.9,pale);slab(W,mid-.35,L+.2,-.3,.95,13.9,14.65,zinc);
+  slab(W,mid,L+.1,0,.95,6.1,6.32,pale);slab(W,mid,L+.1,0,.75,6.32,6.65,zinc);slab(W,L-.4,L,0,.35,-2,13.9,zinc);
+  // Under it one looks down into the auditorium, below a thin canopy.
+  glass(mid+.2,28,.06,-1.9,2.25,8,warm,2);slab(W,mid+.1,28.6,0,1.5,2.25,2.5,white);
+  // A leaning pier of zinc closes that side.
+  const lean=(o)=>[[26.6,-2.2],[L,-2.2],[L,6.1],[28.4,6.1]].map(([t,y])=>{const [x,z]=W.P(t,o);return [x,F+y,z]}),f=lean(.7),b=lean(0);
+  skyTint.set('#6a6f75');roofFace(trimSet,[f[1],f[0],f[3],f[2]],skyTint);skyTint.set(dark);roofFace(trimSet,[f[0],b[0],b[3],f[3]],skyTint);
+  for(let i=1;i<6;i++){const y=-2.2+i*1.4,t=26.6+(y+2.2)*.217;panel(W,t+.05,L-.05,y,y+.05,dark,.72)}
+  // The seam between them.
+  slab(W,mid-.02,mid+.2,0,.3,-1.4,16.2,white);
+  // ---------- Folded zinc on the street sides: thin blades above, plain sheets with joints between, blades again below
+  for(const [k,T_,crown,split] of [[N,N.l,16.9,0],[S,S.l,14.5,-2.1]]){
+    slab(k,-.05,T_,-.05,.55,4.1+split,8.45+split,'#5b5f65');for(const y of [5.2,6.3,7.4])panel(k,0,T_,y+split,y+split+.05,dark,.57);for(let t=3.1;t<T_;t+=3.1)panel(k,t,t+.05,4.15+split,8.4+split,dark,.57);
+    for(let y=9+split;y<crown-1.1;y+=.62)slab(k,1.6,T_+.05,0,.13+.17*abs(sin(y*2.7)),y,y+.2,'#6a6e74');
+    for(let y=.5+split;y<4+split;y+=.55)if(F+y>-1.7)slab(k,.6,T_,0,.12+.12*abs(sin(y*3.3)),y,y+.18,'#62666c');
+    slab(k,-.4,T_+.1,-.2,.5,crown-.75,crown+.12,zinc);
+  }
+  // ---------- The doors: a white one by the corner, and the wooden pair in its white frame
+  const doors=(t,w,leaf,pane)=>{slab(W,t-w/2-.24,t+w/2+.24,0,.42,-.6,2.75,white);panel(W,t-w/2,t+w/2,-.05,2.5,leaf,.44);const n=w>1.5?2:1;for(let i=0;i<n;i++){const c=t-w/2+(i+.5)*w/n;panel(W,c-w/n*.33,c+w/n*.33,.25,2.25,pane,.46);panel(W,c+(i?-1:1)*w/n*.4-.03,c+(i?-1:1)*w/n*.4+.03,.85,1.45,'#d8dad6',.47)}};
+  doors(13.2,2.1,'#9a5a34','#c98f56');doors(1.9,.95,'#e9ebe7','#6f98a4');
+  const [x,z]=W.P(13.2,.42),nx=-W.P(0,-1)[0]+W.P(0,0)[0],nz=W.P(0,0)[1]-W.P(0,-1)[1];
+  hall.porch={x,z,nx,nz,ux:-nz,uz:nx}; // Level with the walk: no steps to mark.
+  for(const t of [13.2,1.9])kept.push([...W.P(t,3),2.6]);
+  // Up high it can be landed on, and it lets walkers pass below.
+  const lip=(t,T_,o,low,high)=>{const [a,b]=ends(W,t,T_,o),[d,e]=ends(W,t,T_,0);solidPart([a,b,e,d],F-2,high+2).underside=low+2};
+  lip(-.5,mid,1.2,4.1,8.5);
 }
 // Robinson Hall: the old library's eight sides, slate roofs and lantern.
 function robinsonDome(hall){
@@ -470,6 +482,89 @@ function brownShield(c,x,y,s){
   c.beginPath();c.moveTo(x-s*.75,y-s*.7);c.lineTo(x+s*.75,y-s*.7);c.lineTo(x+s*.75,y+s*.35);c.quadraticCurveTo(x+s*.6,y+s,x,y+s*1.3);c.quadraticCurveTo(x-s*.6,y+s,x-s*.75,y+s*.35);c.fill();
   c.fillStyle='#b3262a';c.fillRect(x-s*.12,y-s*.62,s*.24,s*1.75);c.fillRect(x-s*.67,y+s*.02,s*1.34,s*.24);
   c.fillStyle='#432420';for(const u of [-1,1])for(const v of [-.42,.42])c.fillRect(x+u*s*.4-s*.18,y+s*.12+v*s-s*.11,s*.36,s*.2);
+}
+// The Watson CIT: Cambridge Seven's building of 1988. Two brick wings with tan blocks step down to a glass cube at the corner
+// by the Sciences Park, its lower corner cut away over the doors, and glass climbs back from it between them. From photographs
+// of that corner (2006 to 2020) and of the corner on Brook Street; the other two sides follow them, which is a guess.
+function watsonCenter(hall){
+  const {set,trimSet,floor:F,wall,name}=hall,U=37.8,V=46.5,cube=8.6,cutAway=4.2,brick=hall.color,tan='#cfa77e',white='#e9e8e1',dark='#23292d',frame='#3c2f2a',S=(u,v)=>[291.8+.9995*u-.03*v,-40.1-.0316*u-.9995*v];
+  // The four sides: t runs along each from the corner of the cube, or from its nearer end, and o outwards.
+  const sides={w:[(t,o=0)=>S(-o,t),V,true],s:[(t,o=0)=>S(t,-o),U,false],n:[(t,o=0)=>S(t,V+o),U,true],e:[(t,o=0)=>S(U+o,t),V,false]};
+  const ends=(k,t,T_,o)=>{const [P,,on]=sides[k];return on?[P(t,o),P(T_,o)]:[P(T_,o),P(t,o)]};
+  const panel=(k,t,T_,low,high,c,o=.07)=>{const [a,b]=ends(k,t,T_,0);wallPanel(trimSet,a,b,F+low,F+high,c,o)};
+  const row=(k,t,T_,y,n,w,h,o=0)=>{const [a,b]=ends(k,t,T_,o+.045),l=T_-t;hallWall(set,a,b,F+y-.15,F+y+h+.15,brick,1,{kind:'punched',trim:frame,bay:l/n,count:n,w,h,sill:.15,floor:h+.3,tone:4})};
+  // Mirrored panes in a dark grid: `n` times three across and `m` high.
+  const glass=(a,b,low,high,n,m,tone=4)=>{const f=(high-low)/m;hallWall(set,a,b,low,high,dark,0,{kind:'ribbon',trim:dark,bay:3,count:n,w:99,h:f*1.24,sill:-f*.12,floor:f,tone})};
+  // The upper panes mirror the sky, in slanting bands.
+  const sky=(a,b,low,high,n,m,turn=0)=>{const f=(high-low)/m,at=k=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k)];for(let i=0;i<n;i++)for(let j=0;j<m;j++){const v=(i+j*1.4+turn)%7;if(v>4.6)continue;wallPanel(trimSet,at((i+.08)/n),at((i+.92)/n),low+f*(j+.09),low+f*(j+.91),v<1.5?'#a9cfe6':v<3?'#7fb2d4':'#5f95bd',.03)}};
+  const beam=(q,low,high,c=white)=>prism(trimSet,q,low,high,c),stud=(u,v,k,low,high)=>beam([S(u-k,v-k),S(u-k,v+k),S(u+k,v+k),S(u+k,v-k)].reverse(),low,high);
+  // ---------- The wings, in three steps to each side of the glass
+  const ell=(k,u,v)=>[S(0,k),S(0,v),S(u,v),S(u,0),S(k,0),S(k,k)],tiers=[[cube,U,V,11.2,13.3],[12.4,U,V,13.3,16.5],[16.4,U-5,V-5,16.5,19.7]];
+  for(const [k,u,v,low,high] of tiers){
+    const q=ell(k,u,v);eachEdge(q,(a,b)=>hallWall(set,a,b,F+low-.02,F+high,brick,1));capRoof(set,q,F+high-.12,'#9d958a');moulding(trimSet,q,F+high-.1,F+high+.12,.1,'#6d4436');
+  }
+  skyWall(ell(tiers[1][0],U,V),wall.base,F+16.5,name);skyWall(ell(tiers[2][0],U-5,V-5),wall.base,F+19.7,name);
+  const loft=[S(20,20),S(20,33),S(30,33),S(30,20)];eachEdge(loft,(a,b)=>hallWall(set,a,b,F+19.5,F+22.2,tan,1));capRoof(set,loft,F+22.1,'#9d958a');moulding(trimSet,loft,F+22,F+22.3,.1,'#6d4436');
+  for(const k of 'wsne'){
+    const [P,long]=sides[k],street='ne'.includes(k),from=street?0:cube,far=long-5,back=street?-5:0; // The top storey stands back from the streets.
+    // Belts of tan brick over the first, second and third rows, and the pale top storey with its brick squares.
+    for(const [y,h] of [[3.6,.26],[7.7,.3],[10.75,.36]])panel(k,from,long,y,y+h,tan);
+    panel(k,street?0:12.4,long,14.35,14.75,tan);panel(k,street?0:16.4,far,17.15,19.6,tan,back+.06);
+    for(let t=(street?0:16.4)+2.6;t<far-1.5;t+=5.2)panel(k,t,t+1.1,18,19,brick,back+.09);
+    for(const t of street?[0,far-1.5]:[16.4,far-1.5])panel(k,t,t+1.5,18.1,19.6,brick,back+.09);
+    // Tan corners on the lower steps.
+    if(!street){panel(k,cube,cube+1.4,11.1,13.2,tan,.08);panel(k,12.4,13.8,14.7,16.4,tan,.08)}
+    panel(k,long-1.5,long,14.7,16.4,tan,.08);
+    // Rows of windows: large squares below, narrow ones in strips above.
+    const a=street?1.6:cube+2,m=street?10:7,step=(long-1.2-a)/m;
+    for(let i=0;i<m;i++){
+      const t=a+(i+.5)*step,ground=elevation(...P(t,.6))-F;
+      if(!street&&ground<.7)row(k,t-1.1,t+1.1,1.05,1,1.85,2.2);
+      if(ground<4.6)row(k,t-1.1,t+1.1,5,1,1.85,2.2);
+      panel(k,t+step/2-.35,t+step/2+.35,8.05,8.75,tan);
+    }
+    for(let i=0,n=round((long-a)/5);i<n;i++){const t=lerp(a,long-.8,i/n),w=(long-.8-a)/n;row(k,t+.2,t+w-.4,8.85,2,1.05,1.5);panel(k,t+w-.62,t+w-.02,11.15,12,tan)}
+    {const t=street?1.4:14.2,n=round((long-1.6-t)/2.6);row(k,t,long-1.6,12.25,n,1.2,1.6);for(let i=1;i<n;i+=2){const c=t+i*(long-1.6-t)/n;panel(k,c-.4,c+.4,12.6,13.4,tan)}}
+    {const t=street?1.4:18.2;row(k,t,far-1.6,15.2,round((far-1.6-t)/2.6),1.2,1.6)}
+    // Shallow piers with tan caps on the lower storeys.
+    if(!street)for(let i=0;i<4;i++){const t=i?a+2*i*step-.55:cube+.05,[A,B]=ends(k,t,t+1.1,.3),q=[A,B,...ends(k,t,t+1.1,0).reverse()];for(let e=0;e<4;e++)if(e!==2)hallWall(set,q[(e+4)%4],q[(e+1)%4],min(elevation(...A),F)-.6,F+7.75,brick,1);beam(q,F+7.7,F+7.95,tan)}
+  }
+  // ---------- The cube
+  const o=-.35,eave=F+5.2,crown=F+11.2;
+  for(const k of 'ws'){
+    const n=2,at=(t,T_)=>ends(k,t,T_,.35);
+    {const [a,b]=at(o,cube);glass(a,b,eave,crown,3,4,4);sky(a,b,eave,crown,9,4,k==='w'?0:3)}{const [a,b]=at(cutAway,cube);glass(a,b,F-.1,eave,2,4,0);sky(a,b,F+2.6,eave,6,2,k==='w'?2:5)}
+    for(const [t,low] of [[cutAway,F-.1],[cube,F-.1]]){const [a,b]=ends(k,t-.15,t+.15,0),q=[...ends(k,t-.15,t+.15,.44),b,a];beam(q,low,crown)}
+    for(const [y,h] of [[eave-.05,.34],[crown-.2,.4]]){const [a,b]=ends(k,o,cube+.15,0);beam([...ends(k,o-.09,cube+.15,.44),b,a],y,y+h)}
+  }
+  stud(o+.08,o+.08,.17,eave-.05,crown+.2);capRoof(set,[S(o,o),S(o,cube),S(cube,cube),S(cube,o)],crown+.12,'#b9bcb8');
+  skyTint.set('#d9ccb2');roofFace(trimSet,[S(o,cutAway),S(cutAway,o),S(o,o)].map(([x,z])=>[x,eave-.04,z]),skyTint);
+  solidPart([S(o,cutAway),S(cutAway,o),S(o,o)],F-1,12.2).underside=6.1;
+  // Glass steps up behind it, each a little further back.
+  for(let i=1;i<6;i++){
+    const u=1.95*i,k=u+5.6+i*.35,q=[S(u,u),S(u,k),S(k,k),S(k,u)],low=crown+(i-1)*1.35,high=crown+i*1.35;
+    eachEdge(q,(a,b)=>{glass(a,b,low,high,2,1,4);sky(a,b,low,high,6,1,i*2)});moulding(trimSet,q,high-.2,high+.12,.1,white);capRoof(set,q,high+.08,'#c9ccc8');for(const [a,b] of [[u,u],[u,k],[k,u]])stud(a,b,.12,low,high);
+  }
+  // ---------- The doors under it: three white leaves between tall panes, and the name above them
+  const nx=-.685,nz=.7286,[dx,dz]=S(cutAway/2,cutAway/2),f=(u,v=0)=>[dx+nz*u+nx*v,dz-nx*u+nz*v],flat=(u,U_,low,high,c,v)=>wallPanel(trimSet,f(U_,v),f(u,v),F+low,F+high,c,0),post=(u,U_,low,high,v=.1,c=white)=>beam([f(U_,-.05),f(u,-.05),f(u,v),f(U_,v)],F+low,F+high,c);
+  flat(-2.97,2.97,-.1,5.25,'#1f3038',.02);flat(-2.97,2.97,3.45,5.2,'#3e5c68',.03);
+  for(const u of [-2.9,-1.85,1.85,2.9])post(u-.07,u+.07,-.1,3.4);for(const u of [-1.85,0,1.85])post(u-.05,u+.05,3.4,5.2,.08);post(-2.97,2.97,3.36,3.5);
+  post(-1.85,1.85,2.62,3.36,.14);post(-1.85,1.85,2.24,2.32,.12);
+  for(let i=-1;i<2;i++){const c=i*1.18;flat(c-.56,c+.56,.02,2.24,white,.09);flat(c-.4,c+.4,.98,2.08,'#20343d',.11);flat(c-.4,c+.4,.16,.82,'#20343d',.11);flat(c+.42,c+.47,.95,1.25,dark,.12);for(const s of [-1,1])post(c+s*.59-.05,c+s*.59+.05,0,2.62,.13)}
+  const [sx,sz]=f(0,.15),sign=group(campus,sx,0,sz,atan2(nx,nz));sign.userData.base=0;
+  sheetPlane(sign,sheetFace(640,126,(c,w,h)=>{c.fillStyle='#dfe0d9';c.fillRect(0,0,w,h);c.fillStyle='#565c5e';c.textAlign='center';c.font='bold 43px Georgia,serif';c.fillText('Thomas J. Watson, Sr.',w/2,52);c.fillText('Center for Information Technology',w/2,103,w-30)}),0,F+2.99,0,3.5,.69);
+  hall.porch={x:dx,z:dz,nx,nz,ux:-nz,uz:nx};markDoor(sign,3.2,2.2);kept.push([...f(0,3.4),3.4]);
+  // ---------- The terrace: broad steps round its corner towards the park, and a rail where the ground falls away
+  const L=-3.2,W=-5.8,R=14.4,deck=(l,w,r,n)=>[S(l,w),S(l,n),S(r,n),S(r,w)].reverse(),stone='#cbbfa9',rail='#7d978c',low=-10.2;
+  for(let i=5;i--;)tread(trimSet,deck(L-i*.38,W-i*.38,i?4:R,i?0:.1),low,F-.02-i*.16,i%2?'#bdb09a':stone);
+  tread(trimSet,[S(L,.1),S(L,cube),S(.1,cube),S(.1,.1)],low,F-.02,stone);
+  skyTint.set('#b4715a');for(const [a,b,c,d] of [[L+.5,W+.5,R-.5,W+.75],[L+.5,W+.5,L+.75,cube]])roofFace(trimSet,deck(a,b,c,d).map(([x,z])=>[x,F-.005,z]),skyTint);
+  const fence=line=>{for(let i=0;i<line.length-1;i++){
+    const [a,b]=[S(...line[i]),S(...line[i+1])],l=hypot(b[0]-a[0],b[1]-a[1]),at=axes(a[0],a[1],(b[0]-a[0])/l,(b[1]-a[1])/l),n=round(l/1.9);
+    for(let k=0;k<=n;k++)beam(oblong(at,k*l/n-.04,k*l/n+.04,-.04,.04),F-.1,F+1.02,rail);for(let y=.22;y<1.1;y+=.26)beam(oblong(at,0,l,-.028,.028),F+y-.03,F+y+.03,rail);solidPart(oblong(at,0,l,-.07,.07),low,F+1-low);
+  }};
+  fence([[4.15,W+.12],[R-.12,W+.12],[R-.12,-.1]]);
+  for(const [u,v] of [[4.1,W],[L,.12]]){const a=S(u,v),out=u>0?[S(u,v-1.7),S(u,v-1.7)]:[S(u-1.7,v),S(u-1.7,v)];const [b]=out,m=[F+.95,F+.2];skyTint.set(rail);roofFace(trimSet,[[a[0],m[0],a[1]],[b[0],m[1],b[1]],[b[0],m[1]-.08,b[1]],[a[0],m[0]-.08,a[1]]],skyTint);for(const [p,y] of [[a,m[0]],[b,m[1]]])beam(oblong(axes(...p),-.035,.035,-.035,.035),F-1,y,rail)}
 }
 // 85 Waterman Street: a greenhouse with a sloping glass roof all along the top.
 function greenhouse(hall){

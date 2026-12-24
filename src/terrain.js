@@ -4,6 +4,9 @@ const [mapWest,mapNorth,mapEast,mapSouth]=campusData.bounds, {cell:groundCell,nx
 const riverLevel=campusData.water/10;
 const heights=new Float32Array(groundX*groundZ);
 campusData.ground.reduce((h,d,i)=>{h+=d;heights[i]=h/10;return h},0);
+// The survey is smoothed over 10 m. Between the halls of Pembroke the walk to Andrews Commons lies in a hollow: [x, z, height].
+for(const [x,z,y] of [[100,-450,4.9],[110,-450,4.9],[120,-450,5.9],[90,-440,7],[100,-440,5.1],[110,-440,5.1],[120,-440,6.8],[90,-430,7.1],[100,-430,5.5],[110,-430,5.4],[120,-430,6.7],[100,-420,5.7],[110,-420,5.4],[120,-420,6.1],[120,-410,5]])
+  heights[(z-mapNorth)/groundCell*groundX+(x-mapWest)/groundCell]=y;
 // Points as a flat [x,z,x,z,…] array in metres.
 function unpack(list){
   const out=new Float32Array(list.length);let x=0,z=0;

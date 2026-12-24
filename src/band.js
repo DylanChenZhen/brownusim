@@ -190,7 +190,7 @@ function stadiumScene(){
   const stadium=new T.Scene();
   const r={scene:stadium,geometry:group(stadium),effect:group(stadium),band:true};
   const savedSeed=seed;
-  try{seed=1925;stadiumSet(r)}finally{seed=savedSeed}
+  try{seed=1925;stadiumSet(r,true)}finally{seed=savedSeed}
   r.line=recruitBand(r,bandCount);
   return r;
 }

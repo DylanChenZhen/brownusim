@@ -69,7 +69,7 @@ def run(page,errors):
     far=js("""names=>{const out=[],from={x:4.6,z:0};
         for(const n of names){const h=sim.hallPlans.get(n),s=h?.porch||h?.spot;if(!s){out.push([n,'no door']);continue}
             const door={x:s.x+s.nx*4.5,z:s.z+s.nz*4.5};let goal=null;
-            for(const d of [4.5,5.5,6.5,3.6,8])for(const u of [0,1.2,-1.2]){const x=s.x+s.nx*d+s.ux*u,z=s.z+s.nz*d+s.uz*u;if(!goal&&!sim.isBlocked(x,z,.6))goal={x,z}}
+            for(const d of [4.5,5.5,6.5,3.6,8,11]) /* The last is the foot of the CIT's steps. */ for(const u of [0,1.2,-1.2]){const x=s.x+s.nx*d+s.ux*u,z=s.z+s.nz*d+s.uz*u;if(!goal&&!sim.isBlocked(x,z,.6))goal={x,z}}
             if(!goal){out.push([n,'blocked']);continue}
             const way=sim.findWay(from,goal,.78),end=way.at(-1);let bad=0,long=0;
             for(let i=1;i<way.length;i++){const a=way[i-1],b=way[i],l=Math.hypot(b.x-a.x,b.z-a.z);long+=l;for(let k=0;k<l;k+=.6)if(sim.isBlocked(a.x+(b.x-a.x)*k/l,a.z+(b.z-a.z)*k/l,.4))bad++}

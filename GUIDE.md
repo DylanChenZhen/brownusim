@@ -4,7 +4,7 @@
 
 **The title page.** Choose **Play** or press **Enter** (A on a controller). The camera draws back behind Bruno, and any key or tap skips that move. **Customize Bruno** opens the dressing room, and he wears the result when you come back. The six small pictures choose the season and the hour you begin in. Move between buttons with Tab, the arrow keys, the D-pad or the stick. When you return another day, **Continue** starts on the Main Green, with your last find and progress noted below it. To see the page again, open **Settings → Title screen**. **Continue** then takes you back to the spot you left.
 
-You arrive on the Main Green facing the red-brick façade of University Hall. Look up for the cupola and try a few steps down the path. There’s no required order.
+You arrive on the Main Green facing the granite tower of Sayles Hall. Turn round for the red-brick façade of University Hall and its cupola. There’s no required order.
 
 ## First visit
 
@@ -98,9 +98,13 @@ The Main Green has its loose chairs: low Adirondack chairs in charcoal and cardi
 
 On foot, step up to the curb as a bus or the Brown shuttle comes along. Press **F** or tap **Catch the bus** to flag it down. Bruno rides on the roof. Look around freely, and press **F** or **Space** to get off at the next safe spot. Set a waypoint and the driver turns toward it where the streets allow, then stops close by. Buses show on the small map. They need ambient motion, which you can switch on in Settings.
 
+## Visit Brown Stadium
+
+Search the map for **football field**, or take the shuttle beside the athletic center. Walk the turf and the track, then go up the steps by the wall and climb an aisle to the press box. Press **F** to kick a field goal: once to line up, once to hold the direction and once to kick. The longer the arrow, the farther the ball goes, but at full stretch it slips off his foot. Each good kick moves the ball back five yards, up to 60, and brings some wind.
+
 ## Lead the Brown Band
 
-Select **Events → Brown Band** or choose the stadium trip at Ittleson Quad or the Nelson Fitness Center. Brown’s [student-led band](https://www.brown.edu/news/2024-11-14/brown-band) is a [scatter band](https://brownband.org/about-us/). Its musicians run out to form pictures at halftime. The game’s [Brown Stadium](https://brownbears.com/facilities/brown-stadium/4) is a separate set with original music and four starting formations.
+Select **Events → Brown Band** or choose the stadium trip at Ittleson Quad, the Nelson Fitness Center or the stadium shuttle. Brown’s [student-led band](https://www.brown.edu/news/2024-11-14/brown-band) is a [scatter band](https://brownband.org/about-us/). Its musicians run out to form pictures at halftime. The game’s [Brown Stadium](https://brownbears.com/facilities/brown-stadium/4) is a separate set, off the edge of the map, with original music and four starting formations.
 
 | Action | Keyboard | Controller |
 | --- | --- | --- |
@@ -153,7 +157,7 @@ After six pictures, select **Make my campus poster → Save poster**. The 1840 �
 
 **Journal → The bear hunt** gives directions to [four campus sculptures](https://www.brown.edu/news/2023-07-24/bruno). Approach each on the ground, then use its prompt. The fourth discovery unlocks the gold jersey. On the Main Green, wave near the two students passing a disc to join in. The first throw comes to Bruno. After that, run to the ring on the grass before the disc comes down. A double ring means a high throw: jump for it. Throws get longer and faster, and your longest rally earns a medal.
 
-**Journal → Carberry’s cracked pots** is a hunt for 24 pots mislaid by Josiah Carberry, Brown’s fictional professor of psychoceramics. Eighteen are on the ground and six are on roofs, which you can reach by swinging or gliding. Walk into a pot to pick it up. Choose a clue to set a waypoint to the neighborhood, then listen: the coins inside clink faster and higher as you get closer, and a message says when you are warm or hot. A brown dot shows on the map only when a pot is right by you. The professor sends round spectacles after six pots, a bow tie after 14 and his bowler hat after all 24.
+**Journal → Birbs** is a hunt for 24 crocheted ducks, a tribute to the students of @birbsatbrown who have hidden real ones around campus since 2023. No two are alike: look for the wizard, the penguin and the bee. Eighteen sit on the ground and six on roofs, which you can reach by glider or by swinging. A chirp gets quicker and higher as you come closer. Their makers send clothes for Bruno after 6, 14 and all 24.
 
 **Journal → Dressing room** changes Bruno from his fur to his feet: 14 coats, markings, ears, build, eyes, eleven tops in 12 colors with a number from 0 to 99, hats, glasses, things for his neck, back, paw and feet, and the color of his bike, cart and glider. Drag the picture or use its slider to turn him around. **Surprise me** picks a look, **Classic** goes back to the first one, and **Looks** keeps three to change between. Arrow keys, or LB and RB, move between the pages. Nearly everything is there from the start; the few things that are earned name what unlocks them. Other players see the whole look.
 
@@ -169,7 +173,7 @@ On a controller, open **Settings → Make a postcard**. Use the right stick to l
 
 ## Look up
 
-The campus is drawn like a page of an animator’s sketchbook: flat color, a nearly dry black pen and a few leaning strokes for shade. The sky follows the clock and the season. Choose the clock, then try these:
+The campus is drawn like a page of an animator’s sketchbook: flat color, a nearly dry black pen and a few leaning strokes for shade. The sky follows the clock and the season. A day passes in four minutes. To hold a time of day, choose the clock and turn off **Day cycle**. Then try these:
 
 - **Dawn and sunset.** Glide up over the Main Green at about 6:30 AM or 6 PM and turn away from University Hall for a large red sun, low behind the clouds.
 - **A spring afternoon.** Between half past three and six, a rainbow stands over University Hall.

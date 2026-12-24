@@ -6,9 +6,14 @@ sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-46,right:46,bottom:-46,top:46,near:.5,far:235});
 sun.shadow.bias=-.00022;sun.shadow.normalBias=.046;
 scene.fog=new T.FogExp2('#ffe4c5',.004);
-// Fast devices see as far as downtown; from high up the air is clearer still.
+// Fast devices see as far as downtown; from high up the air is clearer still. The haze lies low: see fog_vertex in engine.js.
 let haze=.0039;
-const clearAir=()=>{scene.fog.density=haze*(detailLevel()==='Low'?.8:lerp(.4,.3,clamp(player.y/70,0,1)))};
+const clearAir=()=>{
+  const k=detailLevel(),high=clamp(player.y/70,0,1);
+  scene.fog.density=haze*({Low:.8,Medium:.65,High:lerp(.5,.38,high)}[k]??lerp(.52,.4,high));
+};
+// How far there is anything to see: from here on the haze leaves less than one part in a hundred of a thing's colour.
+const hazeEnd=()=>2.25/scene.fog.density;
 // Sun offsets through the day: the three art-directed morning, midday and evening
 // angles, low light at dawn and dusk, and a dim moon from the other side at night.
 const moon=[-52,64,-38],sunPath=[[0,moon],[2.5,moon],[6,[60,18,-50]],[8,[68,42,-43]],[10.5,[68,42,-43]],[12,[75,72,31]],[16,[75,72,31]],[17.75,[83,34,13]],[19.5,[84,17,17]],[22.5,moon],[24,moon]];
@@ -59,9 +64,10 @@ function adaptQuality(dt){
   else return;
   a.last=a.time;a.skip=true;resize();
 }
+// Medium keeps the ink and the shadows of High, with fewer pixels, a smaller shadow map and a shorter far view.
 // A new quality choice starts Auto again from full resolution; shadows turned off by it stay off.
 function qualityChanged(){Object.assign(adaptive,{scale:1,span:0,frames:0,slow:0,fast:0,wait:8,skip:true});resize()}
-const baseRatio=(w=innerWidth)=>prefs.quality==='High'?min(devicePixelRatio,2):prefs.quality==='Low'?min(.86,900/w):min(devicePixelRatio,1.55,2000/w);
+const baseRatio=(w=innerWidth)=>prefs.quality==='High'?min(devicePixelRatio,2):prefs.quality==='Low'?min(.86,900/w):prefs.quality==='Medium'?min(devicePixelRatio,1.1,1600/w):min(devicePixelRatio,1.55,2000/w);
 function resize(){
   $('plan')?.redraw?.();
   const w=innerWidth,h=innerHeight,base=baseRatio(w),auto=prefs.quality==='Auto';
@@ -74,7 +80,7 @@ function resize(){
   if(mobileFlags)mobileFlags.visible=w/h<.83;
   // The shadow map depends on neither the resolution nor the window's shape: redraw it only when shadows are
   // switched or resized. three.js doesn't notice a switch by itself, so materials pick their shader again.
-  const shadows=prefs.quality==='High'||auto&&!adaptive.noShadows,size=prefs.quality==='Auto'&&touch?1024:2048;
+  const medium=prefs.quality==='Medium',shadows=prefs.quality==='High'||medium||auto&&!adaptive.noShadows,size=medium||auto&&touch?1024:2048;
   if(renderer.shadowMap.enabled!==shadows){
     renderer.shadowMap.enabled=shadows;renderer.shadowMap.needsUpdate=true;
     for(const s of new Set([scene,playScene()]))s.traverse(o=>{if(o.material)o.material.needsUpdate=true});
@@ -136,8 +142,8 @@ function updateCamera(){
     if(wall.underside&&max(anchor.y+arm.y,atY)<wall.base+wall.underside-.26)continue;
     if(wall.whole&&wall.underside){const u=underCeiling(wall,anchor,arm,start);if(u<1)limit=min(limit,max(.025,u-.025));continue}
     if(state.mode===SWING&&(wall.roof||!wall.cameraTop)){
-      for(let u=start;u<=1;u+=.04){
-        const x=anchor.x+arm.x*u,z=anchor.z+arm.z*u;
+      for(let i=0,n=Math.ceil((1-start)/.04);i<=n;i++){
+        const u=min(1,start+i*.04),x=anchor.x+arm.x*u,z=anchor.z+arm.z*u;
         if(!touching(wall,x,z,.24))continue;
         if(anchor.y+arm.y*u<webTop(wall,x,z)+.28){limit=min(limit,max(.025,u-.035));break}
       }
@@ -292,7 +298,7 @@ function airMotion(){
 }
 let lastClockMinute=-1,stepTimer=0,chirpTimer=3;
 function tickClock(dt){
-  if(!state.clock||state.activity)return;
+  if(!prefs.clock||state.activity||state.photo||state.title)return;
   const prev=floor(state.hour);
   state.hour=(state.hour+dt*.1)%24;
   const minute=floor(state.hour*60);

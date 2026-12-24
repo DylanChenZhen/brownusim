@@ -287,7 +287,7 @@ def interface(page,js,press):
     press('1')
     press('m')
     legend=js("[...document.querySelectorAll('.mapLegend li')].map(l=>l.textContent)")
-    assert legend==['Landmark','Visited','Bear statue','Bear found','Cracked pot','Waypoint','You'],legend
+    assert legend==['Landmark','Visited','Bear statue','Bear found','Birb','Waypoint','You'],legend
     press('Escape')
     js("window.locMut=0;new MutationObserver(m=>locMut+=m.length).observe(document.getElementById('location'),{childList:true,subtree:true,characterData:true})")
     js("sim.updateLocation();sim.updateLocation()")
@@ -328,10 +328,13 @@ def sun(js):
     assert offset(6.2)[1]<offset(8)[1]<offset(13)[1] and offset(19.6)[1]<offset(17.75)[1] and offset(1)[0]<0
     offset(15.5)
     # A running clock refreshes shadows every quarter hour; the box follows the view.
-    js("sim.state.clock=true")
+    # Time passes by default: a day in four minutes. Switched off, it stays off.
+    assert js("[{},{clock:false},{clock:1}].map(o=>sim.sanitize(o).clock)")==[True,False,True]
+    js("sim.state.hour=15;sim.tickClock(1)");assert js("sim.state.hour")==15
+    js("sim.prefs.clock=true;sim.tickClock(1)");assert abs(js("sim.state.hour")-15.1)<1e-9
     at=offset(17)
     assert offset(17.2)==at and offset(17.3)!=at,'clock threshold'
-    js("sim.state.clock=false")
+    js("sim.prefs.clock=false")
     ahead=lambda:js("(()=>{const t=sim.sun.target.position,p=sim.player,a=sim.state.yaw;return Math.hypot(t.x-(p.x-6-Math.sin(a)*15),t.z-(p.z-Math.cos(a)*15))})()")
     texel=js("92/sim.sun.shadow.mapSize.x")
     offset(15.5);assert ahead()<texel

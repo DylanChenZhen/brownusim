@@ -281,7 +281,7 @@ function namesAt(step,places,others,key){
   atlas.labels.set(id,out);return out;
 }
 // Landmarks named first when the map is far out.
-const pinRank={main:0,ladd:1,gates:1,riverwalk:1,ittleson:2,pembroke:1,thayer:2,wriston:2,university:2,meeting:2,sayles:3,rock:3,hay:3,lindemann:3,scili:3,ratty:3,nelson:4,museum:2};
+const pinRank={main:0,stadium:2,ladd:1,gates:1,riverwalk:1,ittleson:2,pembroke:1,thayer:2,wriston:2,university:2,meeting:2,sayles:3,rock:3,hay:3,lindemann:3,scili:3,ratty:3,nelson:4,museum:2};
 const pinSize=s=>s<.55?4:s<1.2?6:s<2?8.5:10.5;
 function writeNames(c,v,list,skip,alpha){
   const {s,w,h,dpr}=v;

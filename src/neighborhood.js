@@ -69,11 +69,11 @@ function solidTurned(o){
 }
 // Names of entrances, with the plain words under them. The walks of the map show where the doors are.
 const entrances=[
-  ['Pembroke Hall','Pembroke Campus'],['Alumnae Hall','Pembroke Campus'],['Andrews Commons','Pembroke Campus',1],['Metcalf Hall','Pembroke Campus'],['Andrews Hall','Pembroke Campus'],
-  ['Barus & Holley','Physics and Engineering',1],['Watson Center for Information Technology','Computer Science',1,'Watson CIT'],
-  ['Watson Institute for International Studies','International and Public Affairs',1,'Watson'],['Page-Robinson Hall','Mail · Global Brown Center',1,'Page-Robinson',1],
+  ['Pembroke Hall','Pembroke Campus',0,'Pembroke Hall',1],['Alumnae Hall','Pembroke Campus',0,'Alumnae Hall',1],['Andrews Commons','Pembroke Campus',0,'Andrews Commons',1],['Metcalf Hall','Pembroke Campus',0,'Metcalf Hall',1],['Andrews Hall','Pembroke Campus'],
+  ['Barus & Holley','Physics and Engineering',1,'Barus & Holley',1],['Watson Center for Information Technology','Computer Science',1,'Watson CIT',1],
+  ['Watson Institute for International Studies','International and Public Affairs',1,'Watson',1],['Page-Robinson Hall','Mail · Global Brown Center',1,'Page-Robinson',1],
   ['Olney House','Wriston Quad'],['Sears House','Wriston Quad'],['Diman House','Wriston Quad'],['Buxton House','Wriston Quad'],['Andrews House','Brown Street'],
-  ['Friedman Hall','Simmons Quad'],['Metcalf Research Building','Thayer Street',0,'Metcalf Research'],['MacMillan Hall','Thayer Street',1],['Faculty Club','Magee Street'],['Maddock Alumni Center','Brown Street',0,'Maddock Center'],
+  ['Friedman Hall','Simmons Quad'],['Metcalf Research Building','Thayer Street',0,'Metcalf Research'],['MacMillan Hall','Thayer Street',1,'MacMillan Hall',1],['Faculty Club','Magee Street'],['Maddock Alumni Center','Brown Street',0,'Maddock Center'],
   ['Olney-Margolies Athletic Center','Brown Athletics',1,'Olney-Margolies'],['Pizzitola Gymnasium','Brown Athletics',1,'Pizzitola'],['Meehan Auditorium','Brown Athletics',1],
   ['List Art Building','College Street',1,'List Art'],['Robinson Hall','Waterman Street']];
 // The name board stands beside the way in, where it is clear of walks.
@@ -369,6 +369,14 @@ function brownShuttle(x,z,a){
   plane(g,label('B R O W N',white,maroon,83),0,1.086,4.117,1.75,.471);
 }
 
+// A second shuttle waits by the athletic center for the trip up to Brown Stadium.
+function stadiumStop(){
+  const x=573.1,z=-592.6,a=.36,X=576.9,Z=-589.1;brownShuttle(x,z,a);
+  const g=group(campus,X,0,Z,PI/2+a);cyl(g,iron,0,1.5,0,.05,3);block(X,Z,.2,.2,2.6);
+  for(const s of [-1,1])plane(g,label('STADIUM',white,maroon,96,460),0,2.72,s*.075,1.5,.42).rotation.y=s>0?0:PI;
+  for(const s of [-1,1])plane(g,label('GAME DAY SHUTTLE','#3a2b26','#ffc845',58,600),0,2.36,s*.075,1.5,.32).rotation.y=s>0?0:PI;
+}
+
 // The columned, domed entrance of the Nelson Fitness Center on Ittleson Quad.
 function athleticCenter(){
   const f=wallFront(471,-421,6,blocksByName.get('Nelson Fitness Center'),0),a=atan2(f.nx,f.nz),X=471,Z=f.z+f.uz/f.ux*(X-f.x);
@@ -415,17 +423,22 @@ function athleticCenter(){
   for(let x of [-3.69,0,3.69])sash(structure,x,7.69,6.68,x===0?3.32:1.61,3.1);
   kept.push([X+f.nx*7,Z+f.nz*7,7]);
 }
-// White lines and goals on the turf field across Lloyd Avenue.
+// Chalk and goalposts on the two football fields one can walk to: the turf across Lloyd Avenue and Campanella Field.
 function sportsField(){
-  const f=covers.find(c=>c.k==='p'&&insidePolygon(c.p,398,-660));if(!f)return;
-  const p=f.p,at=(u,v)=>{const a=[lerp(p[0],p[2],u),lerp(p[1],p[3],u)],b=[lerp(p[6],p[4],u),lerp(p[7],p[5],u)];return [lerp(a[0],b[0],v),lerp(a[1],b[1],v)]};
-  const line=(...q)=>ribbon(q,.16,'street','#f4eedd',.05);
-  const long=hypot(p[2]-p[0],p[3]-p[1])>hypot(p[4]-p[2],p[5]-p[3]),spot=(u,v)=>long?at(u,v):at(v,u);
-  for(const v of [.06,.94])line(...spot(.05,v),...spot(.95,v));
-  for(let i=0;i<=10;i++)line(...spot(.05+.09*i,.06),...spot(.05+.09*i,.94));
-  for(const [e,s] of [[.05,1],[.95,-1]]){
-    const [x,z]=spot(e,.5),[X,Z]=spot(.5,.5),a=atan2(X-x,Z-z),g=group(campus,x,0,z,a);
-    for(const j of [-1,1])cyl(g,white,j*3.1,4.58,0,.066,3.86);
-    box(g,white,0,2.66,0,6.28,.116,.117);cyl(g,white,0,1.37,0,.08,2.58);block(x,z,.22,.22,2.69);
+  for(const [X,Z] of [[398,-660],[616,-875]]){
+    const f=covers.find(c=>c.k==='p'&&c.p.length===8&&insidePolygon(c.p,X,Z));if(!f)continue;
+    const p=f.p,at=(u,v)=>{const a=[lerp(p[0],p[2],u),lerp(p[1],p[3],u)],b=[lerp(p[6],p[4],u),lerp(p[7],p[5],u)];return [lerp(a[0],b[0],v),lerp(a[1],b[1],v)]};
+    const line=(w,...q)=>ribbon(q,w,'street','#f4eedd',.05);
+    const long=hypot(p[2]-p[0],p[3]-p[1])>hypot(p[4]-p[2],p[5]-p[3]),spot=(u,v)=>long?at(u,v):at(v,u),a=.02,b=.98,goal=k=>lerp(a,b,(k*5+10)/120);
+    for(const v of [.03,.97])line(.3,...spot(a,v),...spot(b,v));
+    for(const u of [a,b])line(.3,...spot(u,.03),...spot(u,.97));
+    for(let i=0;i<=20;i++){
+      line(i%20?.15:.26,...spot(goal(i),.03),...spot(goal(i),.97));
+      if(i<20)for(const v of [.35,.65])for(let k=1;k<5;k++)line(.13,...spot(goal(i+k/5),v-.008),...spot(goal(i+k/5),v+.008));
+    }
+    for(const [e,s] of [[.005,1],[.995,-1]]){
+      const [x,z]=spot(e,.5),[X,Z]=spot(.5,.5),g=group(campus,x,0,z,atan2(X-x,Z-z)),gold='#f0c23e';
+      cyl(g,maroon,0,1.3,0,.16,2.6);rod(g,gold,[0,2.5,0],[0,3.05,1],.07);box(g,gold,0,3.05,1,5.64,.12,.12);for(const j of [-1,1])cyl(g,gold,j*2.8,6.1,1,.06,6.1);block(x,z,.36,.36,2.69);
+    }
   }
 }

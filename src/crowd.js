@@ -630,7 +630,7 @@ function moveCrowd(dt){
   if(!crowd.cast)buildCrowd();
   if(crowd.season!==state.season){crowd.season=state.season;for(const p of people)dressPerson(p.look)}
   folkTime.value=prefs.motion?state.time:0;
-  const away=state.activity?.room||state.activity?.water||state.activity?.i===-4;
+  const away=crowd.away=!!(state.activity?.room||state.activity?.water||state.activity?.i===-4);
   for(const m of [crowd.cast.near,crowd.cast.far,crowd.shades,crowd.pups])m.visible=!away;
   if(away)return;
   const jumped=hypot(player.x-crowd.x,player.z-crowd.z);

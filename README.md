@@ -6,18 +6,19 @@ The title page has everything in one place: **Play**, or **Continue** once there
 
 Start on the Main Green as Bruno. Choose **Tour Brown** or press **G** when you first arrive to see a year on College Hill. You can also open the **Brown University** panel, then **Take a tour**. Pick **Go inside**, **Explore here** or **Play event** at a stop to take over. On a small phone, use **Tour**.
 
-- Walk, bike, drive a cart or glide between 38 campus and Providence landmarks. Open the map with **M** to explore College Hill street by street, or search it for a hall, street, shop or activity.
+- Walk, bike, drive a cart or glide between 39 campus and Providence landmarks. Open the map with **M** to explore College Hill street by street, or search it for a hall, street, shop or activity.
 - Race the clock on seven campus runs, on foot, by bike, cart and glider or swinging. Catch a bus and ride on its roof, or press **X** to see campus through Bruno’s eyes.
 - Meet eight fictional students on campus paths. Wave, hear their tips and follow them to their favorite spots.
 - Walk into Sayles Hall, the Blue Room, the John Hay Library, the Lindemann, Ladd Observatory or the RISD Museum. Change a stage layout, zoom in on Saturn, set a clock by the stars or sketch a great wooden Buddha.
+- Ride the shuttle up to Brown Stadium. Climb its stands and kick field goals from 20 to 60 yards.
 - Play six traditions from Convocation to Commencement. Steer a WaterFire boat on the Providence River or draw a halftime formation for the Brown Band.
 - Find four bear sculptures, try five Open Curriculum field studies, deliver café orders and save postcards or a personalized yearbook page.
-- Hunt for Professor Carberry’s 24 cracked pots on lawns and rooftops. Dress Bruno up in the dressing room and earn 25 honors in the record book.
+- Hunt for 24 crocheted ducks, no two alike, on lawns and rooftops, a tribute to @birbsatbrown. Dress Bruno up in the dressing room and earn 25 honors in the record book.
 - Open **Journal → A walk through time** and photograph six landmarks from University Hall to the Lindemann. Choose the lighting and the angle of each shot, then print your own illustrated history of College Hill.
 
 See the **[play guide](GUIDE.md)** for controls, a first walk, the rewards and the Brown sources behind the scenes. This is an unofficial interpretation of campus at true scale, with stylized buildings, fictional students and original games. Use Brown’s [campus map](https://admission.brown.edu/sites/default/files/2023-12/ADM_Campus%20Map.pdf) for campus directions.
 
-[![Bruno looking across the Main Green toward University Hall in autumn](preview.png)](index.html)
+[![Bruno looking across the Main Green toward Sayles Hall in autumn](preview.png)](index.html)
 
 ## Build
 
@@ -115,11 +116,11 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python tests/run.py
 ```
 
-The runner refreshes a stale build, then checks the simulation, routes, student walks, doors, camera, controls, saves, recovery, souvenirs, room activities, the performance hall, Ladd’s telescope and time service, postcards, photo walks and poster exports, the 16-stop tour, WaterFire, Brown Band, campus runs, bus rides, cracked pots, honors, the dressing room, the first-person view, phone layouts, multiplayer, online play, Bear Relay, leaderboards, content policy, frame pacing and shader warm-up.
+The runner refreshes a stale build, then checks the simulation, routes, student walks, doors, camera, controls, saves, recovery, souvenirs, room activities, the performance hall, Ladd’s telescope and time service, postcards, photo walks and poster exports, the 16-stop tour, WaterFire, Brown Band, campus runs, bus rides, birbs, honors, the dressing room, the first-person view, phone layouts, multiplayer, online play, Bear Relay, leaderboards, content policy, frame pacing and shader warm-up.
 
 Run a suite separately with `.venv/bin/python tests/tour.py`, for example. Build first when running individual suites. The HTTP checks in `tests/server.py` use the standard library. If the environment forbids binding a loopback port, they exercise the HTTP client and handler through in-memory streams and print a notice. The leaderboard checks need no Redis: `tests/boards.py` answers its protocol itself on a loopback port. The two-player test uses two browser pages and the relay's actual state logic with intercepted requests.
 
-On macOS the tests try the GPU (ANGLE over Metal) and switch to Chromium’s software renderer, SwiftShader, if Metal is unavailable. Other systems use SwiftShader by default. Set `BROWN_TEST_GL=swiftshader` or `BROWN_TEST_GL=gpu` to choose. To use a specific Chromium executable, set `BROWN_TEST_BROWSER` to its absolute path. `tests/performance.py` reports frame time, the main and shadow passes' CPU time, draw calls and shader programs at eight places and events, for both renderers or the one named (`gpu` or `swiftshader`).
+On macOS the tests try the GPU (ANGLE over Metal) and switch to Chromium’s software renderer, SwiftShader, if Metal is unavailable. Other systems use SwiftShader by default. Set `BROWN_TEST_GL=swiftshader` or `BROWN_TEST_GL=gpu` to choose. To use a specific Chromium executable, set `BROWN_TEST_BROWSER` to its absolute path. `tests/performance.py` reports frame time, the main and shadow passes' CPU time, draw calls and shader programs at ten places and events, for both renderers or the one named (`gpu` or `swiftshader`).
 
 ## Render the preview
 

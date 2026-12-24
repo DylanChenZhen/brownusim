@@ -12,7 +12,7 @@ function roomBlock(r,x,z,w,d,h=2){
   r.objects.push({l:x-w*.5,r:x+w*.5,n:z-d*.5,s:z+d*.5,h});
 }
 function roomBlocked(r,x,z,radius){
-  return !!r.radius&&hypot(x,z)>r.radius-radius||abs(x)>r.width-radius||abs(z)>r.depth-radius||r.objects.some(b=>touching(b,x,z,radius));
+  return !!r.edge?.(x,z,radius)||!!r.radius&&hypot(x,z)>r.radius-radius||abs(x)>r.width-radius||abs(z)>r.depth-radius||r.objects.some(b=>touching(b,x,z,radius));
 }
 // A room's scene, lights and furnishings. The shader warm-up (warmShaders) builds each room this way once.
 function roomScene(id,recital){
@@ -37,7 +37,7 @@ function enterInterior(a,id,recital=a.i===1){
     $('score').textContent=r.subtitle;
     $('eventTools').insertAdjacentHTML('afterbegin',btn('roomPhoto','camera','Photo mode (P)'));
     $('roomPhoto').onclick=photoMode;
-    $('endEvent').title='Go outside (Esc)';$('endEvent').setAttribute('aria-label','Go outside');
+    if(r.leave)keyLabel('endEvent',r.leave,'Esc','B');else{$('endEvent').title='Go outside (Esc)';$('endEvent').setAttribute('aria-label','Go outside')}
     $('mechanic').innerHTML='<button class="primary" id="roomAction"></button>';
     $('roomAction').onclick=()=>r.inspect(r);
     eventControls();

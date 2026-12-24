@@ -10,9 +10,12 @@ import time
 import preview
 from sim import test_page
 
+# The game starts facing Sayles Hall. The other way, over the lawn to University Hall, is a place of its own.
+START="sim.teleport(4.6,0,-1.66);sim.state.pitch=.2;sim.state.zoom=1"
 PLACES=[
-  ('Start',"sim.endActivity();sim.state.season='Fall';sim.state.hour=15.5;sim.applyWeather();sim.teleport(4.6,0,Math.PI/2)"),
-  ('Start, night',"sim.state.hour=22;sim.applyWeather()"),
+  ('Start',"sim.endActivity();sim.state.season='Fall';sim.state.hour=15.5;sim.applyWeather();"+START),
+  ('Start, night',"sim.state.hour=22;sim.applyWeather();"+START),
+  ('Main Green, west',"sim.state.hour=15.5;sim.applyWeather();sim.teleport(4.6,0,Math.PI/2)"),
   ('Quiet Green',"sim.state.hour=15.5;sim.applyWeather();sim.travel(sim.locations.find(p=>p.id==='quiet'))"),
   ('Pembroke',"sim.travel(sim.locations.find(p=>p.id==='pembroke'))"),
   ('Glide, 40 m up',"sim.teleport(4.6,0,Math.PI/2,3);sim.player.y=40;sim.state.liftTo=0"),

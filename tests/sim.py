@@ -25,7 +25,7 @@ def test_page(b,width=1024,height=690,csp=False,init=None,loop=False,site=None,t
         if msg.type=='error' and msg.text.startswith('Frame error'):errors.append(msg.text[:500])
     page.on('console',console)
     injection="""
-    window.sim={gapTo,streetsNear,roads,tendChairs,HIP,seatFree,shapeOf,furnitureMat,furniture,loose,furnish,seatNear,useSeat,standUp,strikeChairs,tendFurniture,seatAt,sitOn,shove,onWay,hallPlans,hallLooks,hallSolids,guessedLooks,describedLooks,surveyedHalls,skylineLooks,skyWalls,web,webTop,webFloor,webObstruction,webDisplay,findHook,findPull,findPerch,letGo,webTrick,webTopSpeed,lamps,hintMode,indicateHook,insidePolygon,webHurry,interiors,leafGap,myState,touching,cityParts,wallsIn,entersWall,setMode,showSpeed,meetTraffic,rockCar,crowd,people,walkers,traffic,moveTraffic,fleet,boxesTouch,roads,walks,riders:crowd.riders,puffs,reward,leaveRole,openGround,floorAt,hop,moveCrowd,throwBruno,startFall,stepFall,tumble,bubbles,animatePlayer,elevation,riverLevel,inRiver,decks,forest,sites,chunks,treeKinds,wallsAt,campusData,get riverWorld(){return riverWorld},blob,trailArrows,students,walkStudents,get catchGame(){return catchGame},graduationCap,journalPanel,save,patch3D,startAudio,party,syncPeers,cleanPeers,peerMotion,world,speedCap,get known(){return known},sun,sanitize,visibilityCache,roundRect,resetProgress,pollPad,findWay,updateRouteGuide,nav,state,player,prefs,events,locations,bears,renderer,camera,campus,scenery,avatar,keys,paths,barriers,rides,records,oldRecords,feats,rank,summa,marches,answer,applause,tightness,stoke,steer,waterScore,snowHeart:heart,timerText,applyWeather,openMap,travel,teleport,beginEvent,endActivity,walk,updateActivity,updateLocation,isBlocked,blockedFor,groundHeight,doors,speedKick,bruno,pose,medal,nextGoal,followGoal,updateGoal,inputKind,frame,drawMini,organKey,interact,beat,snowTick,throwBall,closePanel,updateCamera,resolveLanding,settingsPanel,soundFace,worldLabel,adaptive,adaptQuality,qualityChanged,pacing,paced,frameStep,warmup,warmShaders,get seed(){return seed},resetFrameErrors(){frameErrors=goodFrames=0},get audio(){return {ctx:soundContext,master,ambience}},render(){
+    window.sim={get birbField(){return birbField},gapTo,streetsNear,roads,tendChairs,HIP,seatFree,shapeOf,furnitureMat,furniture,loose,furnish,seatNear,useSeat,standUp,strikeChairs,tendFurniture,seatAt,sitOn,shove,onWay,hallPlans,hallLooks,hallSolids,guessedLooks,describedLooks,surveyedHalls,skylineLooks,skyWalls,web,webTop,webFloor,webObstruction,webDisplay,findHook,findPull,findPerch,letGo,webTrick,webTopSpeed,lamps,hintMode,indicateHook,insidePolygon,webHurry,interiors,leafGap,myState,touching,cityParts,wallsIn,entersWall,setMode,showSpeed,meetTraffic,rockCar,crowd,people,walkers,traffic,moveTraffic,fleet,boxesTouch,roads,walks,riders:crowd.riders,puffs,reward,leaveRole,openGround,floorAt,hop,moveCrowd,throwBruno,startFall,stepFall,tumble,bubbles,animatePlayer,elevation,riverLevel,inRiver,decks,forest,sites,chunks,treeKinds,wallsAt,campusData,get riverWorld(){return riverWorld},blob,trailArrows,students,walkStudents,get catchGame(){return catchGame},graduationCap,journalPanel,save,patch3D,startAudio,party,syncPeers,cleanPeers,peerMotion,world,speedCap,get known(){return known},sun,sanitize,visibilityCache,roundRect,resetProgress,pollPad,findWay,updateRouteGuide,nav,state,player,prefs,events,locations,bears,renderer,camera,campus,scenery,avatar,keys,paths,barriers,rides,records,oldRecords,feats,rank,summa,marches,answer,applause,tightness,stoke,steer,waterScore,snowHeart:heart,timerText,applyWeather,openMap,travel,teleport,beginEvent,endActivity,walk,updateActivity,updateLocation,isBlocked,blockedFor,groundHeight,doors,speedKick,bruno,pose,medal,nextGoal,followGoal,updateGoal,inputKind,frame,drawMini,organKey,interact,beat,snowTick,throwBall,closePanel,updateCamera,resolveLanding,settingsPanel,soundFace,worldLabel,adaptive,adaptQuality,qualityChanged,pacing,paced,frameStep,warmup,warmShaders,get seed(){return seed},resetFrameErrors(){frameErrors=goodFrames=0},get audio(){return {ctx:soundContext,master,ambience}},render(){
       previous=0;mapTime=-1;frame(performance.now())
     },update(){
       // A frame's game logic without drawing it, for checks that don't look at the picture.
@@ -45,16 +45,16 @@ def test_page(b,width=1024,height=690,csp=False,init=None,loop=False,site=None,t
     // Ways through buildings.
     Object.assign(sim,{passages,ceilingOver,hopUp:jump,atlasPaint:paintCity});
     // The pen that outlines the world, the print on it, and the drawn sky.
-    Object.assign(sim,{speedLines,impact,motionMarks,printLook,onTwos,inkPass,inked,skyTones,clouds,rainbow,aurora,cardLook});
+    Object.assign(sim,{tickClock,lifeStairsAt,stadiumFloor,stadiumEdge,kickBall,speedLines,impact,motionMarks,printLook,onTwos,inkPass,inked,skyTones,clouds,rainbow,aurora,cardLook});
     // Statues, sculptures and memorials outdoors.
     Object.assign(sim,{artworks,onWay,trees});
     // Kerbs, stairs, planting and trees.
     Object.assign(sim,{beds,infill,treeShape,crownForms,pathLength,alongLine,wayGap,snowCover,shelterSpot,cameraAwnings,streetBoards});
     // The leaderboards.
     Object.assign(sim,{scoreboard,boardTable,boardStart,boardDone,boardPanel,boardsPanel,boardOpen,betterScore,mergeTops,myBest,playFor,finishRun,runReach,finishStudy,courses,won});
-    // Campus runs, cracked pots, bus rides, the dressing room, honors and first person.
+    // Campus runs, birbs, bus rides, the dressing room, honors and first person.
     Object.defineProperty(sim,'lab',{get:()=>lab});
-    Object.assign(sim,{labStep,mindReader,hot,tickOrder,freshOrder,roughly,orders,relayRec,handoff,fieldwork,courseFor,gradeOf,studyBest,summit,runs,runDone,runKey,oldRuns,runKeys,runRec,runLast:()=>runs.last,runGates,runLength,runBest,runMedal,beginRun,runTick,quitRun,runsPanel,runBrief,runHoops,pots,potField,potsPanel,tickPots,potsNear,busNear,tickBus,boardBus,askOff,leaveBus,liveries,honors,honorSeen,tickHonors,awardHonors,recordPanel,wardrobePanel,wearsNow,setWear,setLook,readLook,writeLook,packLook,unpackLook,cleanBear,cleanCloset,keepLook,wearCloset,randomLook,lookFields,wears,clothColors,peerLook,Rig,Folk,Cast,Person,studentLook,dressPerson,giveFolk,folkPool,poseBear,seniorPortrait,treasures,act,toggleEyes,throughEyes,zoomTo,groundFor});
+    Object.assign(sim,{labStep,mindReader,hot,tickOrder,freshOrder,roughly,orders,relayRec,handoff,fieldwork,courseFor,gradeOf,studyBest,summit,runs,runDone,runKey,oldRuns,runKeys,runRec,runLast:()=>runs.last,runGates,runLength,runBest,runMedal,beginRun,runTick,quitRun,runsPanel,runBrief,runHoops,birbs,birbLooks,birbsPanel,tickBirbs,birbsNear,busNear,tickBus,boardBus,askOff,leaveBus,liveries,honors,honorSeen,tickHonors,awardHonors,recordPanel,wardrobePanel,wearsNow,setWear,setLook,readLook,writeLook,packLook,unpackLook,cleanBear,cleanCloset,keepLook,wearCloset,randomLook,lookFields,wears,clothColors,peerLook,Rig,Folk,Cast,Person,studentLook,dressPerson,giveFolk,folkPool,poseBear,seniorPortrait,treasures,act,toggleEyes,throughEyes,zoomTo,groundFor});
     // The title page.
     Object.assign(sim,{openTitle,leaveTitle,endTitle,wearLook});
     // Pin Auto quality: SwiftShader's slow frames would otherwise lower the resolution and drop shadows.
@@ -84,6 +84,7 @@ def test_page(b,width=1024,height=690,csp=False,init=None,loop=False,site=None,t
         page.route(site+'/',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=raw.replace('<head>',HEAD,1)))
         page.goto(site+'/'+('' if title else GREEN))
         page.wait_for_function('()=>window.sim&&document.getElementById("loading").hidden',timeout=20000)
+        page.evaluate('()=>{sim.prefs.clock=false}')  # Checks choose their own time of day.
         return page, errors
     with tempfile.NamedTemporaryFile(suffix='.html',mode='w',encoding='utf-8',delete=False) as f:
         f.write(raw)
@@ -91,6 +92,7 @@ def test_page(b,width=1024,height=690,csp=False,init=None,loop=False,site=None,t
         page.goto(Path(f.name).as_uri()+('' if title else GREEN))
         # The bundle runs after the loading screen's first paint.
         page.wait_for_function('()=>window.sim&&document.getElementById("loading").hidden',timeout=20000)
+        page.evaluate('()=>{sim.prefs.clock=false}')  # Checks choose their own time of day.
     finally:
         os.unlink(f.name)
     print(errors)

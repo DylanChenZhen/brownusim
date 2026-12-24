@@ -11,8 +11,8 @@ function lettered(){atlas.widths.clear();atlas.labels.clear();mini.tile=null;map
 // ---------- Markers, shared by the minimap and the campus map
 // Hues and lightness stay apart for common colour-blindness, and bears (diamonds) and the waypoint (ring) differ in
 // shape too.
-const markColors={pot:'#54301c',place:'#c5500a',visited:'#8c8178',bear:'#f2b01e',found:'#7c4fa6',waypoint:'#d4148a',you:'#003c71'};
-const pinIcons={main:'Summer',quiet:'Summer',amphi:'Summer',wriston:'Summer',pembroke:'Summer',ittleson:'Summer',jcb:'book',hay:'book',rock:'book',scili:'book',bookstore:'book',thayer:'cup',faunce:'cup',ratty:'cup',jos:'cup',
+const markColors={birb:'#ffd23f',place:'#c5500a',visited:'#8c8178',bear:'#f2b01e',found:'#7c4fa6',waypoint:'#d4148a',you:'#003c71'};
+const pinIcons={stadium:'flag',main:'Summer',quiet:'Summer',amphi:'Summer',wriston:'Summer',pembroke:'Summer',ittleson:'Summer',salomon:'book',jcb:'book',hay:'book',rock:'book',scili:'book',bookstore:'book',thayer:'cup',faunce:'cup',ratty:'cup',jos:'cup',
   gates:'flag',carrie:'bell',ladd:'scope',lindemann:'music',sayles:'music',riverwalk:'flame',museum:'star',risdbeach:'Summer',fleet:'book'};
 const inkedIcons=new Map();
 // An interface icon as a picture for the canvas. It loads in a moment; the map draws again when it has.
@@ -80,7 +80,7 @@ function drawMini(){
     const seen=prefs.visited.includes(p.id);drawMark(c,...q,seen?9:10.5,seen?markColors.visited:markColors.place);
   }
   for(const p of bears){const q=at(p);if(inside(q,182))drawMark(c,...q,12,prefs.bears.includes(p.id)?markColors.found:markColors.bear,'diamond')}
-  for(const p of potsNear(26)){const q=at(p);if(inside(q))drawMark(c,...q,7.5,markColors.pot)}
+  for(const p of birbsNear(26)){const q=at(p);if(inside(q))drawMark(c,...q,7.5,markColors.birb)}
   drawBuses(c,at,inside);
   // Friends and the waypoint wait at the rim while they are farther off.
   const rim=(p,r)=>{const [x,y]=at(p),d=hypot(x-m,y-m);return d<r?[x,y]:[m+(x-m)/d*r,m+(y-m)/d*r]};
@@ -125,7 +125,7 @@ function miniNames(c,s,at){
 // Legend rows: [label, swatch, shape]. Bear rows stay separate so they can be dropped with the bear dots.
 const bearLegend=[['Bear statue',markColors.bear,'diamond'],['Bear found',markColors.found,'diamond']];
 function mapLegend(){
-  const rows=[['Landmark',markColors.place],['Visited',markColors.visited,'small'],...bearLegend,['Cracked pot',markColors.pot],['Waypoint',markColors.waypoint,'ring']];
+  const rows=[['Landmark',markColors.place],['Visited',markColors.visited,'small'],...bearLegend,['Birb',markColors.birb],['Waypoint',markColors.waypoint,'ring']];
   if(party.joined)rows.push(['Friends','conic-gradient('+jerseys.join(',')+')','square']);
   return '<ul class="mapLegend" aria-label="Map legend">'+rows.map(([t,c,s])=>`<li><i ${s?`class="${s}" `:''}data-swatch="${c}"></i>${t}</li>`).join('')+`<li><i class="you" data-swatch="${markColors.you}"></i>You</li></ul>`;
 }
@@ -253,14 +253,14 @@ function travel(p){
   closePanel();chillOrder();
   teleport(p.x,p.z,p.yaw);
   state.zoom=({ladd:1.32,memorial:1.2,meeting:1.62,riverwalk:1,manning:1.45,jcb:1.38,salomon:1.31,nelson:1.57,ittleson:1.13,thayer:1.13,bookstore:1.17,carrie:1.45,university:1.66,sayles:1.68,scili:1.83,lindemann:1.52,faunce:1.36,rock:1.2,hay:1.08,ratty:1.5,jos:1.34,arch:1.22,slater:1.55})[p.id]||1;
-  state.pitch=({ladd:.185,memorial:-.08,meeting:.28,riverwalk:-.1,manning:.18,jcb:.166,salomon:.154,nelson:.241,ittleson:.072,thayer:.051,bookstore:.089,carrie:.222,university:.257,scili:.357,sayles:.25,faunce:.178,lindemann:.288,rock:.252,hay:.16,arch:.131,ratty:.03,slater:.205})[p.id]||.035;
+  state.pitch=({main:.2,stadium:.05,ladd:.185,memorial:-.08,meeting:.28,riverwalk:-.1,manning:.18,jcb:.166,salomon:.154,nelson:.241,ittleson:.072,thayer:.051,bookstore:.089,carrie:.222,university:.257,scili:.357,sayles:.25,faunce:.178,lindemann:.288,rock:.252,hay:.16,arch:.131,ratty:.03,slater:.205})[p.id]||.035;
   addDiscovery(p);updateLocation();fx('switch');
 }
 // Keep the point on the map and its playable choices together. A visit to
 // an event opens its briefing and a visit to a building goes to its door.
 function mapOpportunities(p){
   const room=interiors[p.id],course=courseFor(p.id),out=[];
-  if(room)out.push({type:'inside',name:'Enter '+room.name,icon:room.icon,open:()=>{travel(p);visit(p.id)}});
+  if(room)out.push({type:'inside',name:(room.enter||'Enter')+' '+room.name,icon:room.icon,open:()=>{travel(p);visit(p.id)}});
   if(p.id==='riverwalk')out.push({type:'events',name:'WaterFire boat ride',icon:'flame',open:riverBrief});
   if(p.id==='ittleson')out.push({type:'events',name:'Brown Band halftime',icon:'music',open:bandBrief});
   events.forEach((e,i)=>{
@@ -272,11 +272,11 @@ function mapOpportunities(p){
 }
 const normalizeSearch=s=>s.normalize('NFD').replace(/[\u0300-\u036f'’.]/g,'').replace(/&/g,' and ').toLowerCase().trim().replace(/\s+/g,' ');
 const mapSynonyms={
-  salomon:'salomon deci solomon deci salomon 101 de ciccio deciccio family auditorium shopping period',
+  salomon:'salomon deci solomon deci soloman deci salomon 101 solomon 101 biggest classroom lecture hall de ciccio deciccio family auditorium shopping period',
   granoff:'perry and marty granoff arts martinos auditorium creative arts',
   engineering:'erc new engineering building school of engineering 345 brook street barus and holley',
   ladd:'stars telescope observatory planets moon jupiter saturn transit room',
-  ittleson:'brown stadium scatter band',sayles:'organ halloween recital',
+  ittleson:'scatter band halftime show',stadium:'football field richard gouse field stands track field goal game day bears shuttle elmgrove avenue',sayles:'organ halloween recital',
   thayer:'shops restaurants',jos:'spicy with sandwich',lindemann:'theater theatre concert hall',
   main:'college green senior sing frisbee',faunce:'student center blue room coffee order delivery',
   rock:'rockefeller library cracked pot',hay:'magicana reading room',
@@ -315,7 +315,8 @@ function spotTarget(f){
   return {id:f.id,name:f.name,x,z,yaw:d>1?atan2(x-f.x,z-f.z):state.yaw,radius:7,area:areaAt(x,z),spot:true};
 }
 const shownScale={s:0};  // How far the map was zoomed in when it was last open.
-function openMap(id){
+// With `find`, the map opens ready to type a name. An upright phone then has the search on top, clear of its keyboard.
+function openMap(id,find=false){
   const selected=placeById(id)||state.near&&!state.near.clue&&state.near||placeById('main');
   panel('map','Campus map',prefs.visited.length+' / '+locations.length+' places visited',`
     <div class="mapView"><div class="mapFrame"><canvas id="plan" tabindex="0" role="application" aria-label="Map of College Hill and downtown Providence. Drag or use the arrow keys to move, plus and minus to zoom. Choose a place on the map or in the list."></canvas>
@@ -330,7 +331,7 @@ function openMap(id){
         <div id="places" role="group" aria-label="Matching places"></div>
       </div>
       <div id="destination"></div>
-    </div>`,'mapPanel');
+    </div>`,find?'mapPanel finding':'mapPanel');
   scrollCue($('overlay').querySelector('.mapSide'));
   paintLegend($('overlay'));
   offerTour();
@@ -439,7 +440,7 @@ function openMap(id){
     };
     for(const p of pins)if(p!==active)stamp(p,prefs.visited.includes(p.id)?markColors.visited:markColors.place,'',prefs.visited.includes(p.id)?'check':pinIcons[p.id]??'hall');
     if(!visible)for(const p of bears)stamp(p,prefs.bears.includes(p.id)?markColors.found:markColors.bear,'diamond','paw');
-    if(!visible&&v.s>.7)for(const p of potsNear(55))stamp(p,markColors.pot);
+    if(!visible&&v.s>.7)for(const p of birbsNear(55))stamp(p,markColors.birb);
     for(const a of party.others.values())if(a.target&&!a.target.busy){
       const q=place(a.target);if(out(q))continue;
       drawMark(c,...q,7,jerseys[a.slot],'square');
@@ -659,6 +660,7 @@ function openMap(id){
   };
   const sizes=new ResizeObserver(()=>{if(canvas.isConnected)canvas.redraw()});sizes.observe(canvas);sizes.observe($('places'));
   renderPlan();requestAnimationFrame(glide);
+  if(find)$('search').focus({preventScroll:true});
 }
 // Straight to open ground at a street, building or shop.
 function visitSpot(p){

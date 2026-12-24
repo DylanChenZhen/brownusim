@@ -29,9 +29,9 @@ function placePanel(p,study=false){
     <p>${p.fact}</p>
     ${p.id==='memorial'?'<h2>University Hall</h2><p>'+placeById('university').fact+'</p><p class="small">The memorial grew out of Brown’s investigation into its ties to slavery and the transatlantic slave trade.</p>':''}
     ${['university','quiet'].includes(p.id)?'<button class="sub" id="toMemorial">'+icon('pin',17)+' Visit the Slavery Memorial</button>':''}
-    ${['ittleson','nelson'].includes(p.id)?'<button class="primary" id="stadiumTrip">'+icon('music',18)+' Halftime at Brown Stadium '+icon('right',16)+'</button>':''}
+    ${['ittleson','nelson','stadium'].includes(p.id)?'<button class="primary" id="stadiumTrip">'+icon('music',18)+' Halftime at Brown Stadium '+icon('right',16)+'</button>':''}
     ${p.id==='riverwalk'?'<button class="primary" id="playWater">'+icon('flame',18)+' WaterFire boat ride '+icon('right',16)+'</button>':''}
-    ${interiors[p.id]?'<button class="primary" id="enterRoom">'+icon(interiors[p.id].icon,18)+' Enter '+interiors[p.id].name+icon('right',17)+'</button>':''}
+    ${interiors[p.id]?'<button class="primary" id="enterRoom">'+icon(interiors[p.id].icon,18)+' '+(interiors[p.id].enter||'Enter')+' '+interiors[p.id].name+icon('right',17)+'</button>':''}
     ${c?`<button class="courseLink" id="fieldwork">${icon(courseDone(p.id)?'check':c.icon,24)}<span>${courseDone(p.id)?'Replay':study?'Begin':'Try'} · ${c.title}<small>${c.blurb}</small></span>${icon('right',17)}</button>`:''}
     ${p.id==='meeting'&&prefs.stamps.includes(5)?classPhotoButton():''}
     ${p.id==='salomon'?'<button class="primary" id="shopClasses">Shop classes '+icon('book',17)+'</button>':''}

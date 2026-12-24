@@ -104,7 +104,7 @@ function isBlocked(x,z,r=.57,y=0,top=Infinity){
   for(const b of wallsAt(x,z)){
     if(!touching(b,x,z,r)||b.underside&&y+2.27+elevation(x,z)<b.base+b.underside)continue;
     const height=barrierHeight(b,x,z);
-    if(height<=y+.12&&b.h<top)continue;
+    if(height<=y+(b.ride?.9:.12)&&b.h<top)continue; // `ride`: outdoor stairs that wheels bump over.
     return true;
   }
   return false;
@@ -417,6 +417,7 @@ function listeners(){
     if(k==='KeyP')photoMode();
     if(state.activity)return;
     if(k==='KeyM')openMap();
+    if(k==='Slash'&&!e.shiftKey){e.preventDefault();openMap(null,true);return}
     if(k==='KeyT')friendsPanel();
     if(k==='KeyE')eventsPanel();
     if(k==='KeyJ')journalPanel();
@@ -545,8 +546,8 @@ function watchContext(){
   });
 }
 function start(){
-  layout();known={bears:bears.map(b=>b.id),visited:locations.map(p=>p.id),courses:courses.map(c=>c.id),best:[...records,...oldRecords].map(r=>r[0]).concat(Object.keys(feats),runs.flatMap(runKeys)),pots:pots.map(p=>p.id),honors:honors.map(h=>h.id),look:cleanLook,bear:cleanBear,closet:cleanCloset,outfits:clothColors.length};Object.assign(prefs,sanitize(prefs,known));checkStorage();
-  placePots();updateOrders=prepareOrders();colorJersey();dynamic.traverse(o=>o.castShadow=false);makeClouds();atmosphere();refreshSun();resize();setupHUD();listeners();bindUI();if(wantsTitle())openTitle();
+  layout();known={bears:bears.map(b=>b.id),visited:locations.map(p=>p.id),courses:courses.map(c=>c.id),best:[...records,...oldRecords].map(r=>r[0]).concat(Object.keys(feats),runs.flatMap(runKeys)),pots:birbs.map(p=>p.id),honors:honors.map(h=>h.id),look:cleanLook,bear:cleanBear,closet:cleanCloset,outfits:clothColors.length};Object.assign(prefs,sanitize(prefs,known));checkStorage();
+  placeBirbs();updateOrders=prepareOrders();colorJersey();dynamic.traverse(o=>o.castShadow=false);makeClouds();atmosphere();refreshSun();resize();setupHUD();listeners();bindUI();if(wantsTitle())openTitle();
   // Queue every outdoor shader before the first frame, so the driver compiles them side by side rather than one
   // by one as that frame meets them: the campus shows about 30 ms sooner.
   watchContext();drawMini();renderer.compile(scene,camera);requestAnimationFrame(frame);
@@ -585,7 +586,7 @@ function paced(time){
 const warmup={off:false,queue:null};
 function warmShaders(){
   if(warmup.off||warmup.queue)return;
-  warmup.queue=[...Object.keys(interiors),'outdoors','stadium'];
+  warmup.queue=[...Object.keys(interiors),'outdoors','halftime'];
   const later=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:4000}):setTimeout(f,300);
   const next=()=>{
     const still=pacing.idle||state.title||state.panel&&!state.photo&&state.panel!=='weather';
@@ -593,7 +594,7 @@ function warmShaders(){
     const step=warmup.queue.shift();
     try{
       if(step==='outdoors')warmOutdoors();
-      else if(step==='stadium'){
+      else if(step==='halftime'){
         const r=stadiumScene();
         try{renderer.compile(r.scene,camera)}finally{discard(r.geometry);discard(r.effect)}
       }else warmRoom(step);
@@ -653,12 +654,12 @@ function tick(time){
       for(let j=0;j<n;j++)walk(dt/n);
     }
     walkStudents(prefs.motion?dt:0);moveTraffic(prefs.motion?dt:0);moveCrowd(prefs.motion?dt:0);
-    tendChairs(dt);tickBus(dt);runTick(dt);tickPots();if(!state.title)tickOrder(dt);tickHonors(dt);
+    tendChairs(dt);tickBus(dt);runTick(dt);tickBirbs();if(!state.title)tickOrder(dt);tickHonors(dt);
     if(state.activity)updateActivity(dt);else freeSounds(dt);
   }else if(state.photo)aim(dt);
   speedKick(dt);
   // Re-render the shadow map only when the view moves on or the clock has run a while.
-  if(distance(sun.target.position,sunCenter())>16||abs(state.hour-sunHour)>(state.clock?.25:.1))refreshSun();
+  if(distance(sun.target.position,sunCenter())>16||abs(state.hour-sunHour)>(prefs.clock?.25:.1))refreshSun();
   animatePlayer();pose();poseFall();updateCamera();if(state.title)titleTick(dt);if(state.mode===SWING)indicateHook();updateOrders();
   if(!state.activity?.room){airMotion();updateDetail()}
   if(state.photo)framePhoto();

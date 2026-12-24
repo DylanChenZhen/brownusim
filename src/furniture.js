@@ -149,16 +149,18 @@ kind('parasol',{scale:1.12,near:50,far:190,wall:[.75,.75,2.5],shadow:[2.6,2.6],m
   f.paint(board(.17,.03,.23,-.12,.76,-.19,0,.5),'#26507a');f.paint(tube([[2.535,.1],[2.6,.05]],8),snowWhite,SNOW);
 }});
 // A picnic table: 1.83 m long, .76 high, benches at .45.
-kind('picnic',{scale:1.14,near:38,far:150,wall:[1.7,1.35,.78],shadow:[2.9,2.6],seats:[[-.45,.68,PI,.47,0],[.45,.68,PI,.47,0],[-.45,-.68,0,.47,0],[.45,-.68,0,.47,0]],make(f,fine){
-  const wood=['#a97b50','#9c7048','#b28458'];
+const picnicTable=(wood,frame)=>(f,fine)=>{
   if(fine)for(let i=0;i<5;i++)f.paint(board(1.83,.04,.135,0,.745,-.29+i*.145),wood[i%3]);else f.paint(board(1.83,.04,.72,0,.745,0),wood[0]);
   for(const s of [-1,1]){
     for(let i=0;i<(fine?2:1);i++)f.paint(board(1.83,.04,fine?.135:.28,0,.45,s*(fine?.61+i*.145:.68)),wood[i]);
-    f.paint(board(.05,.09,1.5,s*.62,.4,0),'#8a6340');f.paint(board(.05,.08,.7,s*.62,.69,0),'#8a6340');
-    for(const t of [-1,1])f.paint(board(.05,.88,.1,s*.655,.34,t*.4,t*-.5),'#8a6340');
+    f.paint(board(.05,.09,1.5,s*.62,.4,0),frame);f.paint(board(.05,.08,.7,s*.62,.69,0),frame);
+    for(const t of [-1,1])f.paint(board(.05,.88,.1,s*.655,.34,t*.4,t*-.5),frame);
   }
   f.paint(board(1.76,.05,.66,0,.79,0),snowWhite,SNOW);for(const s of [-1,1])f.paint(board(1.76,.045,.24,0,.49,s*.68),snowWhite,SNOW);
-}});
+};
+kind('picnic',{scale:1.14,near:38,far:150,wall:[1.7,1.35,.78],shadow:[2.9,2.6],seats:[[-.45,.68,PI,.47,0],[.45,.68,PI,.47,0],[-.45,-.68,0,.47,0],[.45,-.68,0,.47,0]],make:picnicTable(['#a97b50','#9c7048','#b28458'],'#8a6340')});
+// The black steel ones on the terrace of the Sciences Library, too high up to sit down at.
+kind('steeltable',{...furniture.kinds.get('picnic'),seats:[],make:picnicTable(['#33363b','#2b2e33','#3a3e43'],'#24272b')});
 
 // ---------- Light
 // The lamps of the greens: a fluted black post on a broad foot and a tapered lantern with pale panes. Beside a bench and a
@@ -419,7 +421,7 @@ function furnishGreen(){
 function routeFree(x,z,r,street){waysNear(x,z);return !onWay.list.some(s=>segmentGap(x,z,s.slice(0,4))<(street?.8:1.32)+r)}
 // The statues and memorials keep a clear ring: x, z and its radius. So does the raised terrace with its stairs at 203, 324.
 const statueRings=[[39.5,-51.1,4.2],[33.6,-51.2,4.2],[-1.2,-37.4,3.4],[-24.9,22.1,2.4],[56.9,-50.8,3.6],[-70.7,-51,5],[-121.2,-24.6,2.2],[103.5,2,3.4],[139.4,136.4,2.6],[128.6,-119,5.4],[-72.9,150.8,3.2],
-  [-15.6,136.6,3],[195.6,-14,3],[134.9,-67.6,2.9],[268.5,-17.5,2.8],[324,-37.4,2.6],[91.6,-329.2,2],[443.8,-427.9,5],[196,323.7,2.5],[206,321,9.5]];
+  [-15.6,136.6,3],[195.6,-14,3],[134.9,-67.6,2.9],[268.5,-17.5,2.8],[303.5,-38,2.6],[351.4,1,3.4],[91.6,-329.2,2],[443.8,-427.9,5],[196,323.7,2.5],[206,321,9.5]];
 const ringFree=(x,z,r)=>!statueRings.some(p=>hypot(p[0]-x,p[1]-z)<p[2]+r);
 function standsFree(x,z,r,way=.15,street=false){
   return ringFree(x,z,r)&&!isBlocked(x,z,r)&&routeFree(x,z,r,street)&&!keptFree(x,z,r-.5)&&(street?gapTo(x,z,streetsNear(x,z,24))>r*.7:!onWay(x,z,r+way))&&!locations.some(p=>distance(p,{x,z})<1.8+r)

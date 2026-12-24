@@ -2,7 +2,7 @@
 // it. Plans are in looks.js. Metres throughout; colours are those of the real walls as far as photographs tell.
 const paneSizes={sash:[1.1,1.95,.8],two:[1.1,2,.8],one:[1.1,1.95,.8],many:[1.35,2.2,.65],arch:[1.35,2.5,.6],segment:[1.15,2.25,.65],pair:[1.9,2,.75],triple:[2.7,2.05,.7],tudor:[2.2,2.1,.75],
   lancet:[1.1,2.7,.5],punched:[1.6,1.75,.85],ribbon:[99,1.6,.95],curtain:[99,99,0],slit:[.6,2.5,.5],factory:[2.5,2.4,.65],office:[2.6,2.8,.35],shop:[99,2.9,.05],round:[1.1,1.1,1.2],blind:[1.3,2,.8],
-  louvre:[1.6,1.4,1],door:[1,2.2,0],doors:[2,2.7,0],garage:[3.2,3,0],chicago:[2.7,2.05,.7],palladian:[2.5,2.7,.45],pediment:[1.45,2.5,.55],deep:[99,99,0],lunette:[2.2,1.15,1.2],attic:[.9,.85,1.1],open:[99,99,0],grille:[1.4,2.2,.5],balcony:[1.7,2.5,.1]};
+  louvre:[1.6,1.4,1],door:[1,2.2,0],doors:[2,2.7,0],garage:[3.2,3,0],chicago:[2.7,2.05,.7],palladian:[2.5,2.7,.45],pediment:[1.45,2.5,.55],deep:[99,99,0],lunette:[2.2,1.15,1.2],attic:[.9,.85,1.1],open:[99,99,0],grille:[1.4,2.2,.5],balcony:[1.7,2.5,.1],blindarch:[1.9,3.35,.12],stacked:[2.3,2.74,.13],barred:[1.45,2.05,.7]};
 const paneOf=(kind,floor,bay,trim,look,own={})=>{
   const [w,h,s]=paneSizes[kind],high=own.h??(h>90?floor:min(h*(look.big||1),floor-.42)),sill=own.sill??(h>90?0:max(.05,min(s,floor-high-.3)));
   return {kind,trim,bay,floor,w:own.w??(w>90?bay:w*(look.big||1)),h:high,sill,tone:look.tone||0};
@@ -109,10 +109,12 @@ function raiseHall(look,p,holes,wall,name,packed){
     const h0=tall[0],more=max(0,floor0((floor-base-low+.5)/h0)),y0=floor-more*h0;
     const under=own&&'win' in own&&!own.win||own?.plain||l<2.4?null:cellar&&{kind:'attic',trim:look.wt||trim,bay,count:own?.count??max(1,round(l/(own?.bay||look.bays?.[0]||bay))),w:.95,h:.46,sill:base-.62,floor:12,tone:look.tone||0};
     hallWall(set,a,b,low-.6,y0,own?.baseColor||foundation,baseKind,under||null,y0-base);
+    // Those below may be of the stuff of the foundation, with windows of their own.
+    if(look.lowStorey&&more){const n=max(1,round(l/bay));hallWall(set,a,b,y0,floor,foundation,baseKind,l>1.15?{...paneOf(look.lowStorey,h0,bay,trim,look,look.pane?.[look.lowStorey]),count:n}:null,y0)}
     let y=floor;
     bands.forEach((band,j)=>{
-      const w=own&&'win' in own?(Array.isArray(own.win)?own.win[min(band.i,own.win.length-1)]:own.win):band.w,step=own?.bay||look.bays?.[band.i]||bay,from=j?y:y0,to=y+band.h*band.n+(j===bands.length-1&&look.roof==='flat'?look.par??.7:0);
-      const pane=w&&w!=='none'&&(l>1.15||w==='curtain'||w==='ribbon'||w==='deep')?paneOf(w,band.h,step,own?.t||look.wt||trim,look,own?.pane||look.pane?.[w]):null;
+      const w=own&&'win' in own?(Array.isArray(own.win)?own.win[min(band.i,own.win.length-1)]:own.win):band.w,step=own?.bay||look.bays?.[band.i]||bay,from=j||look.lowStorey?y:y0,to=y+band.h*band.n+(j===bands.length-1&&look.roof==='flat'?look.par??.7:0);
+      const pane=w&&w!=='none'&&(l>1.15||w==='curtain'||w==='ribbon'||w==='deep')?paneOf(w,band.h,step,own?.t||look.ts?.[band.i]||look.wt||trim,look,own?.pane||look.pane?.[w]):null;
       const n=pane?own?.count??max(1,round(l/step)):0;if(pane)pane.count=n;
       const tint=own?.c||band.c,mat=own?.w?wallKinds[own.w]:look.ws?.[band.i]?wallKinds[look.ws[band.i]]:kind;
       // Above the top storey its parapet has no windows.

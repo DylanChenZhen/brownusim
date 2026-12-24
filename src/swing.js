@@ -41,7 +41,8 @@ function webFloor(x,z,y,pad=.13){
     const h=webTop(b,x,z);
     if(h>floor&&h<=y+pad)floor=h;
   }
-  return floor;
+  // The shut gates between the piers can be landed on too.
+  const gate=elevation(x,z)+6.7;return inWebGate(x,z,webRadius)&&gate<=y+pad?max(floor,gate):floor;
 }
 function webObstruction(x,z,y,step=.09,r=webRadius){
   if(x<world.minX||x>world.maxX||z<world.minZ||z>world.maxZ)return webBoundary;
@@ -51,9 +52,10 @@ function webObstruction(x,z,y,step=.09,r=webRadius){
     const height=webTop(b,x,z);
     if(height>top){hit=b;top=height}
   }
-  if(!state.openGate&&abs(x-gateX)<.42+r&&abs(z-gateZ)<4.1+r&&y<elevation(x,z)+6.7)return webGate;
+  if(inWebGate(x,z,r)&&y<elevation(x,z)+6.7)return webGate;
   return hit;
 }
+const inWebGate=(x,z,r)=>!state.openGate&&abs(x-gateX)<.42+r&&abs(z-gateZ)<4.1+r;
 const webBoundary={h:Infinity},webGate={h:6.7};
 function resetWeb(){
   Object.assign(web,webStill());hideWebs();

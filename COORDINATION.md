@@ -585,3 +585,33 @@ Uncommitted, on top of `5041482`, together with the student centers. New: `src/s
 ## Claude · Dec 23 · Partridge Hall
 
 The Brown Center for Students of Color is remodelled from photographs (`src/looks.js`, `src/showpieces.js`, with small hooks in `blocks.js`, `facades.js`, `campus.js`, `grounds.js`, `neighborhood.js`). The user asked for a push once it was done, so everything noted above goes to `main` together.
+
+## Claude · Dec 23 · Watson CIT, Infinite Possibility, MoChamp and Salomon DECI
+
+In this folder, uncommitted, on top of `4e7177a`: the Watson CIT is remodelled with its glass cube on the corner by the Sciences Park (`watsonCenter` in `src/showpieces.js`, its entry in `src/looks.js`); *America One* moved to its terrace and *Infinite Possibility* is new (`src/statues.js`); a sign at MoChamp (`src/passages.js`); and a new room, Salomon DECI (`src/deci.js`, `interiors.salomon`). New test: `tests/lecture.py`. The small map button is now "Find a place" (`#findPlace`, key `/`), which opens the map with its search ready (`openMap(id,find)`). Graphics has a Medium setting between High and Low.
+ The arch at Faunce House has the campus center's glass front (`faunceArch` in `src/landmarks.js`) and is a second door to the Blue Room; the Granoff Center is rebuilt (`granoffCenter` in `src/showpieces.js`); `src/pots.js` became `src/birbs.js`, crocheted ducks in the pots' places (saves still say `pots`).
+
+## Claude · Dec 23 · Sidney Frank, Brown Stadium, birbs and the day cycle; three worktree jobs
+
+In this folder, uncommitted, on top of the section above:
+
+- **Sidney Frank Hall** with its glass bays, the bridge over The Walk and the outdoor stairs beside it (`src/lifeSciences.js`). All map stairs now follow the slope (`layStairs` in `src/grounds.js`).
+- **Brown Stadium** lies outside the map, so it is a room: `interiors.stadium` in `src/stadium.js`, reached by the shuttle at the athletic center (`stadiumStop`, place `stadium`, the 39th). `r.edge(x,z,radius)` is a new way for a room to block. The band show uses the same stands. Football lines on Campanella Field and the turf across Lloyd Avenue (`sportsField`). New test: `tests/stadium.py`.
+- **Birbs:** each of the 24 has its own design (`birbLooks` in `src/birbs.js`), drawn in one call with `T.BatchedMesh`.
+- **Day cycle** is on by default and saved as `prefs.clock` (it was `state.clock`). `tests/sim.py` switches it off for the checks.
+
+The three worktree jobs are merged here, also uncommitted, and their files are free again:
+
+- **Dorms** (`src/dorms.js`), **classroom buildings** (`src/classrooms.js`) and **libraries** (`src/libraries.js`): SciLi, the Rock, John Hay, John Carter Brown and Orwig with their stairs and terraces. The old library models are gone from `src/architecture.js`.
+- `libraryGround` and `libraryWalk` leave out the map's own walls, stairs and walks where the libraries have hand-made ones.
+- The shut Van Wickle Gates can be landed on from a web (`inWebGate` in `src/swing.js`).
+- The server limits of the run "Overdue Books" are 1 s lower in `leaderboard.py`, because its route became shorter.
+- `tests/names.py` is new. All modules share one scope, and a second function of the same name silently replaces the first; the merge had two such clashes.
+- `tests/review.py` no longer counts climbable steps (`b.step`) as obstacles, and its limits are lower.
+
+Later, also part of the same push:
+
+- The game and its title page start facing Sayles Hall (yaw -1.66, pitch .2), and so does travel to the Main Green.
+- The view ends about 20 to 30% sooner on Auto, High and Medium: `clearAir()` sets the haze and `hazeEnd()` is as far as the town is drawn. The haze thins with height (`fog_vertex` in `src/engine.js`).
+- Crowds draw only who is in view of the camera (`Cast.sift`, called by `drawScene`).
+- `tests/budget.py` has a triangle limit for each place.

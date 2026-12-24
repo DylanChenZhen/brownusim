@@ -31,7 +31,7 @@ def run(page, errors):
       const {furniture:f,loose,locations,forest,bears}=sim,d=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),count={};
       for(const i of f.items)count[i.k.name]=(count[i.k.name]??0)+1;
       const rings=[[39.5,-51.1,4.2],[-1.2,-37.4,3.4],[-24.9,22.1,2.4],[56.9,-50.8,3.6],[-70.7,-51,2.6],[-121.2,-24.6,2.2],[103.5,2,3.4],[139.4,136.4,2.6],
-        [128.6,-119,5.4],[-72.9,150.8,3.2],[-15.6,136.6,3],[195.6,-14,3],[134.9,-67.6,2.9],[268.5,-17.5,2.8],[324,-37.4,2.6],[91.6,-329.2,2],[443.8,-427.9,5]];
+        [128.6,-119,5.4],[-72.9,150.8,3.2],[-15.6,136.6,3],[195.6,-14,3],[134.9,-67.6,2.9],[268.5,-17.5,2.8],[303.5,-38,2.6],[351.4,1,3.4],[91.6,-329.2,2],[443.8,-427.9,5]];
       const own=i=>{const h=i.wall?.h;if(i.wall)i.wall.h=-99;const b=sim.isBlocked(i.x,i.z,.3);if(i.wall)i.wall.h=h;return b};
       return {count,loose:loose.length,
         green:loose.filter(i=>Math.abs(i.x)<32&&i.z>-52&&i.z<68).map(i=>i.k.name),

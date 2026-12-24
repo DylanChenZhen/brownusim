@@ -11,7 +11,7 @@ function celebrationCrowd(a,arrange){
   }
   arrange(recruit);
   // The figures are drawn as a crowd (folk.js), and whatever they hold or stand on in batches of its own.
-  const cast=new Cast(a.temp,actors.length);
+  const cast=a.cast=new Cast(a.temp,actors.length);
   for(const p of actors){p.person=p.body.children.find(o=>o instanceof Person);p.person.joints();p.person.removeFromParent();p.person.dispose();dressPerson(p.look)}
   ensemble.traverse(o=>{
     if(!o.isMesh)return;

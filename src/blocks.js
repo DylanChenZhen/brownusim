@@ -2,7 +2,7 @@
 // roofs by kind. The halls with hand-made models are left out (see MODELS in tools/make_map.py).
 const wallNight=[];
 // These get entrances of their own (see campus.js); every other building has a plain door on the street.
-const ownEntrance=new Set(['Pembroke Hall','Alumnae Hall','Andrews Hall','Andrews Commons','Metcalf Hall','Barus & Holley','Watson Center for Information Technology','Watson Institute for International Studies','Brown Center for Students of Color',
+const ownEntrance=new Set(['Pembroke Hall','Alumnae Hall','Andrews Hall','Barus & Holley','Watson Center for Information Technology','Watson Institute for International Studies','Brown Center for Students of Color',
   'Page-Robinson Hall','Olney House','Sears House','Diman House','Buxton House','Andrews House','Friedman Hall','Metcalf Research Building','MacMillan Hall','Faculty Club','Maddock Alumni Center',
   'Nelson Fitness Center','Olney-Margolies Athletic Center','Pizzitola Gymnasium','Meehan Auditorium','List Art Building','Robinson Hall']);
 // Four bays by four floors. `draw` paints one window; some are lit at night.
@@ -315,7 +315,7 @@ fenceMat.map.wrapT=T.ClampToEdgeWrapping;
 function raiseLines(){
   for(const [k,packed,h10] of campusData.lines){
     // The game's own Van Wickle Gates stand where the map has low walls; those would close the side arches.
-    if(k==='w'&&unpack(packed).every((v,i)=>i&1?abs(v-gateZ)<13:abs(v-gateX)<4))continue;
+    if(k==='w'&&unpack(packed).every((v,i)=>i&1?abs(v-gateZ)<13:abs(v-gateX)<4)||libraryGround(unpack(packed)))continue; // The libraries' terraces have walls of their own.
     const p=doorGates(unpack(packed)),h=h10/10||{w:1.3,r:1,f:1.25,h:1.3}[k],t={w:.36,r:.4,f:.07,h:.9}[k];
     roofTint.set({w:'#a78f7c',r:'#a39a8d',f:'#3c4246',h:'#5d8740'}[k]);
     for(let i=0;i<p.length-2;i+=2){

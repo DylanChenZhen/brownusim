@@ -193,18 +193,18 @@ function layTitle(t){
   const edge=page.top-max(12,h*.026),letters=drawLettering(name);
   t.paper=drawSheet(w,h,edge);t.name=letters.mesh;t.sheet.add(t.paper,t.name);
   Object.assign(t,{w,h,edge,f:h/2/Math.tan(titleFov*PI/360),bear:{x:bear.left+bear.width/2,foot:bear.bottom,tall:bear.height},
-    // University Hall's cupola shows between the lettering and the bear, or over the middle of a narrow page.
+    // The tower of Sayles Hall shows between the lettering and the bear, or over the middle of a narrow page.
     hall:w>h?(letters.right+bear.left+bear.width*.2)/2:w*.5});
 }
-// The camera that puts his feet on his mark and University Hall where the page wants it. He keeps his place while it
+// The camera that puts his feet on his mark and the tower of Sayles Hall where the page wants it. He keeps his place while it
 // drifts around him.
-const titleHall={x:-44,z:0};
+const titleHall={x:36,z:2.75};
 function titleView(t,time){
   const {w,h,f,bear}=t,far=bearTall*f/bear.tall,horizon=t.edge-h*.045,p=Math.atan((horizon-h/2)/f);
   const rx=(bear.x-w/2)/f,ry=(h/2-bear.foot)/f,y=ry*cos(p)+sin(p),z=ry*sin(p)-cos(p);
   const foot=V(titleSpot.x,elevation(titleSpot.x,titleSpot.z),titleSpot.z),drift=prefs.motion?.05*sin(time*.13)+t.look.x*.018:0;
-  let yaw=PI/2;const eye=V();
-  for(let i=0;i<3;i++){
+  let yaw=-PI/2;const eye=V();
+  for(let i=0;i<8;i++){
     eye.set(rx*cos(yaw)+z*sin(yaw),y,z*cos(yaw)-rx*sin(yaw)).multiplyScalar(-far).add(foot);
     yaw=atan2(eye.x-titleHall.x,eye.z-titleHall.z)+Math.atan((t.hall-w/2)/f)+drift;
   }
