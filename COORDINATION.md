@@ -627,3 +627,7 @@ Pushed on top of `cd0cc53`. All files are free.
 - **Buildings:** `src/northSide.js`, `src/westSide.js`, `src/southSide.js`, each with entries in `src/looks.js`. Little Bear Fountain moved to (-72.9, 145.4), in `serve.py` too.
 - **Names:** houses that had only an address are named after who is there (`shortNames` in `src/atlas.js`), with more words in `src/directory.js`. The search also finds words typed in another order.
 - **Traffic:** a vehicle no longer claims a junction ahead of one that waits in front of it.
+
+## Claude · Dec 25 · Forecourt of the Van Wickle Gates
+
+Pushed by itself on top of `9744ad9`; the other uncommitted work in this folder was left out and is still here. `gateCourt` in `src/fences.js` lays herringbone brick from the gates to the kerb, with granite bands, guard stones and ground lights. A cover in `covers` can now have its own `skin` and `lift` (`src/ground.js`), and `court` is a new city part. In the pushed `layStreets` crosswalk stripes skip such covers; the crossing code in this folder doesn't need that. New check in `tests/fences.py`.

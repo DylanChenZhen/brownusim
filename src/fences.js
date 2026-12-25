@@ -285,6 +285,26 @@ function vanWickleGates(){
   ironPair('over',at(-4.1,0),at(4.1,0),y0+4.36);
   for(const v of [-1,1])ironPane('arms',at(-.44*v,.06*v),at(.44*v,.06*v),y0+4.36+2.7-1.02-.44,undefined,.88);
 }
+// The forecourt: brick from the wings to the kerb of Prospect Street, over the sidewalk too, and in through the three
+// gates as far as the walks of the Quiet Green. Bands of granite lead from the big piers to the street.
+function gateCourt(){
+  const at=axes(gateX,gateZ,0,1),set=stoneSet(gateX,gateZ),half=12.03,out=8.3,lift=.064,stone='#d6ccba';
+  const inner=[[9.5,0],[9.6,-3.2],[9.3,-5],[8.2,-6.1],[6.6,-5.2],[4.9,-3.6],[3,-2.6],[-1.5,-2.6],[-3.6,-3.6],[-5.4,-5.4],[-7,-6.8],[-8.6,-6.2],[-9.4,-4.4],[-9.5,0]];
+  covers.push({k:'z',p:new Float32Array([[-half,0],[-half,out],[half,out],[half,0],...inner].flatMap(p=>at(...p))),holes:[],name:'',skin:'court',lift});
+  const band=(q,w=.3)=>ribbon(q.flatMap(p=>at(...p)),w,'street',stone,lift+.014);
+  // Its edge on the lawn lies under the walks, like theirs.
+  ribbon(inner.flatMap(p=>at(...p)),.3,'street','#cdaf91',.034);
+  for(const s of [-1,1]){
+    band([[s*4.2,1.1],[s*4.2,out]]);band([[s*half,3.2],[s*half,out]],.24);
+    // Lights set in the ground on both sides of each band.
+    for(const u of [3.45,6.1]){const [x,z]=at(s*u,2.1),y=elevation(x,z)+lift;for(const [r,h,c] of [[.2,.02,'#8d9296'],[.14,.03,'#e9eef0']])prism(set,ringOf(x,z,r,12),y,y+h,c)}
+    // A guard stone keeps wheels off each pier.
+    const [x,z]=at(s*3.68,1.02),g=elevation(x,z);lathe(set,x,z,[[.21,g-.2],[.2,g+.5],[.15,g+.68],[.06,g+.77],[0,g+.78]],9,[pierStone]);
+    ironWall(squareAt(at,s*3.68,1.02,.16),g-.2,g+.78,'gates');
+    // An iron urn on the frame beside each leaf.
+    const [X,Z]=at(s*3.86,0),y=elevation(gateX,gateZ)+5.05;lathe(set,X,Z,[[.16,y],[.05,y+.1],[.05,y+.22],[.2,y+.4],[.17,y+.56],[.05,y+.64],[.08,y+.74],[0,y+.92]],8,[ironInk]);
+  }
+}
 const gateIron=ironMat.clone(),gateBars=persistent(ironInk);
 // Square upright bars in one piece: [x, foot, top] along a leaf.
 function mergedBars(list,r){
@@ -415,7 +435,7 @@ function raiseFences(){
   // The benches of the forecourt are the stone ones, and lamps and trees leave the ways through open.
   for(const s of [-1,1])kept.push([gateX-1.6,gateZ+s*7.8,2.6],[gateX+2.4,gateZ+s*7.8,1.5]);
   for(const [,x,z] of gateNames)kept.push([x,z,2.4]);kept.push([-77.2,86.1,2.4],[85.4,86.1,2.4]);
-  vanWickleGates();soldiersArch();
+  vanWickleGates();gateCourt();soldiersArch();
   const west=z=>axes(-105.2,z,0,1),north=(x,z)=>axes(x,z,-1,0),south=(x,z)=>axes(x,z,1,0);
   yearGate(west(-67.25),'1872',2.02,.52,3.15,'urn',[-3.7,3.7]);robinsonGate(north(-89.55,-84));yearGate(north(-26,-79.9),'1887',2.05,.45,2.9,'hip',[]);
   brownStreetGate(south(30,88.3));goddardGate(south(-32.1,87.55));plainGate(south(-77.2,86.1),1.95,'ball');plainGate(south(85.4,86.1),1.85,'hip',1.1);

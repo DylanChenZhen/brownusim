@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sFIarGuGYff8hhCVa3rmWbnXfKNU4BjLFymhxKRQN/g='; style-src 'sha256-HEeYqx5DtCttiDEdi5IzTk7ggYeJe8FrCpUxfylb2pE='; img-src data: blob:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+8k6kmiPqLSNCiqF3DC3kqMF2NPgznzA0Qmv4NWBzZc='; style-src 'sha256-HEeYqx5DtCttiDEdi5IzTk7ggYeJe8FrCpUxfylb2pE='; img-src data: blob:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#4e3629">
 <meta name="description" content="Explore Brown University on College Hill as Bruno. A playable year of campus landmarks, traditions, music and games in Providence, Rhode Island.">
@@ -3684,6 +3684,21 @@ const landMat=persistent('#ffffff',{map:turf,vertexColors:true});
 // Streets and plain paths share one material and take their colours from the vertices.
 const streetMat=persistent('#ffffff',{vertexColors:true,flatShading:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
 const walkMat=persistent('#ffffff',{map:pavers,flatShading:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3});
+// Bricks laid in a herringbone, askew to the streets: 16 by 16 half bricks to a sheet, of the size of the other pavers.
+const herringbone=texture(512,512,(c,w)=>{
+  const r=penRandom(1901),n=16,u=w/n;c.fillStyle='#b5684d';c.fillRect(0,0,w,w);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const k=(i-j+n)%4;if(k!==0&&k!==3)continue;
+    // One brick lies along the row, the other stands across it. Those at the edge go on at the far side.
+    const [l,h]=k?[1,2]:[2,1],t=r(),tone=t<.24?'rgba(60,20,24,'+(.1+r()*.16)+')':t>.8?'rgba(255,214,170,'+(.1+r()*.12)+')':null;
+    for(const X of [i,i-n])for(const Y of [j,j-n]){
+      if(tone){c.fillStyle=tone;c.fillRect(X*u,Y*u,l*u,h*u)}
+      c.lineWidth=2.4;c.strokeStyle='#874a3b';c.strokeRect(X*u,Y*u,l*u,h*u);
+    }
+  }
+},true);
+herringbone.rotation=PI/4;
+const courtMat=persistent('#ffffff',{map:herringbone,flatShading:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});
 // How paved the ground is at each of its corners, in the order of the finished mesh.
 let landMix;
 // Downtown and the riverbank are paved between the buildings; the hill is green.
@@ -3846,7 +3861,7 @@ function layStreets(){
   for(const a of covers){
     // On the green hill, lawns are the ground itself.
     const own=ownTurf(a.p);if(!own&&'gfb'.includes(a.k)&&paved(a.p[0],a.p[1])<.02)continue;
-    triangles(a.p,a.holes,t=>drape(t.flat(),a.k==='z'?'walk':'street',a.k==='z'?null:own||colors[a.k],a.k==='p'?.03:.02));
+    triangles(a.p,a.holes,t=>drape(t.flat(),a.skin||(a.k==='z'?'walk':'street'),a.k==='z'?null:own||colors[a.k],a.lift??(a.k==='p'?.03:.02)));
   }
   pavePassages();
   for(const w of walks){
@@ -3867,7 +3882,8 @@ function layStreets(){
   }
   for(const w of walks)if(w.k==='x'){
     const l=pathLength(w.p);
-    for(let d=.4;d<l-.3;d+=1.15)ribbon(slice(w.p,d,min(l,d+.55)),3,'street','#efe5d2',.08);
+    // The stripes end where a brick forecourt begins.
+    for(let d=.4;d<l-.3;d+=1.15){const p=slice(w.p,d,min(l,d+.55));if(!covers.some(c=>c.skin&&insidePolygon(c.p,p[0],p[1])))ribbon(p,3,'street','#efe5d2',.08)}
   }
 }
 const quayMat=persistent('#d9cbb4',{flatShading:true,map:brickwork('#a89a86','#7f7466',4,7,.2)});
@@ -3885,7 +3901,7 @@ function layWater(){
 }
 const cityParts=new Map(), cityShadow=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
 function finishChunks(){
-  const mats={land:landMat,street:streetMat,walk:walkMat,quay:quayMat,brick:brickWall,clap:clapWall,office:officeWall,roof:roofMat,door:doorMat,fence:fenceMat,iron:ironMat,hall:hallMat},parts=new Map();
+  const mats={land:landMat,street:streetMat,walk:walkMat,court:courtMat,quay:quayMat,brick:brickWall,clap:clapWall,office:officeWall,roof:roofMat,door:doorMat,fence:fenceMat,iron:ironMat,hall:hallMat},parts=new Map();
   for(const c of chunks.values()){
     for(const [name,set] of c.sets){if(!(name==='land'?set.index:set.pos).length)continue;if(!parts.has(name))parts.set(name,[]);parts.get(name).push([c,set])}
     c.sets.clear();
@@ -3899,8 +3915,8 @@ function cityPart(name,mat,list){
   // three.js r170 looks for this name to tell whether the colours changed. Undefined would mean yes, every frame.
   m.colorTexture=null;
   // The ground goes last: what stands on it hides much of it, and hidden points are not painted.
-  if(name==='land'||name==='street'||name==='walk')m.renderOrder=.5;
-  m.receiveShadow=name!=='grove';m.castShadow=!['land','street','walk','door','fence','iron','grove'].includes(name);m.customDepthMaterial=cityShadow;
+  if(name==='land'||name==='street'||name==='walk'||name==='court')m.renderOrder=.5;
+  m.receiveShadow=name!=='grove';m.castShadow=!['land','street','walk','court','door','fence','iron','grove'].includes(name);m.customDepthMaterial=cityShadow;
   const spots=list.map(([chunk,{pos,nor,uv,col,index,...more}])=>{
     const geo=new T.BufferGeometry();
     for(const [key,data,size] of [['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3],...hallParts.map(([k,n])=>[k,more[k]??[],n])])if(data.length)geo.setAttribute(key,new T.Float32BufferAttribute(data,size));
@@ -3917,7 +3933,7 @@ function cityPart(name,mat,list){
 // are too small to miss. Beyond `near` the trees are simple shapes (see plantGroves).
 function showChunks(x,z,near,range,end,y){
   // Streets and walks show farthest from above. three.js skips the chunks outside the view.
-  const high=clamp(y/45,0,1),share={street:lerp(.6,.9,high),walk:lerp(.3,.5,high),quay:.7,door:.3,fence:.25,iron:.4};
+  const high=clamp(y/45,0,1),share={street:lerp(.6,.9,high),walk:lerp(.3,.5,high),court:lerp(.3,.5,high),quay:.7,door:.3,fence:.25,iron:.4};
   for(const c of chunks.values())c.far=hypot(max(0,abs(c.x-x)-chunkSize/2),max(0,abs(c.z-z)-chunkSize/2));
   for(const [name,{mesh,spots}] of cityParts){
     const reach=min(end,range*(share[name]??1));
@@ -9523,6 +9539,26 @@ function vanWickleGates(){
   ironPair('over',at(-4.1,0),at(4.1,0),y0+4.36);
   for(const v of [-1,1])ironPane('arms',at(-.44*v,.06*v),at(.44*v,.06*v),y0+4.36+2.7-1.02-.44,undefined,.88);
 }
+// The forecourt: brick from the wings to the kerb of Prospect Street, over the sidewalk too, and in through the three
+// gates as far as the walks of the Quiet Green. Bands of granite lead from the big piers to the street.
+function gateCourt(){
+  const at=axes(gateX,gateZ,0,1),set=stoneSet(gateX,gateZ),half=12.03,out=8.3,lift=.064,stone='#d6ccba';
+  const inner=[[9.5,0],[9.6,-3.2],[9.3,-5],[8.2,-6.1],[6.6,-5.2],[4.9,-3.6],[3,-2.6],[-1.5,-2.6],[-3.6,-3.6],[-5.4,-5.4],[-7,-6.8],[-8.6,-6.2],[-9.4,-4.4],[-9.5,0]];
+  covers.push({k:'z',p:new Float32Array([[-half,0],[-half,out],[half,out],[half,0],...inner].flatMap(p=>at(...p))),holes:[],name:'',skin:'court',lift});
+  const band=(q,w=.3)=>ribbon(q.flatMap(p=>at(...p)),w,'street',stone,lift+.014);
+  // Its edge on the lawn lies under the walks, like theirs.
+  ribbon(inner.flatMap(p=>at(...p)),.3,'street','#cdaf91',.034);
+  for(const s of [-1,1]){
+    band([[s*4.2,1.1],[s*4.2,out]]);band([[s*half,3.2],[s*half,out]],.24);
+    // Lights set in the ground on both sides of each band.
+    for(const u of [3.45,6.1]){const [x,z]=at(s*u,2.1),y=elevation(x,z)+lift;for(const [r,h,c] of [[.2,.02,'#8d9296'],[.14,.03,'#e9eef0']])prism(set,ringOf(x,z,r,12),y,y+h,c)}
+    // A guard stone keeps wheels off each pier.
+    const [x,z]=at(s*3.68,1.02),g=elevation(x,z);lathe(set,x,z,[[.21,g-.2],[.2,g+.5],[.15,g+.68],[.06,g+.77],[0,g+.78]],9,[pierStone]);
+    ironWall(squareAt(at,s*3.68,1.02,.16),g-.2,g+.78,'gates');
+    // An iron urn on the frame beside each leaf.
+    const [X,Z]=at(s*3.86,0),y=elevation(gateX,gateZ)+5.05;lathe(set,X,Z,[[.16,y],[.05,y+.1],[.05,y+.22],[.2,y+.4],[.17,y+.56],[.05,y+.64],[.08,y+.74],[0,y+.92]],8,[ironInk]);
+  }
+}
 const gateIron=ironMat.clone(),gateBars=persistent(ironInk);
 // Square upright bars in one piece: [x, foot, top] along a leaf.
 function mergedBars(list,r){
@@ -9653,7 +9689,7 @@ function raiseFences(){
   // The benches of the forecourt are the stone ones, and lamps and trees leave the ways through open.
   for(const s of [-1,1])kept.push([gateX-1.6,gateZ+s*7.8,2.6],[gateX+2.4,gateZ+s*7.8,1.5]);
   for(const [,x,z] of gateNames)kept.push([x,z,2.4]);kept.push([-77.2,86.1,2.4],[85.4,86.1,2.4]);
-  vanWickleGates();soldiersArch();
+  vanWickleGates();gateCourt();soldiersArch();
   const west=z=>axes(-105.2,z,0,1),north=(x,z)=>axes(x,z,-1,0),south=(x,z)=>axes(x,z,1,0);
   yearGate(west(-67.25),'1872',2.02,.52,3.15,'urn',[-3.7,3.7]);robinsonGate(north(-89.55,-84));yearGate(north(-26,-79.9),'1887',2.05,.45,2.9,'hip',[]);
   brownStreetGate(south(30,88.3));goddardGate(south(-32.1,87.55));plainGate(south(-77.2,86.1),1.95,'ball');plainGate(south(85.4,86.1),1.85,'hip',1.1);

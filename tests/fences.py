@@ -81,8 +81,20 @@ center="""()=>{
   return out;
 }"""
 
+# Brick, not lawn, lies before the Van Wickle Gates: from wing to wing, and from the iron to the kerb.
+forecourt="""()=>{
+  const p=sim.cityParts.get('court').mesh.geometry.attributes.position.array,bare=[];
+  const on=(x,z)=>{for(let i=0;i<p.length;i+=9){
+    const side=(a,b)=>(p[i+b]-p[i+a])*(z-p[i+a+2])-(p[i+b+2]-p[i+a+2])*(x-p[i+a]),s=[side(0,3),side(3,6),side(6,0)];
+    if(s.every(v=>v>=-1e-3)||s.every(v=>v<=1e-3))return true}return false};
+  for(let x=-110;x<=-102;x+=.5)for(let z=-15.5;z<=8;z+=.5)if(!on(x,z))bare.push([x,z]);
+  return bare;
+}"""
+
 def run(page,errors):
     js=page.evaluate
+    r=js(forecourt);print('Bare ground before the gates',r)
+    assert not r,r
     r=js(gaps);print('Fence closed',r)
     assert r['street'] and not r['inside'],'a gap in the fence'
     assert not r['closed'],'a gate that leads nowhere'

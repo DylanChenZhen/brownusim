@@ -16,6 +16,21 @@ const landMat=persistent('#ffffff',{map:turf,vertexColors:true});
 // Streets and plain paths share one material and take their colours from the vertices.
 const streetMat=persistent('#ffffff',{vertexColors:true,flatShading:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
 const walkMat=persistent('#ffffff',{map:pavers,flatShading:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3});
+// Bricks laid in a herringbone, askew to the streets: 16 by 16 half bricks to a sheet, of the size of the other pavers.
+const herringbone=texture(512,512,(c,w)=>{
+  const r=penRandom(1901),n=16,u=w/n;c.fillStyle='#b5684d';c.fillRect(0,0,w,w);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const k=(i-j+n)%4;if(k!==0&&k!==3)continue;
+    // One brick lies along the row, the other stands across it. Those at the edge go on at the far side.
+    const [l,h]=k?[1,2]:[2,1],t=r(),tone=t<.24?'rgba(60,20,24,'+(.1+r()*.16)+')':t>.8?'rgba(255,214,170,'+(.1+r()*.12)+')':null;
+    for(const X of [i,i-n])for(const Y of [j,j-n]){
+      if(tone){c.fillStyle=tone;c.fillRect(X*u,Y*u,l*u,h*u)}
+      c.lineWidth=2.4;c.strokeStyle='#874a3b';c.strokeRect(X*u,Y*u,l*u,h*u);
+    }
+  }
+},true);
+herringbone.rotation=PI/4;
+const courtMat=persistent('#ffffff',{map:herringbone,flatShading:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});
 // How paved the ground is at each of its corners, in the order of the finished mesh.
 let landMix;
 // Downtown and the riverbank are paved between the buildings; the hill is green.
@@ -178,7 +193,7 @@ function layStreets(){
   for(const a of covers){
     // On the green hill, lawns are the ground itself.
     const own=ownTurf(a.p);if(!own&&'gfb'.includes(a.k)&&paved(a.p[0],a.p[1])<.02)continue;
-    triangles(a.p,a.holes,t=>drape(t.flat(),a.k==='z'?'walk':'street',a.k==='z'?null:own||colors[a.k],a.k==='p'?.03:.02));
+    triangles(a.p,a.holes,t=>drape(t.flat(),a.skin||(a.k==='z'?'walk':'street'),a.k==='z'?null:own||colors[a.k],a.lift??(a.k==='p'?.03:.02)));
   }
   pavePassages();
   for(const w of walks){
@@ -199,7 +214,8 @@ function layStreets(){
   }
   for(const w of walks)if(w.k==='x'){
     const l=pathLength(w.p);
-    for(let d=.4;d<l-.3;d+=1.15)ribbon(slice(w.p,d,min(l,d+.55)),3,'street','#efe5d2',.08);
+    // The stripes end where a brick forecourt begins.
+    for(let d=.4;d<l-.3;d+=1.15){const p=slice(w.p,d,min(l,d+.55));if(!covers.some(c=>c.skin&&insidePolygon(c.p,p[0],p[1])))ribbon(p,3,'street','#efe5d2',.08)}
   }
 }
 const quayMat=persistent('#d9cbb4',{flatShading:true,map:brickwork('#a89a86','#7f7466',4,7,.2)});
@@ -217,7 +233,7 @@ function layWater(){
 }
 const cityParts=new Map(), cityShadow=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
 function finishChunks(){
-  const mats={land:landMat,street:streetMat,walk:walkMat,quay:quayMat,brick:brickWall,clap:clapWall,office:officeWall,roof:roofMat,door:doorMat,fence:fenceMat,iron:ironMat,hall:hallMat},parts=new Map();
+  const mats={land:landMat,street:streetMat,walk:walkMat,court:courtMat,quay:quayMat,brick:brickWall,clap:clapWall,office:officeWall,roof:roofMat,door:doorMat,fence:fenceMat,iron:ironMat,hall:hallMat},parts=new Map();
   for(const c of chunks.values()){
     for(const [name,set] of c.sets){if(!(name==='land'?set.index:set.pos).length)continue;if(!parts.has(name))parts.set(name,[]);parts.get(name).push([c,set])}
     c.sets.clear();
@@ -231,8 +247,8 @@ function cityPart(name,mat,list){
   // three.js r170 looks for this name to tell whether the colours changed. Undefined would mean yes, every frame.
   m.colorTexture=null;
   // The ground goes last: what stands on it hides much of it, and hidden points are not painted.
-  if(name==='land'||name==='street'||name==='walk')m.renderOrder=.5;
-  m.receiveShadow=name!=='grove';m.castShadow=!['land','street','walk','door','fence','iron','grove'].includes(name);m.customDepthMaterial=cityShadow;
+  if(name==='land'||name==='street'||name==='walk'||name==='court')m.renderOrder=.5;
+  m.receiveShadow=name!=='grove';m.castShadow=!['land','street','walk','court','door','fence','iron','grove'].includes(name);m.customDepthMaterial=cityShadow;
   const spots=list.map(([chunk,{pos,nor,uv,col,index,...more}])=>{
     const geo=new T.BufferGeometry();
     for(const [key,data,size] of [['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3],...hallParts.map(([k,n])=>[k,more[k]??[],n])])if(data.length)geo.setAttribute(key,new T.Float32BufferAttribute(data,size));
@@ -249,7 +265,7 @@ function cityPart(name,mat,list){
 // are too small to miss. Beyond `near` the trees are simple shapes (see plantGroves).
 function showChunks(x,z,near,range,end,y){
   // Streets and walks show farthest from above. three.js skips the chunks outside the view.
-  const high=clamp(y/45,0,1),share={street:lerp(.6,.9,high),walk:lerp(.3,.5,high),quay:.7,door:.3,fence:.25,iron:.4};
+  const high=clamp(y/45,0,1),share={street:lerp(.6,.9,high),walk:lerp(.3,.5,high),court:lerp(.3,.5,high),quay:.7,door:.3,fence:.25,iron:.4};
   for(const c of chunks.values())c.far=hypot(max(0,abs(c.x-x)-chunkSize/2),max(0,abs(c.z-z)-chunkSize/2));
   for(const [name,{mesh,spots}] of cityParts){
     const reach=min(end,range*(share[name]??1));
