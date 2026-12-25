@@ -27,7 +27,7 @@ const passageLooks={
   'College Building':{wall:'#91472f',roof:'#d9cbb0'},
   'Chace Center':{wall:'#a5573c',roof:'#cfcac0',rim:'#b3bfc3'},
   'SoMain Barn Building':{wall:'#8d3f33',roof:'#b48a5e',rim:'#6e7275',wood:true},
-  'Engineering Research Center':{glass:'#91a0a7',wall:'#34454f',roof:'#c9cdc8',columns:[[1.2,-1.9],[6,-1.9],[10.8,-1.9],[15.6,-1.9]],column:'#d9d9cf'},
+  'Engineering Research Center':{glass:'#91a0a7',wall:'#34454f',roof:'#c9cdc8',columns:[[2.8,-1.9],[14.6,-1.9]],column:'#cbc9c3'},
   'Orwig Music Hall':{wall:'#9c4636',roof:'#d8ccb4',rim:'#dccfb6'}
 };
 const passageCells=(b,pad=0)=>passages.filter(p=>b.r>p.l0-pad&&b.l<p.r0+pad&&b.s>p.n0-pad&&b.n<p.s0+pad);
@@ -81,6 +81,16 @@ function openedWall(b){
       return inner.length?[...outer.map(o=>wallPiece(b,o)),...inner.map(o=>wallPiece(b,o,p.clear-b.base))]:[w];
     });
   }
+  // Rooms and porticoes that are open to all, but don't lead through.
+  for(const p of b.rooms||[])parts=parts.flatMap(w=>{
+    if(w.underside!==undefined)return [w];
+    // Whole lines through the outline, one for each side of the room: it may lie in a corner of the building.
+    const u=q=>p.along(...q),v=q=>p.across(...q),out=[];let inside=[pairsOf(w.poly)];
+    for(const [g,h] of [[q=>v(q)-p.half,u],[q=>-v(q)-p.half,u],[q=>-u(q),v],[q=>u(q)-p.l,v]]){
+      const loops=inside.flatMap(o=>chordCut(o,g,h,()=>true)).filter(o=>abs(ringArea(o))>.02),beyond=o=>max(...o.map(g))>.02;out.push(...loops.filter(beyond));inside=loops.filter(o=>!beyond(o));
+    }
+    return [...out.map(o=>wallPiece(b,o)),...inside.map(o=>wallPiece(b,o,p.clear-b.base))];
+  });
   return parts;
 }
 // A wall whose outline has changed goes into the grid again.
@@ -96,10 +106,10 @@ function ceilingOver(x,z,r=.5){
   return low;
 }
 // Whether a point is inside a passage, with a building overhead.
-const underPassage=(x,z)=>passages.some(p=>{if(x<p.l0||x>p.r0||z<p.n0||z>p.s0)return false;const u=p.along(x,z);return u>0&&u<p.l&&abs(p.across(x,z))<p.half});
+const underPassage=(x,z)=>passages.some(p=>{if(x<p.l0||x>p.r0||z<p.n0||z>p.s0)return false;const u=p.along(x,z);return u>0&&u<p.l&&abs(p.across(x,z))<p.half})||inEngn(x,z);
 
 // ---------- Drawing
-const passageSets=['hall','roof','door','brick','clap','office'];
+const passageSets=['hall','roof','trim','door','brick','clap','office'];
 const passageSizes=[['pos',3],['nor',3],['uv',2],['col',3],['pane',4],['grid',4],['trim',3]];
 function surfaceMarks(){
   const marks=new Map();
@@ -255,7 +265,7 @@ function leavesWall(b,x,z,dx,dz,start,pad){
 const lowArm={drop:0,time:0,x:0,z:0};
 function duckCamera(anchor,arm){
   let cap=Infinity;const X=anchor.x+arm.x,Z=anchor.z+arm.z,near={l:min(anchor.x,X),r:max(anchor.x,X),n:min(anchor.z,Z),s:max(anchor.z,Z)};
-  if(passageCells(near).length)for(const b of wallsIn(near.l,near.r,near.n,near.s)){
+  if(passageCells(near).length||nearEngn(near))for(const b of wallsIn(near.l,near.r,near.n,near.s)){
     const under=b.base+b.underside-.36;if(!b.whole||!(under>anchor.y))continue;
     const start=entersWall(b,anchor.x,anchor.z,arm.x,arm.z,.1);if(start>=1)continue;
     cap=min(cap,(under-anchor.y)/leavesWall(b,anchor.x,anchor.z,arm.x,arm.z,start,.1));
@@ -276,30 +286,6 @@ function underCeiling(b,anchor,arm,start){
   return meets<leavesWall(b,anchor.x,anchor.z,arm.x,arm.z,start,.1)?meets:1;
 }
 
-// The Engineering Research Center is a model of its own: cut the opening out of its meshes, once they stand in place.
-function openModel(p){
-  campus.updateWorldMatrix(true,true);const ball=new T.Sphere(),found=[];
-  campus.traverse(o=>{
-    if(!o.isMesh||o.isInstancedMesh)return;let g=o;while(g&&!g.userData.within)g=g.parent;if(g)return;
-    if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
-    const u=p.along(ball.center.x,ball.center.z),v=p.across(ball.center.x,ball.center.z),r=ball.radius;
-    if(u+r>-.5&&u-r<p.l+.5&&abs(v)<r+p.half&&ball.center.y-r<p.top)found.push(o);
-  });
-  const back=new T.Matrix4(),at=V();
-  for(const o of found){
-    const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry,{position,normal,uv}=geo.attributes,out=[],vertex=i=>{at.fromBufferAttribute(position,i).applyMatrix4(o.matrixWorld);return [at.x,at.y,at.z,normal.getX(i),normal.getY(i),normal.getZ(i),...uv?[uv.getX(i),uv.getY(i)]:[]]};let cut=false;
-    for(let i=0;i<position.count;i+=3){
-      const tri=[vertex(i),vertex(i+1),vertex(i+2)],kept=openShape(p,tri);if(kept[0]!==tri)cut=true;
-      for(const q of kept)for(let j=1;j<q.length-1;j++)out.push(q[0],q[j],q[j+1]);
-    }
-    if(!cut)continue;
-    if(!out.length){o.visible=false;o.parent.remove(o);continue}
-    back.copy(o.matrixWorld).invert();const g=new T.BufferGeometry(),flat=f=>out.flatMap(f);
-    g.setAttribute('position',new T.Float32BufferAttribute(flat(q=>{at.set(q[0],q[1],q[2]).applyMatrix4(back);return [at.x,at.y,at.z]}),3));
-    g.setAttribute('normal',new T.Float32BufferAttribute(flat(q=>[q[3],q[4],q[5]]),3));if(uv)g.setAttribute('uv',new T.Float32BufferAttribute(flat(q=>[q[6],q[7]]),2));
-    o.geometry=g;
-  }
-}
 // What is left of a convex polygon outside the opening: itself if they don't meet.
 function openShape(p,poly){
   let inside=poly;const kept=[];

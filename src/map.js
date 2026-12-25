@@ -1,9 +1,9 @@
 // ---------- Pen and paper for the city map: Brown's brick for its halls, taupe for the rest, ink around both.
-Object.assign(ink,{land:'#f1e8d6',grounds:'#f3dfbf',park:'#c7d39a',wood:'#b3c587',pitch:'#aec27c',track:'#d59a78',parking:'#e4d9c4',plaza:'#ebdcc0',
-  water:'#a9c6d0',shore:'#4d6d78',casing:'#a08b74',lane:'#fbf7ec',street:'#fbf7ec',avenue:'#fbe7b4',main:'#f8d680',house:'#dccdb3',houseLine:'#8d7a68',
+Object.assign(ink,{land:'#f3ead8',grounds:'#f5dfba',park:'#c3d68f',wood:'#a9c17a',pitch:'#97bd68',track:'#d59a78',parking:'#e4d9c4',plaza:'#ebdcc0',
+  water:'#8fc3d3',shore:'#3f6f82',casing:'#a08b74',lane:'#fbf7ec',street:'#fbf7ec',avenue:'#fbe7b4',main:'#f8d680',house:'#dccdb3',houseLine:'#8d7a68',
   hall:'#c4553f',hallLine:'#2a1a14',path:'#b58a62',walk:'#dccbab',steps:'#6b5244',tree:'#8fa765',text:'#2a1a14',streetText:'#5c463a',hallText:'#6d1410',parkText:'#41561f',waterText:'#2b5666',halo:'#fbf7ec'});
 for(const s of streetStyles)s[1]=ink[{t:'street',s:'avenue',p:'avenue',m:'main'}[s[0]]??'lane'];
-for(const [k,font,color] of [['hood','800 16px ','#6b5244'],['place','700 13.5px ',ink.text],['quad','700 14px ',ink.parkText],['park','600 13px ',ink.parkText],['water','600 13.5px ',ink.waterText],['hall','700 12.5px ',ink.hallText],['house','600 12px ',ink.streetText],['shop','600 12px ','#8a4310'],['big','600 13px ',ink.streetText],['small','600 12px ',ink.streetText]])
+for(const [k,font,color] of [['hood','800 16px ','#6b5244'],['place','700 13.5px ',ink.text],['quad','700 14px ',ink.parkText],['park','600 13px ',ink.parkText],['water','600 13.5px ',ink.waterText],['hall','700 12.5px ',ink.hallText],['house','600 12px ',ink.streetText],['risd','700 12.5px ','#27355c'],['shop','600 12px ','#8a4310'],['big','600 13px ',ink.streetText],['small','600 12px ',ink.streetText]])
   Object.assign(labelStyle[k],{font:font+lettering,color});
 // Names measured before the lettering had arrived are measured again.
 function lettered(){atlas.widths.clear();atlas.labels.clear();mini.tile=null;mapTime=-1;$('plan')?.redraw?.()}
@@ -13,7 +13,7 @@ function lettered(){atlas.widths.clear();atlas.labels.clear();mini.tile=null;map
 // shape too.
 const markColors={birb:'#ffd23f',place:'#c5500a',visited:'#8c8178',bear:'#f2b01e',found:'#7c4fa6',waypoint:'#d4148a',you:'#003c71'};
 const pinIcons={stadium:'flag',soccer:'flag',main:'Summer',quiet:'Summer',amphi:'Summer',wriston:'Summer',pembroke:'Summer',ittleson:'Summer',salomon:'book',jcb:'book',hay:'book',rock:'book',scili:'book',bookstore:'book',thayer:'cup',faunce:'cup',ratty:'cup',jos:'cup',
-  gates:'flag',carrie:'bell',ladd:'scope',lindemann:'music',sayles:'music',riverwalk:'flame',museum:'star',risdbeach:'Summer',fleet:'book'};
+  gates:'flag',carrie:'bell',ladd:'scope',lindemann:'music',recital:'music',sayles:'music',riverwalk:'flame',museum:'star',risdbeach:'Summer',fleet:'book'};
 const inkedIcons=new Map();
 // An interface icon as a picture for the canvas. It loads in a moment; the map draws again when it has.
 function inkedIcon(id){
@@ -131,7 +131,7 @@ function mapLegend(){
 }
 // Swatches are painted through the CSSOM: the page's Content-Security-Policy blocks inline style attributes.
 function paintLegend(root){
-  root.querySelectorAll('.mapLegend i[data-swatch]').forEach(i=>i.style[i.classList.contains('ring')?'color':'background']=i.dataset.swatch);
+  root.querySelectorAll('.mapLegend i[data-swatch],.mapKey i[data-swatch]').forEach(i=>i.style[i.classList.contains('ring')?'color':'background']=i.dataset.swatch);
 }
 // ---------- Where the player is
 const currentArea=()=>areaAt(player.x,player.z);
@@ -252,8 +252,8 @@ function travel(p){
   if(!p)return;
   closePanel();chillOrder();
   teleport(p.x,p.z,p.yaw);
-  state.zoom=({ladd:1.32,memorial:1.2,meeting:1.62,riverwalk:1,manning:1.45,jcb:1.38,salomon:1.31,nelson:1.57,ittleson:1.13,thayer:1.13,bookstore:1.17,carrie:1.45,university:1.66,sayles:1.68,scili:1.83,lindemann:1.52,faunce:1.36,rock:1.2,hay:1.08,ratty:1.5,jos:1.34,arch:1.22,slater:1.55})[p.id]||1;
-  state.pitch=({main:.2,stadium:.05,soccer:.12,ladd:.185,memorial:-.08,meeting:.28,riverwalk:-.1,manning:.18,jcb:.166,salomon:.154,nelson:.241,ittleson:.072,thayer:.051,bookstore:.089,carrie:.222,university:.257,scili:.357,sayles:.25,faunce:.178,lindemann:.288,rock:.252,hay:.16,arch:.131,ratty:.03,slater:.205})[p.id]||.035;
+  state.zoom=({ladd:1.32,memorial:1.2,meeting:1.62,riverwalk:1,manning:1.45,jcb:1.38,salomon:1.31,nelson:1.57,ittleson:1.13,thayer:1.13,granoff:.55,bookstore:1.17,carrie:1.45,university:1.66,sayles:1.68,scili:1.83,recital:1.3,lindemann:1.52,faunce:1.36,rock:1.2,hay:1.08,ratty:1.5,jos:1.34,arch:1.22,slater:1.55})[p.id]||1;
+  state.pitch=({main:.2,stadium:.05,soccer:.12,ladd:.185,memorial:-.08,meeting:.28,riverwalk:-.1,manning:.18,jcb:.166,salomon:.154,nelson:.241,ittleson:.072,thayer:.051,bookstore:.089,carrie:.222,university:.257,scili:.357,recital:.12,sayles:.25,faunce:.178,lindemann:.288,rock:.252,hay:.16,arch:.131,ratty:.03,slater:.205})[p.id]||.035;
   addDiscovery(p);updateLocation();fx('switch');
 }
 // Keep the point on the map and its playable choices together. A visit to
@@ -270,14 +270,23 @@ function mapOpportunities(p){
   if(course)out.push({type:'studies',name:course.title,words:course.blurb,icon:course.icon,open:()=>{travel(p);fieldwork(course)}});
   return out;
 }
+// What else there is within a short walk of a point, for its card: [icon, words].
+function mapSurroundings({x,z}){
+  const close=(p,r)=>hypot(p.x-x,p.z-z)<r,out=[],food=shopList().filter(s=>/Restaurant|Café|Quick|Ice|Bar|Pub/.test(s.kind)&&close(s,70)).length;
+  if(food)out.push(['cup',food>1?food+' places to eat':'A place to eat']);
+  if(crowd.seats.filter(s=>close(s,35)).length>3)out.push(['sun','Places to sit']);
+  if(bears.some(b=>close(b,60)))out.push(['paw','Bear statue']);
+  if(stairs.some(s=>s.parts.reduce((n,p)=>n+(p.n||0),0)>9&&close({x:(s.l+s.r)/2,z:(s.n+s.s)/2},45)))out.push(['jump','Stairs to climb']);
+  return out;
+}
 const normalizeSearch=s=>s.normalize('NFD').replace(/[\u0300-\u036f'’.]/g,'').replace(/&/g,' and ').toLowerCase().trim().replace(/\s+/g,' ');
 const mapSynonyms={
   salomon:'salomon deci solomon deci soloman deci salomon 101 solomon 101 biggest classroom lecture hall de ciccio deciccio family auditorium shopping period',
   granoff:'perry and marty granoff arts martinos auditorium creative arts',
-  engineering:'erc new engineering building school of engineering 345 brook street barus and holley',
+  engineering:'engn erc new engineering building school of engineering 345 brook street barus and holley',
   ladd:'stars telescope observatory planets moon jupiter saturn transit room',
   ittleson:'scatter band halftime show',soccer:'stevenson pincince field soccer field pitch football lacrosse goal ball turf bears erickson athletic complex',stadium:'football field richard gouse field stands track field goal game day bears shuttle elmgrove avenue',sayles:'organ halloween recital',
-  thayer:'shops restaurants',jos:'spicy with sandwich',lindemann:'theater theatre concert hall',
+  thayer:'shops restaurants',jos:'josiahs jos spicy with sandwich grill burger fries milkshake late night dinner 114 power street',lindemann:'theater theatre concert hall',recital:'grant recital hall grant fulton recital hall chamber music hall concert piano grand recitals 105 benevolent',
   main:'college green senior sing frisbee',faunce:'student center blue room coffee order delivery',
   rock:'rockefeller library cracked pot',hay:'magicana reading room',
   gates:'graduation',ratty:'dining food',amphi:'stephen sondheim',riverwalk:'water fire',
@@ -321,7 +330,8 @@ function openMap(id,find=false){
   panel('map','Campus map',prefs.visited.length+' / '+locations.length+' places visited',`
     <div class="mapView"><div class="mapFrame"><canvas id="plan" tabindex="0" role="application" aria-label="Map of College Hill and downtown Providence. Drag or use the arrow keys to move, plus and minus to zoom. Choose a place on the map or in the list."></canvas>
       <div class="mapZoom"><button id="enlarge" aria-label="Zoom in">+</button><button id="shrink" aria-label="Zoom out">−</button><button id="findMe" aria-label="Center my position" title="Where am I?">${icon('pin',17)}</button><button id="wholeMap" aria-label="Show the whole map" title="Whole map">${icon('full',16)}</button></div>
-      <a class="mapCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors<span> · openstreetmap.org/copyright</span></a></div>${mapLegend()}</div>
+      <a class="mapCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors<span> · openstreetmap.org/copyright</span></a>
+      <ul class="mapKey" aria-label="Colors of the buildings">${[['Brown',ink.hall],['RISD',ink.risd],['Shops',ink.trade],['Other',ink.house]].map(([t,c])=>`<li><i data-swatch="${c}"></i>${t}</li>`).join('')}</ul></div>${mapLegend()}</div>
     <div class="mapSide">
       <div class="mapList">
         <input type="search" id="search" placeholder="Find a place, street or activity…" aria-label="Find a place, street or activity" autocomplete="off" enterkeyhint="search">
@@ -373,7 +383,7 @@ function openMap(id,find=false){
     // Names keep out from under the compass, the scale bar, the buttons and the credit.
     const at=canvas.getBoundingClientRect();
     foot=canvas.parentElement.querySelector('.mapCredit').offsetHeight;
-    corners=[[w-60,0,w,64],[0,h-foot-26,min(130,w*.3)+58,h-foot],...[...canvas.parentElement.querySelectorAll('.mapZoom,.mapCredit')].map(e=>{const b=e.getBoundingClientRect();return [b.left-at.left,b.top-at.top,b.right-at.left,b.bottom-at.top]})];
+    corners=[[w-60,0,w,64],[0,h-foot-26,min(130,w*.3)+58,h-foot],...[...canvas.parentElement.querySelectorAll('.mapZoom,.mapCredit,.mapKey')].map(e=>{const b=e.getBoundingClientRect();return [b.left-at.left,b.top-at.top,b.right-at.left,b.bottom-at.top]})];
     if(!opened){
       opened=true;const s=shownScale.s||clamp(sqrt(w*h)/620,.6,1.6),p=id?selected:player;go(p.x,p.z,s,true);
     }else go(goal.x,goal.z,goal.s,true);
@@ -420,6 +430,7 @@ function openMap(id,find=false){
       const a=clamp((time-from)/170,.01,1);if(a<1)fading=true;return a;
     };
     if(time&&renderPlan.step!==step){const ids=new Set(names.map(n=>n.id));for(const k of seen.keys())if(!ids.has(k))seen.delete(k);renderPlan.step=step}
+    drawnNow=names.art;pictures(pins);
     writeNames(c,v,names,skip,alpha);
     c.setTransform(d,0,0,d,0,0);
     markers(pins);
@@ -431,6 +442,21 @@ function openMap(id,find=false){
     frameMarks();
     return fading;
   }
+  // Drawings of the landmarks lie under the names, as do the birbs. A visited one has a check mark.
+  let drawnNow=new Map();
+  const artPlace=p=>{const at=drawnNow.get(p.id);return at&&[...place({x:at[0],z:at[1]}),at[2]]};
+  function pictures(pins){
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    if(!visible&&v.s>.7)for(const p of birbsNear(55)){const q=place(p);drawMark(c,...q,pinSize(v.s)*.8,markColors.birb)}
+    for(const p of pins){
+      const at=artPlace(p);if(!at)continue;const [x,y,w]=at;if(x<-w||y<-w||x>v.w+w||y>v.h+w)continue;
+      c.drawImage(artSheet(p.id),x-w/2,y-w*.58,w,w);
+      if(prefs.visited.includes(p.id)){
+        const X=x+w*.36,Y=y+w*.24;c.beginPath();c.arc(X,Y,6.5,0,TAU);c.fillStyle='#3f7a4c';c.fill();c.lineWidth=1.8;c.strokeStyle=paperColor;c.stroke();
+        c.beginPath();c.moveTo(X-3,Y);c.lineTo(X-.8,Y+2.6);c.lineTo(X+3.2,Y-2.4);c.stroke();
+      }
+    }
+  }
   function markers(pins){
     const r=pinSize(v.s),{w,h}=v,out=([x,y])=>x<-20||y<-20||x>w+20||y>h+20;
     const stamp=(p,color,shape,id)=>{
@@ -438,9 +464,8 @@ function openMap(id,find=false){
       drawMark(c,...q,r,color,shape);
       const image=r>8&&id&&inkedIcon(id);if(image){const k=r*1.25;c.drawImage(image,q[0]-k/2,q[1]-k/2,k,k)}
     };
-    for(const p of pins)if(p!==active)stamp(p,prefs.visited.includes(p.id)?markColors.visited:markColors.place,'',prefs.visited.includes(p.id)?'check':pinIcons[p.id]??'hall');
+    for(const p of pins)if(p!==active&&!drawnNow.has(p.id))stamp(p,prefs.visited.includes(p.id)?markColors.visited:markColors.place,'',prefs.visited.includes(p.id)?'check':pinIcons[p.id]??'hall');
     if(!visible)for(const p of bears)stamp(p,prefs.bears.includes(p.id)?markColors.found:markColors.bear,'diamond','paw');
-    if(!visible&&v.s>.7)for(const p of birbsNear(55))stamp(p,markColors.birb);
     for(const a of party.others.values())if(a.target&&!a.target.busy){
       const q=place(a.target);if(out(q))continue;
       drawMark(c,...q,7,jerseys[a.slot],'square');
@@ -448,10 +473,10 @@ function openMap(id,find=false){
     }
     if(state.target){const q=place(state.target);if(!out(q))drawMark(c,...q,8,markColors.waypoint,'ring')}
   }
-  // The chosen place has a pin, and its name on a red label kept inside the window.
+  // The chosen place has a pin, and its name on a red label kept inside the window. A press on the label goes there.
   function chosen(){
     const [px,py]=place(active);if(px<-8||py<-8||px>v.w+8||py>v.h+8)return null;
-    c.font='700 14px '+lettering;const w=min(v.w-16,c.measureText(active.name).width+26),h=30,under=py<78;
+    c.font='700 14px '+lettering;const w=min(v.w-16,c.measureText(active.name).width+46),h=30,under=py<78;
     return {px,py,w,h,under,x:clamp(px,w/2+8,v.w-w/2-8),y:under?py+36:py-56};
   }
   function drawChip(b){
@@ -462,7 +487,9 @@ function openMap(id,find=false){
     c.beginPath();c.moveTo(px,py);c.bezierCurveTo(px-3,py-9,px-12,py-14,px-12,py-23);c.arc(px,py-23,12,PI,0);c.bezierCurveTo(px+12,py-14,px+3,py-9,px,py);c.closePath();
     c.lineWidth=5;c.strokeStyle=paperColor;c.stroke();c.fillStyle='#c00404';c.fill();c.lineWidth=1.8;c.strokeStyle=inkColor;c.stroke();c.beginPath();c.arc(px,py-23,4.6,0,TAU);c.fillStyle='#fff9eb';c.fill();
     const X=b.x-b.w/2,Y=b.y-b.h/2;c.fillStyle=inkColor;c.fillRect(X+3,Y+4,b.w,b.h);c.fillStyle='#c00404';c.fillRect(X,Y,b.w,b.h);inkFrame(c,X,Y,b.w,b.h,inkColor,1.6,b.w|0);
-    c.font='700 14px '+lettering;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff9eb';c.fillText(active.name,b.x,b.y+1,b.w-18);
+    c.font='700 14px '+lettering;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff9eb';c.fillText(active.name,b.x-10,b.y+1,b.w-38);
+    // An arrow, for off you go.
+    const x=b.x+b.w/2-17;c.beginPath();c.moveTo(x-5,b.y);c.lineTo(x+5,b.y);c.moveTo(x+1,b.y-4.5);c.lineTo(x+5.5,b.y);c.lineTo(x+1,b.y+4.5);c.lineWidth=2.2;c.lineCap='round';c.strokeStyle='#fff9eb';c.stroke();
   }
   // True north and a scale bar.
   function frameMarks(){
@@ -510,7 +537,7 @@ function openMap(id,find=false){
     touching.set(e.pointerId,local(e));held=grip();speed={x:0,z:0,t:e.timeStamp};go(v.x,v.z,v.s,true);
   };
   canvas.onpointermove=e=>{
-    if(!touching.has(e.pointerId))return;
+    if(!touching.has(e.pointerId)){canvas.classList.toggle('go',onChip(...local(e)));return}
     touching.set(e.pointerId,local(e));
     if(!dragged&&touching.size<2&&hypot(...local(e).map((q,i)=>q-downAt[i]))<5)return;
     dragged=true;canvas.classList.add('dragging');
@@ -540,6 +567,7 @@ function openMap(id,find=false){
     if(side&&e.target===canvas)go(goal.x+side[0]*v.w*.2/v.s,goal.z+side[1]*v.h*.2/v.s);
     else if(['+','=','-','_'].includes(e.key))zoom('+='.includes(e.key)?1.5:1/1.5);
     else if(e.key==='0'&&e.target===canvas)go(0,0,least);
+    else if(e.key==='t'||e.key==='T'){e.stopPropagation();$('travel')?.click()} // T alone is for friends.
     else if((e.key==='Enter'||e.key===' ')&&e.target===canvas)pickAt(v.w/2,v.h/2);
     else return;
     e.preventDefault();
@@ -566,11 +594,16 @@ function openMap(id,find=false){
     const activities=related.map((o,i)=>`<button ${i?'':'id="visitHere"'} data-open="${i}">${icon(o.icon,17)}${o.name}${icon('right',15)}</button>`).join('');
     preview=distance(player,target)>12?findWay(player,target,.78):[];
     const far=round(wayLength(preview)/10)*10,where=areaAt(target.x,target.z),area=where===p.name?'':where,text=p.fact||'';
-    $('destination').innerHTML=`<div class="destinationCopy"><h2 aria-live="polite"></h2><div class="mapWhere"></div>${text?'<p></p>':''}
-      ${activities?'<div class="mapTrips">'+activities+'</div>':''}</div>
-      <div class="mapActions"><button class="sub" id="waypoint">${icon('flag',17)} Set waypoint</button><button class="primary" id="travel">${icon('pin',18)} Travel here</button></div>`;
+    const around=mapSurroundings(target),next=locations.filter(o=>o.id!==p.id&&distance(o,target)>12).sort((a,b)=>distance(a,target)-distance(b,target)).slice(0,3);
+    $('destination').innerHTML=`<div class="destinationCopy">${drawings[p.id]?'<canvas class="mapArt" width="152" height="152" aria-hidden="true"></canvas>':''}<h2 aria-live="polite"></h2><div class="mapWhere"></div>${text?'<p></p>':''}
+      ${activities?'<div class="mapTrips">'+activities+'</div>':''}
+      ${around.length?'<div class="mapHere">'+around.map(([i,t])=>'<span>'+icon(i,14)+t+'</span>').join('')+'</div>':''}
+      <div class="mapNear"><b>Nearby</b>${next.map(p=>`<button data-near="${p.id}">${p.name}</button>`).join('')}</div></div>
+      <div class="mapActions"><button class="sub" id="waypoint">${icon('flag',17)} Set waypoint</button><button class="primary" id="travel" title="Travel here (T)">${icon('pin',18)} Travel here</button></div>`;
     $('destination').querySelector('h2').textContent=p.name;if(text)$('destination').querySelector('p').textContent=text;
     $('destination').querySelector('.mapWhere').textContent=[p.kind,area,!far?'You are here':far<1000?far+' m on foot':(far/1000).toFixed(1)+' km on foot'].filter(Boolean).join(' · ');
+    $('destination').querySelector('.mapArt')?.getContext('2d').drawImage(artSheet(p.id),0,0);
+    $('destination').querySelectorAll('[data-near]').forEach(b=>b.onclick=()=>choose(placeById(b.dataset.near),true));
     $('destination').querySelectorAll('[data-open]').forEach(b=>b.onclick=related[+b.dataset.open].open);
     $('travel').onclick=()=>p.spot?visitSpot(target):travel(p);
     $('waypoint').onclick=()=>{closePanel();state.target=target;state.first=false;updateLocation()};
@@ -633,7 +666,7 @@ function openMap(id,find=false){
   };
   // What lies under a point of the window: a marker, else a named building or shop, else that spot itself.
   function pickAt(px,py){
-    const near=(list,r)=>{let best=r,at=null;for(const p of list){const [x,y]=place(p),d=hypot(x-px,y-py);if(d<best){best=d;at=p}}return at};
+    const near=(list,r)=>{let best=r,at=null;for(const p of list){const [x,y]=place(p),art=artPlace(p),d=min(hypot(x-px,y-py),art?hypot(art[0]-px,art[1]-art[2]*.1-py)*48/art[2]:r);if(d<best){best=d;at=p}}return at};
     const p=near(visible||[...locations,...bears],24);
     if(p?.clue){
       choose({...p,fact:p.clue},false,false);
@@ -651,7 +684,8 @@ function openMap(id,find=false){
     if(home){choose(home,true,false);return}
     choose(shop||hall&&finds.find(f=>f.key===normalizeSearch(calledShort(hall.name)))||{id:'spot:pin',spot:true,name:areaAt(at.x,at.z),kind:'Dropped pin',x:at.x,z:at.z},true,false);
   }
-  canvas.onclick=e=>{if(!dragged)pickAt(...local(e))};
+  const onChip=(x,y)=>{const b=active&&chosen();return !!b&&abs(x-b.x)<b.w/2&&abs(y-b.y)<b.h/2};
+  canvas.onclick=e=>{if(dragged)return;const at=local(e);if(onChip(...at))$('travel')?.click();else pickAt(...at)};
   canvas.view={place,ground,get moving(){return max(abs(goal.x-v.x),abs(goal.z-v.z))*v.s>.4||abs(goal.s/v.s-1)>.002},get scale(){return v.s}};
   measure();list();if(id)go(selected.x,selected.z,max(goal.s,1.2),true);
   // A rotation can change the results from a column to a horizontal list.

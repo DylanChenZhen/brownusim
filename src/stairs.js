@@ -46,7 +46,7 @@ function raiseStair(line,v0,v1,{most,rails=true,colors=stairStone,cheek=cheekTon
   if(raw(0)>raw(l)){const p=[];for(let i=line.length-2;i>=0;i-=2)p.push(line[i],line[i+1]);line=p;[v0,v1]=[-v1,-v0]}
   const at=(e,v)=>{const [x,z,X,Z]=alongLine(line,clamp(e,0,l));return [x-Z*v,z+X*v]},G=(e,v)=>elevation(...at(e,v)),mid=(v0+v1)/2;
   const ground=e=>max(G(e,v0),G(e,mid),G(e,v1)),y0=G(0,mid),y1=G(l,mid),parts=ramp?[{a:0,b:l,y:y0,n:1,rise:y1-y0,run:l,ramp}]:stairParts(l,ground,y0,y1,most);
-  const s={line,l,v0,v1,parts,legs:[],l:Infinity,r:-Infinity,n:Infinity,s:-Infinity},set=surface(chunkAt(...at(l/2,mid)),'roof');s.long=l;
+  const s={line,v0,v1,parts,long:l},set=surface(chunkAt(...at(l/2,mid)),'roof');
   // Everything is drawn over the bare slope before the stair becomes a part of it.
   const P=(e,v,y)=>{const [x,z]=at(e,v);return [x,y,z]},face=(q,color,k=1)=>{quadTint.set(color).multiplyScalar(k);roofFace(set,q,quadTint)};
   const low=(e,v)=>min(G(e,v),y1)-.3;
@@ -75,7 +75,7 @@ function raiseStair(line,v0,v1,{most,rails=true,colors=stairStone,cheek=cheekTon
         else if(p.y>y0+.01)face([P(p.a,v,low(p.a,v)),P(p.b,v,low(p.b,v)),P(p.b,v,p.y),P(p.a,v,p.y)],cheek,.9);
       continue;
     }
-    const room=cut.every(([a,b])=>[a,b].every(e=>!wallsAt(...at(e,w)).some(q=>q.h>.8&&touching(q,...at(e,v+side*.3),.06))));
+    const room=cut.every(([a,b])=>[a,b].every(e=>!wallsAt(...at(e,w)).some(q=>q.h>.8&&!(q.underside>2)&&touching(q,...at(e,v+side*.3),.06))));
     for(const [a,b,p] of cut){
       if(!p.n&&p.y<=y0+.01)continue;const A=lid(p,a),B=lid(p,b);
       face([P(a,v,A),P(b,v,B),P(b,w,B),P(a,w,A)],cheek,1.1);
@@ -97,7 +97,11 @@ function raiseStair(line,v0,v1,{most,rails=true,colors=stairStone,cheek=cheekTon
       if(up>.24){const q=[at(a,v),at(b,v),at(b,w),at(a,w)],foot=min(G(a,w),G(b,w))-.2,b_=solidPart(q,foot,max(A,B)-foot);b_.step=true}
     }
   }
-  // From now on the ground here is the stair.
+  standStair(s,line);stairs.push(s);return s;
+}
+// From now on the ground here is the stair.
+function standStair(s,line){
+  Object.assign(s,{legs:[],l:Infinity,r:-Infinity,n:Infinity,s:-Infinity});const l=pathLength(line),{v0,v1}=s,at=(e,v)=>{const [x,z,X,Z]=alongLine(line,e);return [x-Z*v,z+X*v]};
   for(let i=0,from=0;i<line.length-2;i+=2){
     const X=line[i+2]-line[i],Z=line[i+3]-line[i+1],k=hypot(X,Z);if(k<.01)continue;
     s.legs.push([line[i],line[i+1],X/k,Z/k,k,from,!i,i>=line.length-4]);from+=k;
@@ -106,7 +110,6 @@ function raiseStair(line,v0,v1,{most,rails=true,colors=stairStone,cheek=cheekTon
   for(let i=floor((s.l-mapWest)/groundCell);i<=floor((s.r-mapWest)/groundCell);i++)for(let j=floor((s.n-mapNorth)/groundCell);j<=floor((s.s-mapNorth)/groundCell);j++){
     const k=j*groundX+i;stairCells[k]=1;if(!stairSquares.has(k))stairSquares.set(k,[]);stairSquares.get(k).push(s);
   }
-  stairs.push(s);return s;
 }
 // A stair is cut where another walk joins it or crosses it, so that each can be reached from the ground there.
 function stairPieces(p){
@@ -178,7 +181,9 @@ const terraceList=[
   // The forecourt of MacMillan Hall has no wall: three broad steps go up all along it, and a ramp comes in from the side.
   [260.8,3.5,270.6,12.1,'s',-8.18,['n',260.8,270.6,1.5],['e',6.4,8.9,4],'open'],
   // Barus & Holley stands on a platform with concrete walls, 1.1 m above the lawn: dark steps up from the lawn and from the west.
-  [427.5,36,442.3,46.4,'ne',-5,['s',430.2,433,2.1],['e',43.7,46.2,4],'pale',['w',43.7,46.3,2.6]]];
+  [427.5,36,442.3,46.4,'ne',-5,['s',430.2,433,2.1],['e',43.7,46.2,4],'pale',['w',43.7,46.3,2.6]],
+  // In the corner between it and the Engineering Research Center: steps and a ramp up to the back doors.
+  [412.95,29.7,427.3,33.6,'nwe',-6,['s',413.8,416.8,2.1],['s',425.2,427.1,4],'pale']];
 // Doors on those terraces that no walk of the map ends at: [house, x, z].
 const terraceDoors=[['Marcy House',169.3,189.8],['Chapin House',208.5,235.1],['Chapin House',208.4,183.9],['Goddard',169.9,233],['Goddard',131.3,249.7]];
 const terraceFloor=['#b9b1a3','#b2aa9c'];

@@ -1,7 +1,7 @@
 // These short field studies are game activities, independent of Brown's catalog.
 const courses=[
   {id:'rock',title:'Campus folklore',icon:'book',blurb:'Drop coins into Professor Carberry’s cracked pot as it passes.'},
-  {id:'jos',title:'Food & community',icon:'star',blurb:'Work the late shift, from a Spicy With to orders built from memory.'},
+  {id:'jos',title:'Food & community',icon:'star',blurb:'Work the late shift behind the counter: ten orders, one griddle and a line.'},
   {id:'carrie',title:'Architecture',icon:'hall',blurb:'Read the clock above the Quiet Green, sometimes in a mirror.'},
   {id:'amphi',title:'Music & space',icon:'music',blurb:'Sight-read three short pieces at the amphitheater.'},
   {id:'ladd',title:'Astronomy & time',icon:'scope',blurb:'Time the stars to set Providence’s clocks.'}
@@ -52,7 +52,7 @@ function placePanel(p,study=false){
   document.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>eventDetail(+b.dataset.event));
 }
 function fieldwork(c){
-  boardStart('study-'+c.id);
+  boardStart(studyId(c.id));
   if(c.id==='jos')buildSandwich(c);
   if(c.id==='rock')coinGame(c);
   if(c.id==='carrie')towerStudy(c);
@@ -61,7 +61,7 @@ function fieldwork(c){
 }
 // A mark out of 100 becomes a grade. No credit costs nothing: a study passed before stays passed.
 function finishStudy(c,detail,mark,tip){
-  const v=round(mark),rec=feats['study-'+c.id],grade=gradeOf(v),passed=grade!=='NC',again='<button id="tryAgain" class="'+(passed?'sub':'primary')+'">'+icon('retry',17)+' Try again</button>';
+  const v=round(mark),rec=feats[studyId(c.id)],grade=gradeOf(v),passed=grade!=='NC',again='<button id="tryAgain" class="'+(passed?'sub':'primary')+'">'+icon('retry',17)+' Try again</button>';
   let earned=false,record=false;
   if(passed){
     record=keepBest(rec,v);if(!courseDone(c.id))prefs.courses.push(c.id);
@@ -73,14 +73,16 @@ function finishStudy(c,detail,mark,tip){
   panel(passed?'credit':'noCredit',c.title,passed?'Completed · '+prefs.courses.length+' of '+courses.length:'No credit · Not on the transcript',`
     <div class="stamp gradeStamp${passed?'':' missed'}">${grade}</div>
     <p class="recipe" id="mark">${summa(rec,v)?'With distinction · ':''}${v}%${passed?grade==='A'?'':' · '+(grade==='B'?'A at '+rec[3][0]:'B at '+rec[3][1])+'%':' · Credit from '+rec[3][2]+'%'}${record?' · New best':best!==undefined&&best>v?' · Best '+best+'%':''}</p>
-    ${passed?'<p>'+detail+'</p>':''}<p class="small tip" id="tip">${tip}</p>${boardLine('study-'+c.id,v)}
+    ${passed?'<p>'+detail+'</p>':''}<p class="small tip" id="tip">${tip}</p>${boardLine(studyId(c.id),v)}
     ${earned?'<p class="small">Two subjects explored! Bruno earned a gold star patch on the right sleeve.</p>':''}
     ${c.id==='ladd'?'<button id="observeAgain" class="sub">'+icon('scope',18)+' Visit the dome</button>':''}
     ${passed?'<button id="moreCourses" class="primary">Shop more classes '+icon('book',17)+'</button><div class="row resultActions">'+again:again+'<div class="row resultActions"><button id="moreCourses" class="sub">Shop more classes</button>'}
     <button id="doneCourse" class="sub">Return to campus</button></div>`);
   if($('observeAgain'))$('observeAgain').onclick=()=>visit('ladd');
   $('tryAgain').onclick=()=>fieldwork(c);
-  $('doneCourse').onclick=closePanel;$('moreCourses').onclick=coursePanel;resultFocus(passed?'moreCourses':'tryAgain');
+  // The late shift is worked inside Jo's, so going on means going out.
+  const out=next=>()=>{if(c.id==='jos')endActivity();next()};
+  $('doneCourse').onclick=out(closePanel);$('moreCourses').onclick=out(coursePanel);resultFocus(passed?'moreCourses':'tryAgain');
 }
 const starPatch=art(128,128,c=>{
   c.fillStyle='#ffc53d';c.beginPath();

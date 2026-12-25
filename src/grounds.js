@@ -34,7 +34,6 @@ function wayGap(x,z,counts=null){
 // ---------- Kerbs
 const graniteTones=['#cbc4b8','#bfb8ad','#d3ccc0'],quadTint=new T.Color();
 function layKerbs(){
-  gridWays();
   const high=.14,wide=.2;
   for(const r of roads){
     if(!'pstru'.includes(r.k)||r.bridge||/Tunnel/.test(r.name))continue;
@@ -43,21 +42,22 @@ function layKerbs(){
       const p=offsetLine(r.p,side*(r.w/2+wide/2));
       for(let i=0;i<p.length-2;i+=2){
         const x=p[i],z=p[i+1],dx=p[i+2]-x,dz=p[i+3]-z,l=hypot(dx,dz);if(l<.4)continue;
-        const n=max(1,round(l/1.6)),open=[];
+        const n=max(1,round(l/.8)),open=[];
         for(let k=0;k<n;k++){
           const X=x+dx*(k+.5)/n,Z=z+dz*(k+.5)/n;let ok=true;
           for(const s of wayGrid.get(floor(X/16)*4096+floor(Z/16))??noWalls){
             if(s[5]===r)continue;
             // Streets and drives run through; at a crossing the kerb is let down.
-            const gap=s[5]==='x'?segmentGap(X,Z,s)-(s[4]<1.5?1.75-s[4]:.2):typeof s[5]==='object'||s[5]==='v'?segmentGap(X,Z,s)-.25:1;
+            const gap=s[5]==='x'?segmentGap(X,Z,s)-(s[4]<1.5?1.75-s[4]:.2):typeof s[5]==='object'||s[5]==='v'?segmentGap(X,Z,s)-.4:1; // No end of a piece reaches into the other street.
             if(gap<0){ok=false;break}
           }
           open.push(ok);
         }
         const nx=-dz/l*side,nz=dx/l*side,set=surface(chunkAt(x+dx/2,z+dz/2),'door');
         for(let k=0;k<n;){
-          if(!open[k]){k++;continue}
-          let e=k;while(e<n&&open[e]&&e-k<3)e++;
+          // No single stone is left standing between two gaps.
+          if(!open[k]||k&&k<n-1&&!open[k-1]&&!open[k+1]){k++;continue}
+          let e=k;while(e<n&&open[e]&&e-k<6)e++;
           const a=k/n,b=e/n,ax=x+dx*a,az=z+dz*a,bx=x+dx*b,bz=z+dz*b,ya=elevation(ax,az),yb=elevation(bx,bz),h=wide/2;
           quadTint.set(graniteTones[(k+i+(side>0?1:0))%3]);
           const P=(X,Z,y,v)=>[X+nx*v,y,Z+nz*v];
@@ -272,6 +272,7 @@ function markCourts(){
       // A tennis court is 23.77 by 10.97 m, the singles court 8.23 m wide and the service line 6.4 m from the net.
       drape([...at(-11.89-min(4,(long-23.8)/2),-5.49-min(1.6,max(0,wide-11)/2)),...at(11.89+min(4,(long-23.8)/2),-5.49-min(1.6,max(0,wide-11)/2)),...at(11.89+min(4,(long-23.8)/2),5.49+min(1.6,max(0,wide-11)/2)),...at(-11.89-min(4,(long-23.8)/2),5.49+min(1.6,max(0,wide-11)/2))],'street','#6f8f6a',.04);
       drape([...at(-11.89,-5.49),...at(11.89,-5.49),...at(11.89,5.49),...at(-11.89,5.49)],'street','#56809a',.052);
+      fieldPlan.courts.push([...at(-11.89,-5.49),...at(11.89,-5.49),...at(11.89,5.49),...at(-11.89,5.49)]);
       for(const v of [-5.49,-4.115,4.115,5.49])line(-11.89,v,11.89,v);for(const u of [-11.89,11.89])line(u,-5.49,u,5.49);for(const u of [-6.4,6.4])line(u,-4.115,u,4.115);line(-6.4,0,6.4,0);
       const set=surface(chunkAt(X,Z),'door');for(const v of [-6.1,6.1]){const [x,z]=at(0,v),y=elevation(x,z);prism(set,ringOf(x,z,.06,6),y,y+1.08,'#2f3a36')}
       for(let i=0;i<8;i++){const a=at(0,-6.1+i*12.2/8),b=at(0,-6.1+(i+1)*12.2/8),y=elevation(...a),Y=elevation(...b);for(const [lo,hi,col] of [[.12,.94,'#4a5350'],[.94,1.02,chalk]]){quadTint.set(col);roofFace(set,[[a[0],y+lo,a[1]],[b[0],Y+lo,b[1]],[b[0],Y+hi,b[1]],[a[0],y+hi,a[1]]],quadTint)}}

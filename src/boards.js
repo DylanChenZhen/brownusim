@@ -194,7 +194,7 @@ const boardPlay={relay:()=>friendsPanel(),waterfire:()=>riverBrief(),catch:()=>{
   sketch:()=>{const p=placeById('museum');travel(p);placePanel(p)}};
 function playFor(id){
   const run=runs.findIndex(r=>runKey(r)===id),event=records.findIndex(r=>r[0]===id);
-  return boardPlay[id]||(run>=0?()=>runBrief(run):event>=0?()=>eventDetail(event):id.startsWith('study-')?coursePanel:null);
+  return boardPlay[id]||(run>=0?()=>runBrief(run):event>=0?()=>eventDetail(event):id.startsWith('study')?coursePanel:null);
 }
 function boardPanel(id){
   const g=boardTable[id],under=!!scoreboard.under,play=under?null:playFor(id),tabs=scoreboard.off?[]:[['week','This week'],['all','All time'],...(g.room?[]:[['mine','This device']])];

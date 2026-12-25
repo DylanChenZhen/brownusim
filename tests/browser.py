@@ -128,18 +128,24 @@ def smoke(b):
     tap('#study')
     tap('[data-study="jos"]')
     tap('#fieldwork')
-    # Read the ticket and build what it says, order after order, by touch alone.
-    fill=[page.inner_text('#fill%d'%i).strip().lower() for i in range(5)]
-    done=0
-    while True:
-        # In one read: the last ticket can be taken away between two.
-        seen=page.evaluate("()=>{const t=document.querySelector('#ticket');return t&&[t.innerText,document.querySelector('#labRound').innerText]}")
-        if not seen:break
-        ticket=seen[0].split('From the top down: ')
-        names=[n.strip() for n in ticket[-1].split('→')]
-        if len(names)<2 or seen[1]==done:page.wait_for_timeout(60);continue
-        done=seen[1]
-        for n in names[::-1] if len(ticket)>1 else names:tap('#fill%d'%fill.index(n))
+    tap('#startShift')
+    # Read the tickets and build what they say, order after order, by touch alone. A dish seen before is known by heart.
+    fill=[page.inner_text('#fill%d'%i).strip() for i in range(5)];known={}
+    while page.locator('#shift').count():
+        # In one read: the counter can change between two. Each lamp of the griddle tells how its chicken is doing.
+        seen=page.evaluate("""()=>{const t=document.querySelector('.ticket.on');return {name:t?.querySelector('strong')?.innerText,
+          stack:[...t?.querySelectorAll('.stack i')||[]].map(e=>[e.innerText.replace('✓','').trim(),e.classList.contains('done')]),grill:[...document.querySelectorAll('#grill b')].map(b=>b.className)}}""")
+        if not seen['name']:page.wait_for_timeout(60);continue
+        names=[n for n,_ in seen['stack']]
+        if '?' not in names:known[seen['name']]=names
+        on=sum(d for _,d in seen['stack'])
+        if on>=len(names):continue
+        if 'bad' in seen['grill'] or not any(c in ('raw','ok') for c in seen['grill']):move='#grill'
+        else:
+            move='#fill%d'%fill.index(known[seen['name']][on])
+            if move=='#fill1' and 'ok' not in seen['grill']:page.wait_for_timeout(60);continue
+        try:page.tap(move,timeout=1500)
+        except Exception:assert not page.locator('#shift').count()
     tap('#doneCourse')
     old=page.evaluate("JSON.parse(localStorage.getItem('brunos-brown-v1'))")
     assert 'jos' in old['courses'] and 'faunce' in old['visited']

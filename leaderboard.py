@@ -59,7 +59,7 @@ GAMES = {
     # Past the 22nd catch the ring is further than Bruno can run in the time there is.
     "catch": game(MORE, "Disc catch", "paw", "catches", 4, 60, 0, each=3.8),
     "magic": game(MORE, "Read Bruno’s mind", "star", "cards", 6, 20, 0, QUICK, each=3.8),
-    "study-jos": game(MORE, "The late shift at Jo’s", "cup", "percent", 50, 100, 5, QUICK),
+    "study2-jos": game(MORE, "The late shift at Jo’s", "cup", "percent", 50, 100, 20, QUICK),
     "study-carrie": game(MORE, "Read the tower clock", "hall", "percent", 50, 100, 5, QUICK),
     "study-amphi": game(MORE, "Sight-reading", "music", "percent", 50, 100, 32),
     # Four sketches, each about 350 units of line or more. The game sets no least time, so two seconds each is a hand's.

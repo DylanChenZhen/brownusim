@@ -38,7 +38,7 @@ def run(page,errors):
         // Corners and middles of the triangles that lie well inside an outline.
         const other=(w,x,z)=>[...sim.wallsAt(x,z)].some(b=>b.map&&(b.name?b.name!==w.name:b!==w)&&sim.touching(b,x,z,1));
         const see=(x,y,z)=>{for(const o of cells.get(Math.floor(x/20)+','+Math.floor(z/20))||[])if(y>o.top&&[[.7,0],[-.7,0],[0,.7],[0,-.7]].every(([a,b])=>inside(o.h.wall.poly,x+a,z+b))&&!other(o.h.wall,x,z))o.top=y};
-        for(const part of ['hall','roof']){const geo=sim.cityParts.get(part).mesh.geometry,pos=geo.attributes.position.array,index=geo.index?.array??[...pos.keys()].slice(0,pos.length/3);
+        for(const part of ['hall','roof','trim']){const geo=sim.cityParts.get(part).mesh.geometry,pos=geo.attributes.position.array,index=geo.index?.array??[...pos.keys()].slice(0,pos.length/3);
             for(let i=0;i<index.length;i+=3){const m=[0,0,0];for(let k=0;k<3;k++){const v=index[i+k]*3;see(pos[v],pos[v+1],pos[v+2]);for(let c=0;c<3;c++)m[c]+=pos[v+c]/3}see(...m)}}
         const reach=new Map();for(const b of sim.barriers){const t=b.base+b.h+(b.roof?b.roof.rise*.5:0);for(const o of list)if(b===o.h.wall||(!b.map||b.name===o.h.name)&&inside(o.h.wall.poly,b.x,b.z))reach.set(o.h,Math.max(reach.get(o.h)??-1e9,t))}
         return list.map(({h,top})=>[h.name||Math.round(h.wall.x)+','+Math.round(h.wall.z),+(top-reach.get(h)).toFixed(2),+(h.wall.base+h.wall.h-h.reach).toFixed(3),h.wall.h,+(reach.get(h)-sim.elevation(h.spot.x+h.spot.nx,h.spot.z+h.spot.nz)).toFixed(1)])}""")
@@ -97,13 +97,13 @@ def run(page,errors):
             let best=1e9;keys.add('KeyW');for(let i=0;i<200;i++){step(1/60);best=Math.min(best,Math.abs(elevation(player.x,player.z)+player.y-(h.floor-under)))}keys.clear();if(best>.12)out.push([n,X,Z,+best.toFixed(2)])}
         return out}""",[WEST_DOORS,WEST_FLIGHTS])
     assert not west,west
-    # Swinging at a hall from any side ends on its roof, not under a ledge.
+    # Swinging at a hall from any side ends on its roof, not under a ledge. He sets out under the open sky.
     low=js("""names=>{
         const p=sim.player,out=[];
         for(const n of names){const h=sim.hallPlans.get(n),w=h.wall;let best=[1e9,w.x,w.z];
             for(let x=w.l;x<w.r;x+=3)for(let z=w.n;z<w.s;z+=3)if([[-3,0],[3,0],[0,-3],[0,3]].every(([a,b])=>sim.touching(w,x+a,z+b,0))){const d=Math.hypot(x-w.x,z-w.z);if(d<best[0])best=[d,x,z]}
             const [,X,Z]=best;for(let i=0;i<8;i++){
-                const a=i*Math.PI/4;let x,z,r=45;do{x=X+Math.sin(a)*r;z=Z+Math.cos(a)*r;r+=5}while(r<130&&(sim.isBlocked(x,z,.6)||sim.inRiver(x,z)));if(r>=130)continue;
+                const a=i*Math.PI/4;let x,z,r=45;do{x=X+Math.sin(a)*r;z=Z+Math.cos(a)*r;r+=5}while(r<130&&(sim.isBlocked(x,z,.6)||sim.inRiver(x,z)||sim.ceilingOver(x,z)<1e9));if(r>=130)continue;
                 sim.keys.clear();sim.setMode(0);Object.assign(p,{x,z,y:0,vx:0,vz:0,vY:0,speed:0,ground:true,fall:null});sim.setMode(4);sim.keys.add('KeyW');sim.keys.add('Space');
                 let top=-1e9;for(let f=0;f<600;f++){sim.state.yaw=Math.atan2(p.x-X,p.z-Z);sim.step(1/60);top=Math.max(top,sim.elevation(p.x,p.z)+p.y)}
                 if(top<h.top-.3)out.push([n,i*45,+top.toFixed(1),+h.top.toFixed(1)]);

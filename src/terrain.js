@@ -5,7 +5,10 @@ const riverLevel=campusData.water/10;
 const heights=new Float32Array(groundX*groundZ);
 campusData.ground.reduce((h,d,i)=>{h+=d;heights[i]=h/10;return h},0);
 // The survey is smoothed over 10 m. Between the halls of Pembroke the walk to Andrews Commons lies in a hollow: [x, z, height].
-for(const [x,z,y] of [[100,-450,4.9],[110,-450,4.9],[120,-450,5.9],[90,-440,7],[100,-440,5.1],[110,-440,5.1],[120,-440,6.8],[90,-430,7.1],[100,-430,5.5],[110,-430,5.4],[120,-430,6.7],[100,-420,5.7],[110,-420,5.4],[120,-420,6.1],[120,-410,5]])
+for(const [x,z,y] of [[100,-450,4.9],[110,-450,4.9],[120,-450,5.9],[90,-440,7],[100,-440,5.1],[110,-440,5.1],[120,-440,6.8],[90,-430,7.1],[100,-430,5.5],[110,-430,5.4],[120,-430,6.7],[100,-420,5.7],[110,-420,5.4],[120,-420,6.1],[120,-410,5],
+  // Before the Engineering Research Center the lawn climbs from the court on Brook Street to the plaza of the Commons.
+  [360,-10,-8.6],[370,-10,-8],[380,-10,-7.2],[390,-10,-6.2],[400,-10,-6.2],[410,-10,-6.2],[400,-20,-6.2],[410,-20,-6.2],[390,-20,-6.4],[370,0,-8.4],[380,0,-7.6],[390,0,-6.2],[400,0,-6.2],[410,0,-6.2],
+  [370,10,-8.7],[380,10,-8.2],[390,10,-6.2],[400,10,-6.2],[410,10,-6.2],[360,20,-9],[370,20,-9],[380,20,-9],[390,20,-6.2],[400,20,-6.2],[410,20,-6.2],[360,30,-9],[370,30,-9],[380,30,-9]])
   heights[(z-mapNorth)/groundCell*groundX+(x-mapWest)/groundCell]=y;
 // Points as a flat [x,z,x,z,…] array in metres.
 function unpack(list){

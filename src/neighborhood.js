@@ -56,7 +56,10 @@ function wallFront(x,z,reach,only,street=1.6){
 }
 // Room that trees, lamps and benches from the map must leave free: [x, z, radius].
 const kept=[];
-const keptFree=(x,z,r=.5)=>kept.some(k=>hypot(k[0]-x,k[1]-z)<k[2]+r);
+function keptFree(x,z,r=.5){
+  for(const k of kept){const a=k[0]-x,b=k[1]-z,l=k[2]+r;if(a<l&&a>-l&&a*a+b*b<l*l)return true}
+  return false;
+}
 
 // ---------- Entrances
 // A solid piece of a doorway on a wall that doesn't run along the compass.
@@ -138,6 +141,14 @@ const slicePart=(p,within)=>{const o=[];for(let i=0;i<p.length;i+=2)if([-2,0,2].
 const cameraAwnings=[];
 const shopColors=[['#7e1f22','#fff1d2'],['#1f4a3d','#fbecc8'],['#27456b','#fff4de'],['#efe0bf','#5a2a1f'],['#33302f','#ffdc9a'],['#b4532a','#fff3da'],['#3f6b6b','#fff4de'],['#e7b045','#3d2a20'],['#5b3a5e','#fdeed3'],['#f4ead6','#234a57']];
 const shopFonts=[['Georgia,serif','bold'],['Arial,sans-serif','bold'],['"Trebuchet MS",Arial,sans-serif','bold'],['Georgia,serif','italic bold'],['"Avenir Next Condensed","Arial Narrow",Arial,sans-serif','bold']];
+// The colours of the shops that are known by them: board, letters and awning (none for no awning). The rest get any.
+const shopLiveries={'Shake Shack':['#23282a','#f6f4ea',null],Chipotle:['#6b2a1f','#f4e6cf',null],'CVS Pharmacy':['#f7f3ea','#c8202b','#c8202b'],Chase:['#f7f3ea','#1c5fa8','#1c5fa8'],'Bank of America':['#f7f3ea','#1f3f7a','#b3202c'],
+  'Ben & Jerry’s':['#2f7fc0','#fffbe8','#f6e3a0'],'Urban Outfitters':['#2b2d2e','#f4efe2',null],'FedEx Office':['#4b2f83','#ffffff',null],Supercuts:['#2b2d2e','#f4efe2',null],Andreas:['#24507e','#f7f3ea','#24507e'],'Kabob and Curry':['#8a1f24','#f3cf7a','#8a1f24'],
+  'East Side Pockets':['#2f6b45','#fff6dc','#2f6b45'],'Warby Parker':['#f7f3ea','#2a6fb0',null],'bb.q Chicken':['#a81e22','#fff6e4',null],'Baja’s Tex Mex':['#d9762b','#fff6dc','#2f7a5a'],'Baja’s Taqueria':['#d9762b','#fff6dc','#2f7a5a'],
+  'Mighty Mike’s Pizza':['#a3262a','#fff6dc','#2f6b45'],'CHINATown on Thayer':['#a81e22','#f3cf7a','#a81e22'],'Berk’s · Shanghai':['#2b2d2e','#f3cf7a','#a81e22'],'Flatbread Company':['#5b3a28','#f3dfb0',null],Pokeworks:['#2b8c94','#fffbe8',null],
+  'Metro Mart':['#2f6b45','#fff6dc','#2f6b45'],'Meeting Street Cafe':['#234a57','#f6e6c2','#234a57'],'La Crêperie':['#7e1f22','#fff1d2','#7e1f22'],'Mala Noodles':['#2b2d2e','#e8573c',null],'Den Den Korean Fried Chicken':['#2b2d2e','#f0b63c',null]};
+// These two closed in the summer of 2026, says WJAR. Their windows are to let.
+const closedShops=/^(Aroma Joe|Spectrum India)/;
 const plainFront=/library|theatre|funeral|tobacco|alcohol|wine/;
 function shopfronts(){
   blockSeed=1887;
@@ -149,7 +160,7 @@ function shopfronts(){
     fronts.get(key).shops.push({name:name.replace(/\s*;\s*/g,' · ').replace(/’/g,'’'),kind,t:f.t});
   };
   for(const [name,kind,x,z] of campusData.shops)
-    if(!plainFront.test(kind)&&!/Bookstore|Campus Market|Blue Room|Bolt Coffee|Josiah|Ivy Room|Graduate Center Bar/.test(name))add(name,kind,x/10,z/10);
+    if(!plainFront.test(kind)&&!closedShops.test(name)&&!/Bookstore|Campus Market|Blue Room|Bolt Coffee|Josiah|Ivy Room|Graduate Center Bar/.test(name))add(name,kind,x/10,z/10);
   for(const name of ['Kabob and Curry','CVS Pharmacy','Sneaker Junkies']){const b=blocksByName.get(name);if(b)add(name,'shop',b.x,b.z,b)}
   for(const f of fronts.values()){
     const n=f.shops.length,room=f.l-.6;f.shops.sort((a,b)=>a.t-b.t);
@@ -157,7 +168,7 @@ function shopfronts(){
     f.shops.forEach((s,i)=>{
       let a=crowded?.3+i*room/n:i?(s.t+f.shops[i-1].t)/2:max(.3,s.t-5.6),b=crowded?.3+(i+1)*room/n:i<n-1?(s.t+f.shops[i+1].t)/2:min(f.l-.3,s.t+5.6);
       if(b-a>11){const mid=clamp(s.t,a+5.5,b-5.5);a=mid-5.5;b=mid+5.5}
-      if(b-a<4.4&&room>4.4){const mid=clamp((a+b)/2,2.5,f.l-2.5);a=mid-2.2;b=mid+2.2}
+      if(b-a<4.4&&room>4.4&&(n<2||room/n<2.7)){const mid=clamp((a+b)/2,2.5,f.l-2.5);a=mid-2.2;b=mid+2.2}
       f.taken.push([a,b]);if(b-a>2.6)shopfront(f,a,b,s.name,s.kind);
     });
   }
@@ -182,7 +193,7 @@ function shopfronts(){
 function shopfront(f,start,end,name,kind){
   const w=end-start-.12,t=(start+end)/2,x=f.x+f.ux*t,z=f.z+f.uz*t,at=(s,o)=>elevation(x+f.ux*s+f.nx*o,z+f.uz*s+f.nz*o);
   const ends=[at(-w/2,.7),at(0,.7),at(w/2,.7)],base=max(...ends),drop=base-min(...ends)+.3,g=group(campus,x,0,z,atan2(f.nx,f.nz));g.userData.base=base;
-  const [board,ink]=from(shopColors),frame=roll()<.5?board:from(['#efe4cc','#2d2b2c','#6b4a35']),trim=frame==='#efe4cc'?'#8a6a4d':'#eadcc0',side=roll()<.5?-1:1;
+  const any=from(shopColors),own=shopLiveries[name.replace(/'/g,'’')],[board,ink]=own||any,frame=roll()<.5?board:from(['#efe4cc','#2d2b2c','#6b4a35']),trim=frame==='#efe4cc'?'#8a6a4d':'#eadcc0',side=roll()<.5?-1:1;
   kept.push([x+f.nx*1.5,z+f.nz*1.5,w/2+.6]);
   // Paving from the shop to the sidewalk.
   const [a,b,c,d]=[[-w/2-.1,0],[w/2+.1,0],[w/2+.1,1],[-w/2-.1,1]].map(([s,o])=>[x+f.ux*s+f.nx*o*min(3,f.gap-1),z+f.uz*s+f.nz*o*min(3,f.gap-1)]);
@@ -210,18 +221,20 @@ function shopfront(f,start,end,name,kind){
         const words=name.split(' '),lines=[];for(const v of words){const last=lines.at(-1);if(last!==undefined&&(last+' '+v).length<11)lines[lines.length-1]+=' '+v;else lines.push(v)}
         const few=lines.slice(0,3),size=few.length>2?27:31;c.font=style+' '+size+'px '+font;few.forEach((s,i)=>c.fillText(s,W/2,H/2+2+(i-(few.length-1)/2)*size*1.1,W-24));
       }),bx=-side*(w/2-.34);
-      box(g,iron,bx,4.18,.62,.05,.05,1.2);box(g,board,bx,3.62+.08,.86,.07,.72,1.02);
-      for(const s of [-1,1])sheetPlane(g,face,bx+s*.04,3.7,.86,.98,.68).rotation.y=s*PI/2;
+      box(g,iron,bx,4.86,.62,.05,.05,1.2);box(g,board,bx,4.38,.86,.07,.72,1.02);
+      for(const s of [-1,1])sheetPlane(g,face,bx+s*.04,4.38,.86,.98,.68).rotation.y=s*PI/2;
     }
   }
-  if(roll()<(name?.62:.5)){
-    const cloth=from([board,board,'#8d2a26','#2d5748','#e6d3a8','#3b5f86']),span=w-.2,stripes=/cafe|ice_cream|restaurant/.test(kind)&&roll()<.5?round(span/.55):1;
+  if(roll()<(name?.62:.5)&&own?.[2]!==null||own?.[2]){
+    const some=from([board,board,'#8d2a26','#2d5748','#e6d3a8','#3b5f86']),cloth=own?.[2]||some,span=w-.2,stripes=/cafe|ice_cream|restaurant/.test(kind)&&roll()<.5?round(span/.55):1;
     for(let i=0;i<stripes;i++){
       const c=stripes>1&&i%2?'#f6ead2':cloth,X=((i+.5)/stripes-.5)*span;
       box(g,c,X,2.86,.93,span/stripes,.06,1.5).rotation.x=.36;box(g,c,X,2.5,1.62,span/stripes,.24,.04);
     }
     if(abs(f.nx)>.9||abs(f.nz)>.9){const X=x+f.nx*.9,Z=z+f.nz*.9,W=abs(f.nx)>.9?1.7:w,D=abs(f.nx)>.9?w:1.7;cameraAwnings.push({x:X,z:Z,w:W,d:D,l:X-W/2,r:X+W/2,n:Z-D/2,s:Z+D/2,h:3.1,base})}
   }
+  // The lights are on inside: a bright ceiling, which shines at night as well.
+  if(wide>.8&&(name||roll()<.4)&&name!=='Avon Cinema')for(let i=0,n=max(1,round(wide/1.7));i<n;i++)box(g,lampGlow,mid+((i+.5)/n-.5)*wide,2.58,.165,wide/n-.12,.3,.02);
   if(name==='Avon Cinema')avonCinema(f,t,base);else if(wide>.8)dressWindow(f,t,base,mid,wide,kind,name); // See thayer.js.
   // A chalkboard by the door.
   if(/cafe|ice_cream|restaurant|fast_food/.test(kind)&&name&&roll()<.35){

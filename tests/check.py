@@ -175,7 +175,9 @@ def run(page,errors):
         # One move with the mouse, then the rest by a good player.
         if key=='rock':
             click('#drop');page.wait_for_timeout(700);assert page.inner_text('#potHint')!='Let go before the jug reaches the gold coin.'
-        if key=='jos':click('#fill0');assert js("sim.lab.level")==1
+        if key=='jos':
+            click('#startShift');js("sim.lab.manual=true;for(let i=0;i<100;i++)sim.labStep(1/60)")
+            click('#fill0');assert js("sim.lab.level")==1
         if key=='carrie':
             click('#hour%d'%js("sim.lab.options.indexOf(sim.lab.answer)"));assert page.inner_text('#dialTime').startswith('Right!')
         if key=='amphi':click('#pitch0')

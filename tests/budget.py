@@ -70,15 +70,16 @@ def detail(page,errors):
 
 def leaks(page,errors):
     r=page.evaluate("""()=>{
-      const visits=[0,1,2,3,4,5,-2,-3,-4,-5].map(i=>[i]).concat(['sayles','faunce','hay','lindemann','salomon','ladd','museum','stadium'].map(id=>[-1,null,id]));
+      const visits=[0,1,2,3,4,5,-2,-3,-4,-5].map(i=>[i]).concat(['sayles','faunce','hay','lindemann','salomon','ladd','museum','jos','stadium','recital'].map(id=>[-1,null,id]));
       const count=()=>{const i=sim.renderer.info;let objects=0;sim.campus.parent.traverse(()=>objects++);
         return {geometries:i.memory.geometries,textures:i.memory.textures,programs:i.programs.length,objects,elements:document.querySelectorAll('*').length}};
       const round=()=>{for(const v of visits){sim.beginEvent(...v);sim.render();sim.step(.4);sim.render();sim.endActivity();sim.render()}return count()};
-      return [count(),...Array.from({length:6},round)]}""")
+      return [count(),...Array.from({length:9},round)]}""")
     for c in r:print('Leak check',c)
-    # The dance lands elsewhere every time and may show a piece of the campus for the first time. After that, nothing grows.
-    assert r[3]==r[4]==r[5]==r[6],r
-    assert r[0]['objects']==r[6]['objects'],r
+    # The dance lands elsewhere every time and may show a piece of the campus, or a face of Bruno's, for the first time.
+    # After that, nothing grows.
+    assert r[6]==r[7]==r[8]==r[9],r
+    assert r[0]['objects']==r[9]['objects'],r
     assert not errors,errors
     print('Leak check passed')
 

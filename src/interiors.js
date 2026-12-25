@@ -46,10 +46,11 @@ function enterInterior(a,id,recital=a.i===1){
 function exitInterior(a){
   dynamic.add(avatar,blob,dust);
   discard(a.room.geometry);discard(a.room.effect);
-  document.body.classList.remove('inside');
+  document.body.classList.remove('inside');player.lift=0;
 }
 function roomCamera(r){
   if(r.band){bandCamera(state.activity);return}
+  if(r.lens){r.lens();return}
   const a=state.yaw,b=state.pitch,s=sin(a),c=cos(a),recital=state.activity.i===1;
   const aspect=camera.aspect;
   let fov=(recital?57:63)+(state.zoom-1)*23;

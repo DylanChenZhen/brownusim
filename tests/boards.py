@@ -671,7 +671,7 @@ def played(page, errors):
     for id in ('jos', 'carrie', 'amphi', 'magic'):
         # These are timed by the clock on the wall, and the test plays them faster than that.
         r = js('a=>(' + challenge.STUDY + ')(...a)', [id, 'perfect', 1])
-        name = id if id == 'magic' else 'study-' + id
+        name = id if id == 'magic' else js('id=>sim.studyId(id)', id)
         g = GAMES[name]
         value = r['v']
         least = g['wait'] + g['each'] * value
@@ -685,7 +685,7 @@ def played(page, errors):
     for i in range(7):
         r = js('i=>(' + runs.BOT + ')(i,{seed:3})', i)
         fair(js('i=>sim.runKey(sim.runs[i])', i), r['time'] + 5 * 2)
-    for id in ('study-rock', 'study-ladd', 'drop-0'):
+    for id in ('study-rock', 'study-ladd', 'study-jos', 'drop-0'):
         assert id not in js('sim.boardTable')
     assert not errors, errors
     print('Every game reaches its leaderboard')

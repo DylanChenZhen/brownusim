@@ -76,7 +76,7 @@ empty = """()=>{""" + head + """
   const rise=(x,z)=>Math.max(0,...sim.wallsAt(x,z).filter(b=>b.ride&&sim.touching(b,x,z,.1)).map(b=>b.base+b.h-elevation(x,z))); // Stairs on the way.
   const found={},at=(p,x,y,z)=>{const u=p.along(x,z),v=p.across(x,z);return u>.1&&u<p.l-.1&&Math.abs(v)<p.half-.95&&y>elevation(x,z)+.4+rise(x,z)&&y<p.roofAt(Math.abs(v)+.3)-1.1};
   let count=0;
-  for(const name of ['hall','roof','brick','clap','office','door']){
+  for(const name of ['hall','roof','trim','brick','clap','office','door']){
     const part=sim.cityParts.get(name);if(!part)continue;const o=part.mesh.geometry.attributes.position.array;
     for(let i=0;i<o.length;i+=9){
       count++;const l=Math.min(o[i],o[i+3],o[i+6]),r=Math.max(o[i],o[i+3],o[i+6]),n=Math.min(o[i+2],o[i+5],o[i+8]),s=Math.max(o[i+2],o[i+5],o[i+8]);

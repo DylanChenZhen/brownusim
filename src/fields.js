@@ -28,9 +28,11 @@ const ownTurf=p=>turfTints.find(([q])=>q[0]===p[0]&&q[1]===p[1]&&q.length===p.le
 
 // ---------- Marks
 const chalkWhite='#f7f2e6',fieldBlack='#2b2f30',aluminium='#c9cdcc';
+// What the city map draws of the fields, see atlas.js: lines as x, z, X, Z, and bare ground and infield grass as outlines.
+const fieldPlan={lines:[],skin:[],lawn:[],courts:[]};
 // Lines on a field with its middle at x, z and u along (ux, uz).
 function fieldPen(x,z,ux,uz,color=chalkWhite,lift=.07){
-  const at=axes(x,z,ux,uz),line=(u,v,U,V,w=.13)=>groundLine(at(u,v),at(U,V),w,color,lift);
+  const at=axes(x,z,ux,uz),line=(u,v,U,V,w=.13)=>{const a=at(u,v),b=at(U,V);if(w>.115&&lift>.06)fieldPlan.lines.push([...a,...b]);groundLine(a,b,w,color,lift)};
   return {at,line,
     box(u,v,U,V,w){line(u,v,U,v,w);line(U,v,U,V,w);line(U,V,u,V,w);line(u,V,u,v,w)},
     arc(u,v,r,from=0,to=TAU,w=.13,dash=0){
@@ -233,11 +235,11 @@ function diamond(x,z,ux,uz,{side=27.43,pitch=18.44,arc=28.96,lines=90,lawn='#8fa
   // The skin: from behind home out to the arc, `wide` metres beyond both foul lines.
   const d=wide/r,end=PI/4+Math.asin((pitch+d)*r/arc),fan=[...at(-d,0)];
   for(let k=0;k<=18;k++){const a=lerp(-end,end,k/18);fan.push(...at(pitch+arc*cos(a),arc*sin(a)))}
-  drape(fan,'street',skin,.05);
+  drape(fan,'street',skin,.05);fieldPlan.skin.push(fan);
   drape(ringOf(...at(0,0),home,18).flat(),'street',skin,.052);
   const base=(a,b)=>[(a+b)*r,(b-a)*r]; // a along the third-base line, b along the first-base line
   if(grass){
-    const g=side-1.2,q=[[1.2,1.2],[g,1.2],[g,g],[1.2,g]].flatMap(([a,b])=>at(...base(a,b)));drape(q,'street',lawn,.056);
+    const g=side-1.2,q=[[1.2,1.2],[g,1.2],[g,g],[1.2,g]].flatMap(([a,b])=>at(...base(a,b)));drape(q,'street',lawn,.056);fieldPlan.lawn.push(q);
     for(const [a,b] of [[0,0],[side,0],[side,side],[0,side]])drape(ringOf(...at(...base(a,b)),home,18).flat(),'street',skin,.062);
   }
   drape(ringOf(...at(pitch,0),grass?2.74:2.44,18).flat(),'street',mound,.068);if(!grass)pen.arc(pitch,0,2.44,0,TAU,.1);

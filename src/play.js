@@ -402,6 +402,7 @@ function listeners(){
     }
     if(state.panel){labKey(e);return}
     if(state.title&&titleKey(e))return;
+    if(inLab()&&lab.keys.includes(k)){labKey(e);return}
     if(!gameKey(k))return;
     if(k==='Space'||k.startsWith('Arrow')||k.startsWith('Page'))e.preventDefault();
     keys.add(k);
@@ -480,6 +481,7 @@ function pollPad(){
     return;
   }
   if(busy){padMenu(held,hit,x,y);return}
+  if(labPad(hit))return;
   if(state.activity?.i===CLASS_PHOTO){
     if(hit(0))$('tossCaps').click();
     else if(hit(2))$('saveClassPhoto').click();
@@ -547,7 +549,7 @@ function watchContext(){
 }
 function start(){
   layout();known={bears:bears.map(b=>b.id),visited:locations.map(p=>p.id),courses:courses.map(c=>c.id),best:[...records,...oldRecords].map(r=>r[0]).concat(Object.keys(feats),runs.flatMap(runKeys)),pots:birbs.map(p=>p.id),honors:honors.map(h=>h.id),look:cleanLook,bear:cleanBear,closet:cleanCloset,outfits:clothColors.length};Object.assign(prefs,sanitize(prefs,known));checkStorage();
-  placeBirbs();updateOrders=prepareOrders();colorJersey();dynamic.traverse(o=>o.castShadow=false);makeClouds();atmosphere();refreshSun();resize();setupHUD();listeners();bindUI();if(wantsTitle())openTitle();
+  placeBirbs();updateOrders=prepareOrders();updateJos=prepareJos();colorJersey();dynamic.traverse(o=>o.castShadow=false);makeClouds();atmosphere();refreshSun();resize();setupHUD();listeners();bindUI();if(wantsTitle())openTitle();
   // Queue every outdoor shader before the first frame, so the driver compiles them side by side rather than one
   // by one as that frame meets them: the campus shows about 30 ms sooner.
   watchContext();drawMini();renderer.compile(scene,camera);requestAnimationFrame(frame);
@@ -660,7 +662,7 @@ function tick(time){
   speedKick(dt);
   // Re-render the shadow map only when the view moves on or the clock has run a while.
   if(distance(sun.target.position,sunCenter())>16||abs(state.hour-sunHour)>(prefs.clock?.25:.1))refreshSun();
-  animatePlayer();pose();poseFall();updateCamera();if(state.title)titleTick(dt);if(state.mode===SWING)indicateHook();updateOrders();
+  animatePlayer();pose();poseFall();updateCamera();if(state.title)titleTick(dt);if(state.mode===SWING)indicateHook();updateOrders();updateJos();
   if(!state.activity?.room){airMotion();updateDetail()}
   if(state.photo)framePhoto();
   if(!state.panel&&!state.title&&(state.time-mapTime>.09||mapTime<0))showSpeed();

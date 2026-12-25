@@ -17,12 +17,25 @@ function wallFrame(f,t,base){
 }
 
 // ---------- Shop windows: what is for sale stands or hangs just before the dark glass
+// A panel that is lit at night: it takes its texture from one point of the clapboard wall in blocks.js, the cross of the
+// glazing bars of a lit window, which is white by day and glows after dark.
+function litPanel(w,at,s,y,wide,high,o,color){
+  const [a,,b]=w.P(s+wide/2,0,o),[c,,d]=w.P(s-wide/2,0,o),low=w.P(s,y-high/2,o)[1];
+  quadTint.set(color);wallQuad(surface(chunkAt(...at),'clap'),[a,b],[c,d],low,low+high,64/512,64/512,1-66/512,1-66/512,quadTint);
+}
 const wares=['#c9503f','#e3b04b','#4f8a8b','#efe4cc','#7a5c86','#6f9a5c','#d98a5b','#3f5f8a'];
 function dressWindow(f,t,base,mid,wide,kind,name){
-  const r=lifeRandom,set=surface(chunkAt(f.x+f.ux*t,f.z+f.uz*t),'door'),w=wallFrame(f,t,base),O=.17,n=max(1,round(wide/1.7)),bay=wide/n,any=l=>l[floor(r()*l.length)];
+  const r=lifeRandom,set=surface(chunkAt(f.x+f.ux*t,f.z+f.uz*t),'door'),w=wallFrame(f,t,base),O=.185,n=max(1,round(wide/1.7)),bay=wide/n,any=l=>l[floor(r()*l.length)];
   const food=/restaurant|cafe|fast_food|ice_cream/.test(kind),dress=/clothes|optician/.test(kind),goods=/gift|convenience|books|piercing/.test(kind);
+  // What one sees of the room: its back wall in the light and the floor. Above it is the bright ceiling, see shopfront().
+  const rooms=food?['#d79a52','#8a5a3a']:dress?['#e2d2b4','#a68b6c']:goods?['#d8bd8e','#8f7050']:['#9fb0ab','#6b7a78'],room=name?rooms:null,back=.17;
   for(let i=0;i<n;i++){
     const s=mid+(i+.5-n/2)*bay,k=bay-.24;
+    if(room){
+      litPanel(w,[f.x+f.ux*t,f.z+f.uz*t],s,1.58,bay-.05,1.7,back,room[0]);w.panel(set,s,.98,bay-.05,.46,back+.005,room[1]);
+      // Someone inside, now and then.
+      if(food&&r()<.5||!food&&r()<.25){const X=s+(r()-.5)*k*.5,c=any(wares);w.shape(set,[[X-.2,1.02],[X+.2,1.02],[X+.17,1.5],[X+.08,1.6],[X-.08,1.6],[X-.17,1.5]],back+.008,c);w.shape(set,Array.from({length:8},(_,a)=>[X+cos(a*TAU/8+.4)*.115,1.76+sin(a*TAU/8+.4)*.14]),back+.008,any(['#e8bf98','#c98f66','#8a5a3c','#f0d0ad']));w.shape(set,[[X-.12,1.78],[X+.12,1.78],[X+.09,1.92],[X-.09,1.92]],back+.011,any(['#33241c','#5a3a22','#1f1c1c','#a8743c']))}
+    }
     if(food){
       // Lamps over the tables, a counter, now and then a sign.
       for(const u of k>1.1?[-.26,.26]:[0]){const X=s+u*k;w.panel(set,X,2.6,.02,.34,O,'#d9cbb0');w.shape(set,[[X-.17,2.28],[X+.17,2.28],[X+.07,2.46],[X-.07,2.46]],O,'#f0c25a')}

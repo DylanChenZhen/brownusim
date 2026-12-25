@@ -108,14 +108,22 @@ EVENT="(i,who,SEED,open=false)=>{"+TOOLS+r"""
 STUDY="(id,who,SEED,motion=true,open=false)=>{"+TOOLS+r"""
  if(!open){sim.prefs.motion=motion;sim.closePanel();if(sim.state.activity)sim.endActivity()}
  if(open);else if(id==='magic')sim.mindReader();else sim.fieldwork(sim.courseFor(id));
+ if(id==='jos')document.getElementById('startShift')?.click();
  const P=ALL[who],L=sim.lab,m={};L.manual=true;let n=0;const act=i=>L.act(i),pro=who==='perfect',good=who==='good';
  const jos=()=>{
-  // Looks at the ticket, then builds. A longer ticket is harder to keep.
-  const o=L.order;if(!o)return;const mark=L.round+'.'+(L.level||0);
-  if(m.round!==L.round){m.round=L.round;m.level=L.round?0:L.level||0;m.at=L.t+(L.round?(pro?1.2:good?3:3.8):(pro?.5:1));m.lost=o.map((x,i)=>i>=3&&L.round&&rand()<(pro?0:good?.05:.2))}
-  if(document.getElementById('ticket').textContent.startsWith('Not ')){if(!m.told){m.told=true;m.at=L.t+(pro?.2:good?.6:1);m.lost[m.level]=false}}else m.told=false;
-  if(L.t<m.at||m.level>=o.length)return;
-  const miss=m.lost[m.level],k=o[m.level];act(miss?(k+1)%4:k);if(!miss)m.level++;m.at=L.t+(pro?.2:good?.5:.85);
+  // Reads a new ticket, keeps chicken on the griddle and builds what it remembers. A known recipe is easier to miss.
+  const I=L.info(),s=I.slots[I.pick],S=I.S;if(!(L.t>=(m.at??.4)))return;
+  const wait=(pro?.24:good?.55:1.05)*(1+.25*Math.abs(gauss())),hot=I.grill.filter(t=>t!==null&&t<S.cook+S.good).length,ready=I.grill.some(t=>t!==null&&t>=S.cook&&t<S.cook+S.good);
+  const need=I.slots.reduce((n,x)=>n+(x?x.order.slice(x.level).filter(k=>k===1).length:0),0)+(I.came<S.n&&!(who==='novice')?1:0);
+  if(I.grill.some(t=>t>=S.cook+S.good)||hot<Math.min(need,S.places)){act(5);m.at=L.t+wait;return}
+  if(!s)return;
+  // Turns to someone who is about to go, or to another order while the chicken cooks.
+  const k=s.order[s.level],stuck=k===1&&!ready,other=I.slots.findIndex((x,i)=>x&&i!==I.pick&&(stuck?x.order[x.level]!==1:!s.level&&who!=='novice'&&x.left<s.left-3));
+  if(other>=0){document.getElementById('ticket'+other).onclick({});m.at=L.t+wait;return}
+  if(stuck)return;
+  if(m.n!==s.n){m.n=s.n;m.at=L.t+(pro?.45:good?1.2:2.2);return}
+  const key=s.n+'.'+s.level,miss=m.missed!==key&&rand()<(s.shown?(pro?0:good?.01:.03):(pro?.003:good?.03:.1));
+  if(miss)m.missed=key;act(miss?(k+1)%4:k);m.at=L.t+wait*(miss?1.6:1);
  };
  const rock=()=>{
   if(!L.ready())return;
@@ -155,7 +163,7 @@ STUDY="(id,who,SEED,motion=true,open=false)=>{"+TOOLS+r"""
  }
  if(id==='ladd'&&!sim.lab)document.getElementById('signalKey')?.click();
  sim.state.panelOpened=0;if(id==='ladd'&&sim.state.panel==='transit')document.getElementById('signalKey').click();
- const rec=sim.feats[id==='magic'?'magic':'study-'+id],v=id==='magic'?+/\d+/.exec(document.querySelector('.eyebrow').textContent)?.[0]:parseInt((document.getElementById('mark')?.textContent||'0').replace('With distinction · ',''));
+ const rec=sim.feats[id==='magic'?'magic':id==='jos'?'study2-jos':'study-'+id],v=id==='magic'?+/\d+/.exec(document.querySelector('.eyebrow').textContent)?.[0]:parseInt((document.getElementById('mark')?.textContent||'0').replace('With distinction · ',''));
  const r={panel:sim.state.panel,v,medal:sim.rank(rec,v),top:sim.summa(rec,v),t:+(n/60).toFixed(1),at:0,text:document.getElementById('tip')?.textContent};
  if(!open){sim.closePanel();if(sim.state.activity)sim.endActivity();sim.prefs.motion=true}return r}"""
 # A rally of disc catch. Bruno runs for the ring and jumps for the high ones.

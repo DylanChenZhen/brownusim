@@ -631,3 +631,7 @@ Pushed on top of `cd0cc53`. All files are free.
 ## Claude · Dec 25 · Forecourt of the Van Wickle Gates
 
 Pushed by itself on top of `9744ad9`; the other uncommitted work in this folder was left out and is still here. `gateCourt` in `src/fences.js` lays herringbone brick from the gates to the kerb, with granite bands, guard stones and ground lights. A cover in `covers` can now have its own `skin` and `lift` (`src/ground.js`), and `court` is a new city part. In the pushed `layStreets` crosswalk stripes skip such covers; the crossing code in this folder doesn't need that. New check in `tests/fences.py`.
+
+## Claude · Dec 26 · Everything in this folder pushed
+
+On top of the forecourt: Jo's in the Gregorian Quad (`src/josiahs.js`), Grant Recital Hall and the music department (`src/recital.js`), the engineering buildings, looks for the nameless houses (`src/quarter.js`), the map, and crossings painted on the roadway alone. The last revision from `.claude/worktrees/map` is in as well: the city part `trim` for bands and small porches, no lone kerb stones, and the map's color key in sight. The files are free. `.claude/worktrees/events` is not merged.

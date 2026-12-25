@@ -3,7 +3,7 @@ import re
 from sim import test_page, browser, sync_playwright
 
 TOUR,WATERFIRE,BAND,CLASS_PHOTO=-2,-3,-4,-5
-ROOMS=['sayles','faunce','hay','lindemann','salomon','ladd','museum','stadium']
+ROOMS=['sayles','faunce','hay','lindemann','salomon','ladd','museum','jos','stadium','recital']
 ACTIVITIES=[TOUR,0,1,2,3,4,5,WATERFIRE,BAND,CLASS_PHOTO]+ROOMS
 FOCUS="(e=>(e.id||e.dataset.event||e.dataset.note||e.dataset.layer||e.dataset.peer||e.dataset.sky||e.tagName)+(e.disabled?' disabled':'')+(e!==document.body&&!e.offsetWidth?' hidden':''))(document.activeElement)"
 # Every name, tooltip and caption on the controls of an activity, or in a briefing.
@@ -174,9 +174,10 @@ def pad(page,js):
     js("sim.step(1.2)");press(2);assert js("sim.state.activity.score")==2
     press(1)
     # The studies and the mind reader play from the D-pad, and B leaves them.
-    js("sim.fieldwork(sim.courseFor('jos'));sim.lab.manual=true")
-    press(14);press(12);press(13);press(15);assert js("sim.lab.level")==4;press(0);assert page.inner_text('#ticket').startswith('Perfect order!')
-    press(1);assert not js("sim.state.panel")
+    js("sim.fieldwork(sim.courseFor('jos'))");press(0);js("sim.lab.manual=true;for(let i=0;i<150;i++)sim.labStep(1/60)")
+    press(14);press(12);press(13);press(15);assert js("sim.lab.level")==4;press(3);assert js("sim.lab.info().grill.filter(t=>t!==null).length")==1
+    press(0);assert page.inner_text('#cue').startswith('Perfect') and js("sim.lab.info().done")==1
+    press(1);assert not js("sim.state.panel||sim.state.activity")
     js("sim.mindReader();sim.lab.manual=true;for(let i=0;i<400&&sim.lab.info().stage!=='second';i++)sim.labStep(1/30)")
     press((14,12,13)[js("(()=>{const i=sim.lab.info();return i.cards.indexOf(i.mind)%3})()")]);assert js("sim.lab.info().n")==1
     press(1);assert not js("sim.state.panel")
@@ -223,11 +224,15 @@ def studies(page,js):
     def study(name):
         key('j');page.click('#study');page.click('[data-study="%s"]'%name);page.click('#fieldwork')
     # Each study starts on its first control, plays from the number or letter keys, and answers every move in words.
-    study('jos');assert js(FOCUS)=='fill0'
-    key('3');assert page.inner_text('#ticket[role=status]').startswith('Not slaw') and js(FOCUS)=='fill0'
+    study('jos');key('Enter');js("sim.lab.manual=true;for(let i=0;i<150;i++)sim.labStep(1/60)")
+    key('3');assert page.inner_text('#ticket[role=status]').startswith('Not slaw')
     for k in '123':key(k)
     page.focus('#fill3');key('Enter');assert js(FOCUS)=='fill3' and js("sim.lab.level")==4
-    key('5');assert page.inner_text('#ticket').startswith('Served') and page.inner_text('#labScore')!='0%';key('Escape')
+    key('5');assert 'served' in page.inner_text('#ticket') and page.inner_text('#cue').startswith('Served')
+    # Two at the counter: the arrows turn from one to the other. Escape goes back outside.
+    js("()=>{while(sim.lab.info().slots.filter(Boolean).length<2)sim.labStep(1/60)}");first=js("sim.lab.info().pick")
+    key('ArrowRight');assert js("sim.lab.info().pick")!=first and page.locator('.ticket.on').count()==1
+    key('Escape');assert not js("sim.state.activity||sim.lab?.el.isConnected")
     study('carrie');assert js(FOCUS)=='hour0';right=js("sim.lab.options.indexOf(sim.lab.answer)")
     key('1234'[right]);assert page.inner_text('#dialTime[role=status]').startswith('Right!');key('Escape')
     study('amphi');assert js(FOCUS)=='pitch0';js("sim.lab.manual=true")

@@ -64,6 +64,35 @@ KERBS = """()=>{
   for(let i=0;i<p.length;i+=9)if(tones.some(t=>Math.abs(t.r-c[i])+Math.abs(t.g-c[i+1])+Math.abs(t.b-c[i+2])<.002)){n++;for(let k=0;k<9;k+=3){const d=p[i+k+1]-sim.elevation(p[i+k],p[i+k+2]);if(d<-.1||d>.3){off++;break}}}
   return {n,off};
 }"""
+# Kerbs again, stone by stone along the middle of their tops: at a corner two may meet, but not run across each other or side by side.
+CROSSED = """()=>{
+  const g=sim.cityParts.get('door').mesh.geometry,p=g.attributes.position.array,c=g.attributes.color.array,tones=['#cbc4b8','#bfb8ad','#d3ccc0'].map(t=>new sim.sun.color.constructor(t)),tops=[],cells=new Map(),bad=new Set();
+  const grey=i=>tones.some(t=>Math.abs(t.r-c[i])+Math.abs(t.g-c[i+1])+Math.abs(t.b-c[i+2])<.002);
+  for(let i=0;i+18<=p.length;i+=9)if(grey(i)&&grey(i+9)&&p[i]===p[i+9]&&p[i+2]===p[i+11]&&p[i+6]===p[i+12]&&p[i+8]===p[i+14]&&Math.abs(Math.hypot(p[i]-p[i+15],p[i+2]-p[i+17])-.2)<.01){
+    tops.push([(p[i]+p[i+15])/2,(p[i+2]+p[i+17])/2,(p[i+3]+p[i+6])/2,(p[i+5]+p[i+8])/2]);i+=9}
+  for(const t of tops)for(let a=Math.floor((Math.min(t[0],t[2])-.5)/8);a<=(Math.max(t[0],t[2])+.5)/8;a++)for(let b=Math.floor((Math.min(t[1],t[3])-.5)/8);b<=(Math.max(t[1],t[3])+.5)/8;b++){const k=a+','+b;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(t)}
+  for(const l of cells.values())l.forEach((q,i)=>{for(const r of l.slice(i+1)){
+    const [x,z,X,Z]=q,[u,v,U,V]=r,L=Math.hypot(X-x,Z-z),M=Math.hypot(U-u,V-v),D=(X-x)*(V-v)-(Z-z)*(U-u);let hit;
+    if(Math.abs(D)<.05*L*M){const s=(a,b)=>((a-x)*(X-x)+(b-z)*(Z-z))/L,m=[s(u,v),s(U,V)];hit=Math.abs((u-x)*(Z-z)-(v-z)*(X-x))/L<.19&&Math.min(L,Math.max(...m))-Math.max(0,Math.min(...m))>.15}
+    else{const s=((u-x)*(V-v)-(v-z)*(U-u))/D*L,t=((u-x)*(Z-z)-(v-z)*(X-x))/D*M,a=Math.min(s,L-s),b=Math.min(t,M-t);hit=Math.min(a,b)>-.05&&Math.max(a,b)>.12}
+    if(hit)bad.add(Math.round(x)+','+Math.round(z));
+  }});
+  return {n:tops.length,bad:[...bad]};
+}"""
+# Stripes of crossings by their paint, and the ends of kerbs: how far each corner is from the middle of the nearest street,
+# less half its width. Stripes lie on the roadway (a slanting one
+# may reach the verge with a corner) and kerbs beside it.
+PAINT = """()=>{
+  const near=(x,z)=>{let m=9;for(const w of sim.roads){if(w.k==='v')continue;for(let i=0;i<w.p.length-2;i+=2){
+      const [a,b,c,d]=w.p.slice(i,i+4);if(x<Math.min(a,c)-9||x>Math.max(a,c)+9||z<Math.min(b,d)-9||z>Math.max(b,d)+9)continue;
+      const k=Math.max(0,Math.min(1,((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2||1)));m=Math.min(m,Math.hypot(a+(c-a)*k-x,b+(d-b)*k-z)-w.w/2)}}return m};
+  const count=(name,tones,every,test)=>{
+    const g=sim.cityParts.get(name).mesh.geometry,p=g.attributes.position.array,c=g.attributes.color.array,list=tones.map(t=>new sim.sun.color.constructor(t));let n=0,off=0,seen=0;
+    for(let i=0;i<p.length;i+=9)if(list.some(t=>Math.abs(t.r-c[i])+Math.abs(t.g-c[i+1])+Math.abs(t.b-c[i+2])<.002)&&seen++%every===0){n++;if(test(near((p[i]+p[i+3]+p[i+6])/3,(p[i+2]+p[i+5]+p[i+8])/3)))off++}
+    return {n,off};
+  };
+  return {stripes:count('street',['#efe5d2'],2,d=>d>1),kerbs:count('door',['#cbc4b8','#bfb8ad','#d3ccc0'],9,d=>d<-.35)};
+}"""
 BUSHES = """()=>({n:sim.beds.shrubs,bad:sim.beds.list.filter(([x,z])=>sim.wayGap(x,z)<.5||sim.inRiver(x,z)||sim.wallsAt(x,z).some(b=>b.h>.3&&sim.touching(b,x,z,-.05))).map(q=>q.map(v=>+v.toFixed(1))),
   doors:[...sim.doors.map(d=>[d.x+d.dx*1.4,d.z+d.dz*1.4]),...[...sim.hallPlans.values()].filter(h=>h.porch).map(({porch:d})=>[d.x+d.nx*1.8,d.z+d.nz*1.8])]
     .filter(([X,Z])=>sim.beds.list.some(([x,z])=>Math.hypot(X-x,Z-z)<1.7)).map(q=>q.map(v=>+v.toFixed(1)))})"""
@@ -79,6 +108,14 @@ AWNINGS = """()=>{
     }
   }
   return {n,bad};
+}"""
+
+# The neighborhood round the campus: gardens off the ways and clear of the walls, and garages.
+YARDS = """()=>{
+  const on=(x,z)=>sim.wayGap(x,z)<.4||sim.inRiver(x,z);
+  return {gardens:sim.quarterPlots.length,kinds:[.36,.6,.84,1].map((k,i,a)=>sim.quarterPlots.filter(q=>q[2]<k&&q[2]>=(a[i-1]??0)).length),
+    bad:sim.quarterPlots.filter(([x,z])=>on(x,z)||sim.wallsAt(x,z).some(b=>b.name&&sim.touching(b,x,z,.5))).map(q=>q.map(v=>+v.toFixed(1))),
+    garages:sim.quarterDrives.length,named:sim.quarterDrives.filter(h=>h.name).length};
 }"""
 
 
@@ -107,12 +144,20 @@ def run(page, errors):
     kerbs = js(KERBS)
     print('Pieces of kerb', kerbs)
     assert kerbs['n'] > 30000 and kerbs['off'] < kerbs['n'] * .01, kerbs
+    crossed = js(CROSSED)
+    assert crossed['n'] > 7000 and not crossed['bad'], crossed
+    paint = js(PAINT)
+    print('Crossings beside the roadway and kerbs in it', paint)
+    assert paint['stripes']['n'] > 400 and paint['stripes']['off'] == 0 and paint['kerbs']['off'] < paint['kerbs']['n'] * .01, paint
     bushes = js(BUSHES)
     print('Shrubs', bushes['n'], 'misplaced', bushes['bad'][:9], 'before doors', bushes['doors'][:9])
     assert bushes['n'] > 6000 and not bushes['bad'] and not bushes['doors'], bushes['bad'][:20]
     awnings = js(AWNINGS)
     print('Views under awnings', awnings['n'], 'inside the cloth', awnings['bad'])
     assert awnings['n'] > 40 and not awnings['bad'], awnings
+    yards = js(YARDS)
+    print('Gardens and garages', yards)
+    assert yards['gardens'] > 150 and min(yards['kinds']) > 15 and yards['garages'] > 200 and not yards['bad'] and not yards['named'], yards
     # Snow lies on roofs and hedges only in winter, when the crowns are bare.
     for season in ('Winter', 'Fall'):
         snow, crowns = js("s=>{sim.state.season=s;sim.applyWeather();sim.render();return [sim.snowCover.value,sim.treeKinds.map(k=>k.filter((m,i)=>i%2&&m.visible).length)]}", season)

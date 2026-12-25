@@ -192,7 +192,7 @@ function buildBlock([kind,h10,packed,name,holePack],index){
   const wall={x:(l+r)/2,z:(t+s)/2,w:r-l,d:s-t,l,r,n:t,s,h,base:ground,poly:p,map:true,name:name||''};
   barriers.push(wall);addWall(wall);footprints.push(wall);if(name)blocksByName.set(name,wall);
   if(kind==='r')wall.h=.01;
-  const plan=name?hallLooks.get(name):unnamedLook(p,wall); // Buildings with names: see halls.js. Houses the register describes: houses.js.
+  const plan=name?hallLooks.get(name):unnamedLook(p,wall,kind); // Buildings with names: see halls.js. Houses the register describes: houses.js.
   if(plan)return raiseHall(plan,p,holes,wall,name,packed);
   const facing=look?look.wall:kind==='h'||kind==='g'?(area>240&&roll()<.45?'brick':'clap'):kind==='o'||kind==='p'?(roll()<.42?'brick':'office'):kind==='s'&&roll()<.35?'office':'brick';
   const chunk=chunkAt(cx,cz),set=surface(chunk,facing),roofs=surface(chunk,'roof');
@@ -333,7 +333,7 @@ function raiseLines(){
           for(const [q,g,s,t] of [[a,ga,u,0],[b,gb,U,0],[b,gb,U,1],[a,ga,u,0],[b,gb,U,1],[a,ga,u,1]]){set.pos.push(q[0],g+t*h,q[1]);set.nor.push(nx*2/t0,.4,nz*2/t0);set.uv.push(s,t)}
           continue;
         }
-        if(k==='h')clippedHedge(roofs,a,b,h,t0/2);else gardenWall(a,b,h,t0/2,roofs); // See grounds.js.
+        if(k==='h')clippedHedge(roofs,a,b,h,t0/2);else gardenWall(a,b,h,t0/2,roofs.trim); // See grounds.js.
       }
       const e=[x+nx,z+nz,X+nx,Z+nz,X-nx,Z-nz,x-nx,z-nz],xs=[e[0],e[2],e[4],e[6]],zs=[e[1],e[3],e[5],e[7]];
       const wall={x:(x+X)/2,z:(z+Z)/2,l:min(...xs),r:max(...xs),n:min(...zs),s:max(...zs),h,base:elevation((x+X)/2,(z+Z)/2),poly:new Float32Array(e)};

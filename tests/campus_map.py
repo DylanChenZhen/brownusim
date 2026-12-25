@@ -53,6 +53,31 @@ labels="""()=>{
 }"""
 
 
+# The key to the colours of the buildings, line by line: null if it is hidden.
+colours="""()=>{
+  const k=document.querySelector('.mapKey'),box=e=>e.getBoundingClientRect(),m=box(document.getElementById('plan')),bad=[];if(!k.offsetWidth)return null;
+  const a=box(k);if(a.left<m.left||a.top<m.top||a.right>m.right||a.bottom>m.bottom)bad.push(['outside',a.left-m.left,a.top-m.top]);
+  for(const li of k.children){const r=box(li);if(r.top<a.top||r.bottom>a.bottom)bad.push(['cut',li.textContent]);for(const x of [r.left+2,r.right-2])for(const y of [r.top+2,r.bottom-2])if(!k.contains(document.elementFromPoint(x,y)))bad.push(['covered',li.textContent])}
+  for(const e of document.querySelectorAll('.mapZoom,.mapCredit,.mapLegend')){const r=box(e);if(r.left<a.right&&r.right>a.left&&r.top<a.bottom&&r.bottom>a.top)bad.push(['on',e.className])}
+  return {bad,lines:k.children.length};
+}"""
+
+
+# Drawings of the landmarks: each has ink on its sheet, stands on its own building, and lies under no other's name.
+pictures="""()=>{
+  const ids=Object.keys(sim.drawings),empty=ids.filter(id=>{const k=sim.artSheet(id),d=k.getContext('2d').getImageData(0,0,k.width,k.height).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>200;return n<k.width*k.height*.08||n>k.width*k.height*.9});
+  const far=[],covered=[],count=[];
+  for(const step of [-3,0,2,5,8]){
+    const s=2**(step/3),names=sim.namesAt(step,sim.locations,sim.bears,''),art=[...names.art];count.push(art.length);
+    for(const [id,[x,z,w]] of art){
+      const p=sim.locations.find(p=>p.id===id);if(Math.hypot(p.x-x,p.z-z)>76)far.push(id);
+      for(const n of names)if(!n.a&&Math.abs(n.x*s+n.dx-x*s)<n.w/2+w*.3&&Math.abs(n.z*s+n.dy-z*s)<n.h/2+w*.25)covered.push([step,id,n.id]);
+    }
+  }
+  return {unknown:ids.filter(id=>!sim.locations.some(p=>p.id===id)),empty,far,covered,count};
+}"""
+
+
 def run(page, errors):
     js=page.evaluate
     key=page.keyboard.press
@@ -65,13 +90,21 @@ def run(page, errors):
         assert not bad,(w,h,bad)
         count+=js('sim.locations.length')
     print('Checked',count,'arrival sight lines and prompts')
-    page.set_viewport_size(dict(width=1060,height=750))
+    # The key to the colours lies wholly on the map, in sight, and clear of the buttons and the credit.
     js("sim.travel(sim.locations[0])")
+    shown=[]
+    for w,h in [(1920,1080),(1440,900),(1280,720),(1024,768),(1001,701),(2560,1080),(920,608),(844,390),(390,844)]:
+        page.set_viewport_size(dict(width=w,height=h));key('m')
+        got=js(colours);key('Escape')
+        assert not got or not got['bad'],(w,h,got)
+        shown.append(bool(got))
+    assert shown==[True]*6+[False]*3,shown
+    page.set_viewport_size(dict(width=1060,height=750))
     key('m')
     total=page.locator('[data-place]').count()
     assert total==js('sim.locations.length')
     offers={
-        'inside':{'sayles','faunce','hay','lindemann','salomon','ladd','museum','stadium'},
+        'inside':{'sayles','faunce','hay','lindemann','salomon','ladd','museum','jos','stadium','recital'},
         'events':{'gates','main','sayles','wriston','ittleson','riverwalk'},
         'studies':{'jos','amphi','rock','carrie','ladd'}
     }
@@ -86,9 +119,9 @@ def run(page, errors):
             assert js("document.querySelector('[data-place][aria-pressed=true]').dataset.place")==loc
             assert page.locator('#visitHere').count()==1
             actions+=page.locator('[data-open]').count()
-        assert actions=={'events':8,'inside':8}.get(tab,5)
+        assert actions=={'events':8,'inside':10}.get(tab,5)
     click('[data-filter="all"]')
-    for term,dest in [('JCB','jcb'),("Jo's",'jos'),('Cafe','faunce'),('  Spicy   With  ','jos'),
+    for term,dest in [('JCB','jcb'),("Jo's",'jos'),('jos','jos'),('Josiahs','jos'),('milkshake','jos'),('Cafe','faunce'),('  Spicy   With  ','jos'),
                       ('Brown Band','ittleson'),('SATURN','ladd'),('WaterFire','riverwalk'),
                       ('HALLOWEEN','sayles'),('Commencement','gates'),('senior sing','main'),
                       ('rockefeller','rock'),('Transit Room','ladd'),('Sharpe','ratty'),('Blue Room','faunce')]:
@@ -177,6 +210,23 @@ def run(page, errors):
     key('Escape')
     # No two names on the map overlap, at any zoom.
     clash=js(labels);assert clash['names']>1500 and not clash['clashes'],clash
+    art=js(pictures)
+    assert not art['unknown'] and not art['empty'] and not art['far'] and not art['covered'],art
+    assert art['count'][0]==0 and art['count'][1]>10 and art['count'][-1]>22,art
+    # Brown, RISD and the shops have colours of their own; fields have their lines and stairs their treads.
+    layers=js("Object.fromEntries(['hall','risd','trade','house','chalk','skin','court','stair','tread','terrace'].map(k=>[k,sim.atlas.layers[k]?.squares.size||0]))")
+    assert all(layers.values()),layers
+    # The red label with the arrow goes to the chosen place, and so does T. The card leads on to the places nearby.
+    key('m');click('[data-filter="all"]');page.fill('#search','rockefeller');settle()
+    page.mouse.click(*[a+b for a,b in zip(at(*js("(()=>{const p=sim.locations.find(p=>p.id==='rock');return [p.x,p.z]})()")),(0,-56))])
+    assert js("sim.state.panel===''&&sim.state.near?.id==='rock'")
+    key('m');page.fill('#search','slater');settle();page.focus('#plan');key('t')
+    assert js("sim.state.panel===''&&sim.state.near?.id==='slater'")
+    page.set_viewport_size(dict(width=1280,height=800));key('m')
+    assert page.locator('.mapArt').is_visible() and page.locator('[data-near]').count()==3
+    was=page.inner_text('#destination h2');click('[data-near] >> nth=0');assert page.inner_text('#destination h2')!=was
+    key('Escape');page.set_viewport_size(dict(width=1060,height=750))
+    print('Drawings, colours, fields, stairs and quick travel passed',art['count'])
     # The compass turns with the campus grid, 5.4 degrees from true north, and the credit names its source.
     print('Zoom, drag, keys and',clash['names'],'names without overlaps passed')
     key('m');credit=page.locator('.mapCredit')

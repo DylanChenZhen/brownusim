@@ -75,6 +75,23 @@ TERRACES="""()=>sim.terraces.map(t=>{
   return {at:[Math.round(X),Math.round(Z)],flat:Math.abs(y(X,Z)-t.y),ways:own.length,off:Math.max(...ends)};
 })"""
 
+# The Engineering Research Center: on foot from Brook Street up to the plaza, through the open doors of the Commons and up
+# to the gallery, and then up the steps to its back doors. For each point on the way, how far off he ends and how high.
+ENGN="""()=>{
+  const {elevation,player:p,state,keys,step,teleport,ceilingOver}=sim,out=[];
+  const walk=(from,points)=>{
+    teleport(...from,0,0);Object.assign(p,{x:from[0],z:from[1],y:0,vx:0,vz:0,ground:true});
+    for(const [x,z] of points){
+      keys.add('KeyW');let near=99;
+      for(let k=0;k<900&&near>.4;k++){state.yaw=Math.atan2(p.x-x,p.z-z);step(1/30);near=Math.hypot(p.x-x,p.z-z)}
+      keys.clear();out.push([+near.toFixed(2),+(elevation(p.x,p.z)+p.y).toFixed(2),+(ceilingOver(p.x,p.z)-elevation(p.x,p.z)).toFixed(1)]);
+    }
+  };
+  walk([346.5,21.2],[[374.2,18.2],[378.3,17.2],[391,16.6],[389.6,13],[389.3,-7.5],[395,-7.3],[396.2,.8],[395.9,4.4],[396.7,14.8],[401.5,15.8]]);
+  walk([415.3,39.5],[[415.3,36.6],[415.2,31.5]]);
+  return out;
+}"""
+
 def run(page,errors):
     js=page.evaluate
     r=js(SHAPES);print('Stairs',{k:v for k,v in r.items() if k!='bad'},'wrong',r['bad'][:12])
@@ -85,6 +102,11 @@ def run(page,errors):
     assert r['n']>200 and not r['bad'],r['bad']
     r=js(DOORS,1);print('Steps to doors',r['n'],'not climbed',r['bad'],'high risers',r['low'])
     assert r['n']>60 and not r['bad'] and not r['low'],r
+    r=js(ENGN);print('Engineering Research Center',r)
+    assert all(near<.41 for near,_,_ in r),r
+    court,foot,head,_,_,_,hall,_,gallery,end,_,back=[y for _,y,_ in r]
+    assert head-foot>2.4 and head-court>2.6 and abs(gallery-hall-3.9)<.05 and abs(end-gallery)<.01 and abs(back+6)<.05,r
+    assert all(c>2.4 for _,_,c in r if c is not None),r
     assert not errors,errors
     print('Stairs passed')
 

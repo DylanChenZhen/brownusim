@@ -36,6 +36,8 @@ function keepBest([key,high],v){
 }
 // Games outside the six traditions and the runs.
 const passes=v=>v+(v===1?' catch':' catches');
+// The late shift at Jo's has new rules, so its results are kept apart from the earlier ones.
+const studyId=id=>id==='jos'?'study2-jos':'study-'+id;
 const feats=Object.fromEntries([
   ['waterfire',true,percent,[95,87,58],99],
   ['catch',true,passes,[24,12,4],32],
@@ -43,13 +45,13 @@ const feats=Object.fromEntries([
   ['sketch',true,percent,[90,75,50],96],
   // The three orders are of different lengths, and their medals allow for it.
   ...[[68,60,25,72],[66,57,25,70],[63,53,25,68]].map(([g,s,b,top],i)=>['drop-'+i,true,v=>percent(v)+' hot',[g,s,b],top]),
-  ...['rock','jos','carrie','amphi','ladd'].map(id=>['study-'+id,true,percent,[90,75,50],98])
+  ...['rock','jos','carrie','amphi','ladd'].map(id=>[studyId(id),true,percent,[90,75,50],98])
 ].map(r=>[r[0],r]));
 // Records from before the games became harder. They can't be compared with new ones, so new results have new keys.
 // The old ones stay in the save: they say which medals and unlocks were already earned.
 const oldRecords=[['convocation',false,seconds,[6.5,10,15]],['organ',false,v=>v+' wrong',[0,2,5]],['snow',false,v=>v+' throws',[5,7,10]],
-  ['concert',true,v=>'streak of '+v,[8,5,3]],['dance',false,seconds,[17,22,30]],['commencement',false,seconds,[11.5,18,26]]];
+  ['concert',true,v=>'streak of '+v,[8,5,3]],['dance',false,seconds,[17,22,30]],['commencement',false,seconds,[11.5,18,26]],['study-jos',true,percent,[90,75,50]]];
 const earlier=rec=>{const v=prefs.best[rec[0]],m=rank(rec,v);return v===undefined?'':'Under the earlier rules · '+(m<0?'':medals[m]+' · ')+rec[2](v)};
 // Field studies are graded like courses at Brown: A, B, C, or no credit.
 const gradeNames=['A','B','C'],gradeOf=v=>{const m=rank(feats['study-rock'],v);return m<0?'NC':gradeNames[m]};
-const studyBest=id=>prefs.best['study-'+id];
+const studyBest=id=>prefs.best[studyId(id)];

@@ -143,6 +143,7 @@ def scenes(b):
     click('#study')
     click('[data-study="jos"]')
     click('#fieldwork')
+    click('#startShift')
     click('#fill0')
     js('id=>(' + STUDY + ")(id,'perfect',1,true,true)", 'jos')
     page.wait_for_timeout(600)

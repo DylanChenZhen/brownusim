@@ -1,151 +1,157 @@
-// At the head of the green on Brook Street. The long leg joins Prince Lab and Barus & Holley.
-// Local +z is out of the glass on each facade. The measured outline drives the walls, roof and landings.
-function engineeringResearchCenter(){
-  const name='Engineering Research Center',p=unpack(campusData.buildings.find(b=>b[3]===name)[2]);
-  const top=15.5,wall=solidPoly(p,top),base=elevation(wall.x,wall.z);
-  Object.assign(wall,{name,map:true});addWall(wall);footprints.push(wall);blocksByName.set(name,wall);
-
-  const silver='#d9d9cf',alloy='#91a0a7',steel='#34454f',graphite='#253644',cap='#bcc5c7';
-  const body=group(campus,wall.x,0,wall.z),outline=new T.Shape();
-  for(let i=0;i<p.length;i+=2)outline[i?'lineTo':'moveTo'](p[i]-wall.x,wall.z-p[i+1]);
-  outline.closePath();
-  mesh(body,new T.ExtrudeGeometry(outline,{depth:top+2,bevelEnabled:false}),steel,0,-2,0).rotation.x=-PI/2;
-  mesh(body,new T.ShapeGeometry(outline),'#aeb3b5',0,top+.008,0).rotation.x=-PI/2;
-
-  // A small shared curtain-wall atlas. The same mullions and frames mask the light from labs after dark.
-  const windows=night=>texture(1024,1024,c=>{
-    for(let row=0;row<4;row++)for(let col=0;col<4;col++){
-      c.save();c.translate(col*256,row*256);c.beginPath();c.rect(0,0,256,256);c.clip();
-      const amber=row===3&&col<2,cafe=row===2,screen=row===1&&col>1,lit=cafe||amber||col===0||row===1&&col===1;
-      const rect=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
-      const pane=c.createLinearGradient(0,0,0,256);
-      const stops=night?(lit?amber?['#c76912','#f78e13','#723a0a']:['#6a6b58','#bfa27b','#443336']:['#0d1929','#1d2c42','#141a29']):
-        amber?['#ffb027','#ffc755','#b66224']:cafe?['#457794','#7e9fab','#263c49']:['#81b6d2','#456780','#263947'];
-      stops.forEach((color,i)=>pane.addColorStop(i/2,color));rect(pane,0,0,256,256);
-      // Reflections break across the individual lites. A second layer of glass looks onto work tables.
-      for(let k=0;k<3;k++){
-        const x=k*99-42,y=143+(k*37+col*29)%49;
-        rect('#1828374d',x,y,96,256-y);
-        for(let b=0;b<4;b++)rect('#adcfda39',x+8+b*21,y+11,11,19);
-      }
-      rect('#1b2c404c',0,0,256,30);
-      for(const x of [21,150])rect(night&&lit?'#fff2c9':'#deeadf96',x,31+col*3,78,5);
-      rect('#d4e5df42',0,70,256,4);
-      if(!screen){
-        const x=32+col*17;
-        rect('#21334499',x,152,50,28);rect('#304357',x+20,179,7,11);
-        rect('#1d3243ad',x-16,190,145,8);rect('#e7d7aa91',x-16,188,145,3);
-        for(const dx of [-7,102])rect('#1f3141aa',x+dx,196,7,64);
-      }
-      if(cafe){
-        rect('#203444',54+col*11,0,2,78);
-        rect(night?'#ffdc89':'#ffd590',46+col*11,78,18,15);
-        rect('#874938bd',57+col*19,162,31,48);
-        rect('#5c4741cd',62+col*19,205,36,10);
-      }
-      if(row===3&&col>=2){
-        const colors=['#a94d42','#d56755','#aabdb0','#657b99','#e3b44d','#d3c5ad'];
-        for(let k=0;k<6;k++)for(let j=0;j<5;j++)rect(colors[(k*3+j*5+k*j+col)%6],5+42*k,12+45*j,40,43);
-        rect('#1b304a54',0,0,256,256);
-      }
-      if(!night){
-        c.fillStyle='#bbe5f438';c.beginPath();c.moveTo(-32+col*21,0);c.lineTo(58+col*21,0);c.lineTo(178+col*21,256);c.lineTo(94+col*21,256);c.fill();
-      }
-      if(screen){
-        rect('#bcc6c6a3',0,0,256,256);c.strokeStyle='#4c606e85';c.lineWidth=2;c.beginPath();
-        for(let i=-256;i<512;i+=12)for(const side of [-1,1]){c.moveTo(i,0);c.lineTo(i+side*128,256)}
-        c.stroke();
-      }
-      rect('#18293899',0,0,256,9);rect('#2539489c',0,0,6,256);rect('#25394880',0,247,256,9);
-      if(night&&!lit)rect('#040b1a7d',0,0,256,256);
-      c.restore();
-    }
-  });
-  const panes=persistent('#ffffff',{map:windows(false),emissive:'#fff8e4',emissiveMap:windows(true),emissiveIntensity:0});
-  wallNight.push(panes);
-  const paneForms=Array.from({length:16},(_,i)=>{
-    const a=new T.PlaneGeometry(),uv=a.attributes.uv;
-    for(let j=0;j<4;j++)uv.setXY(j,((i%4)+(j%2?.99:.01))/4,1-(floor(i/4)+(j<2?.01:.99))/4);
-    return a;
-  });
-  // The curved noses of the precast fins project farther on the west than on the north.
-  const profile=new T.Shape();
-  profile.moveTo(-.5,0);profile.lineTo(.5,0);profile.lineTo(.47,-.7);
-  profile.quadraticCurveTo(.44,-.99,.04,-1);profile.quadraticCurveTo(-.48,-.96,-.5,0);
-  const fin=new T.ExtrudeGeometry(profile,{depth:1,bevelEnabled:false,curveSegments:3});
-  const fronts=[];
-  for(let i=0;i<p.length/2;i++){
-    const j=(2*i+2)%p.length,x=p[2*i],z=p[2*i+1],dx=p[j]-x,dz=p[j+1]-z,len=hypot(dx,dz);
-    const f=group(campus,x+dx/2,0,z+dz/2,atan2(dz,-dx));fronts.push(f);
-    const band=(color,y,h,out=.1,d=.16)=>box(f,color,0,y,out,len+.03,h,d);
-    band(cap,top-.09,.18,.12,.32);
-    if(i>=7&&i<=10){band(alloy,14.49,1.7,.03,.12);continue}
-    const count=round(len/2.92),w=len/count,depth=i===6||i===2?.76:i===1?.62:.34;
-    band('#909396',-.27,3.3,.018,.07);
-    band(graphite,4.43,.98,.045,.09);band('#51626a',9.35,1.13,.055,.12);
-    band('#4c5f6e',14.44,1.73,.06,.17);
-    for(const y of [4.1,4.95,8.92,9.8,13.84,15.14])band(alloy,y,.095,.14,.18);
-    const low=elevation(f.position.x,f.position.z)-base;
-    const pane=(ix,x,y,h)=>{mesh(f,paneForms[ix],panes,x,y,.16,w-.016,h).castShadow=false};
-    for(let k=0;k<count;k++){
-      const u=(k+.5-count/2)*w;
-      for(let level=0;level<2;level++){
-        const grid=(k+level*3+i*5)%9,ix=grid===0||grid===5||grid===6?6+grid%2:grid%6;
-        pane(ix,u,6.93+level*4.91,3.85);
-      }
-      const amber=i===2&&k>0&&k<count-1||i===5&&k>=count-3;
-      const lower=i===3||i===4;
-      const at=low+.15,h=4.05-at;
-      pane(amber?12+k%2:lower?14+k%2:8+(k+i)%4,u,at+h/2,h);
-      box(f,steel,u,7.53,.197,.064,15.1,.085).castShadow=false;
-      box(f,alloy,u,7.53,.25,.034,15.1,.04).castShadow=false;
-    }
-    for(let k=0;k<=count;k++){
-      const u=(k-count/2)*w;
-      box(f,graphite,u,7,.172,.126,16.1,.18);
-      mesh(f,fin,silver,u,4.16,.18,.32,depth,11.15).rotation.x=-PI/2;
-      if(i===5||i===6){box(f,'#96a3a7',u,1.79,.246,.154,4.68,.14)}
-    }
-    band(steel,low+.15,.16,.165,.18);
-  }
-
-  // The paved walks reach the upper commons, the stair down to the labs and the rear connections.
-  const entrance=(i,u,w,text)=>{
-    const f=fronts[i],pt=f.localToWorld(V(u,0,0)),y=elevation(pt.x,pt.z)-base+.06;
-    const g=group(f,u,y,.39);
-    box(g,steel,0,1.4,0,w,2.82,.24);
-    for(const s of [-1,1]){
-      box(g,'#588299',s*.57,1.36,.136,1.04,2.49,.08);
-      box(g,'#34596b',s*.57,.49,.186,1.01,.69,.05);
-      box(g,silver,s*.57,.91,.2,1.03,.06,.1);
-      box(g,'#f2e5bd',s*.14,1.26,.278,.049,.72,.07);
-      box(g,cap,s*1.174,1.37,.163,.115,2.74,.16);
-      if(w>3)box(g,'#789bab',s*(w/4+.57),1.38,.14,w/2-1.43,2.58,.08);
-    }
-    box(g,alloy,0,.033,.265,w+.14,.076,.83);
-    box(g,steel,0,3.1,.72,w+.58,.27,1.89);
-    box(g,cap,0,3.25,.72,w+.69,.095,1.95);
-    box(g,lampGlow,0,2.948,1.2,w*.74,.038,.11);
-    sheetPlane(g,sheetFace(640,64,letter(text,'#fff8e9',graphite,'Arial,sans-serif',38)),0,2.94,1.69,w+.56,.51);
-  };
-  entrance(6,-13.69,4.55,'ENGINEERING RESEARCH CENTER');
-  entrance(5,4.1,4.7,'HAZELTINE COMMONS');
-  // Around the corner, under the west end of the building: see passages.js.
-  {const p=passages.find(p=>p.name===name),[x,z]=p.at(6,p.half);fronts[3]=group(campus,x,0,z,atan2(p.uz,-p.ux));fronts[3].userData.within=true}
-  entrance(3,0,2.68,'345 BROOK STREET');
-  entrance(1,.57,3.35,'BROWN ENGINEERING');
-  entrance(11,3.25,3.2,'BARUS & HOLLEY');
-
-  // Screened rooftop plant set back from the green. Each raised housing has its own landing.
-  const roofGroup=group(campus,390,0,-17.9,.0382);
-  for(const [x,z,w,d,h] of [[14.9,23,9.4,37,3.66],[-3.45,48.8,21.4,6.25,2.67],[25.83,38.6,6.55,12,2.3]]){
-    const hood=group(roofGroup,x,top,z);
-    solidTurned(box(hood,'#84949d',0,h/2,0,w,h,d));
-    box(hood,cap,0,h-.07,0,w+.19,.15,d+.19);
-    for(let j=0;j<=3;j++){
-      const wing=group(hood,0,0,0,j*PI/2),len=j%2?d:w,out=(j%2?w:d)/2;
-      for(let k=0;k<floor((h-.4)/.26);k++)box(wing,'#64737c',0,.26+k*.26,out+.05,len,.097,.09).castShadow=false;
-    }
-  }
+// The Engineering Research Center on Brook Street, KieranTimberlake, 2017, from the architects' photographs and plans.
+// Two wings meet in an L round a green that rises 2.8 m from the street. The labs stand on granite columns over the lower
+// court, where the doors of 345 Brook Street are, and over the plaza before the Hazeltine Commons. A stair climbs from the
+// one to the other along a wall of coloured glass, and another inside goes up from the Commons.
+// Its frame: u runs east and v south from the inner corner of the L.
+const engnAt=axes(391.4,18.3,.99926,-.0386),engnTop=8.3,engnPlaza=-6.2,engnDeck=-2.3,engnVoid=1.65,engnSoffit=-2.6;
+// The walk through the court, up the stair and along the plaza, which the map leaves out.
+{
+  const p=[345.9,21.3,...engnAt(-28,-1.35),...engnAt(-17,-1.4),...engnAt(-13,-1.6),...engnAt(-.8,-1.6),...engnAt(-1.7,-4),...engnAt(-1.7,-31.7)].map(v=>round(v*10));
+  campusData.paths.push(['f',20,p.map((v,i)=>i>1?v-p[i-2]:v),0]);
 }
+// What is open under the upper floors, each a strip like the passages: from (u,v) along u or v, with half its width.
+const engnRoom=(name,[u,v,U,V],half,top)=>{
+  const [x,z]=engnAt(u,v),[X,Z]=engnAt(U,V),l=hypot(X-x,Z-z),ux=(X-x)/l,uz=(Z-z)/l;
+  return {name,l,half,clear:top,along:(a,b)=>(a-x)*ux+(b-z)*uz,across:(a,b)=>(b-z)*ux-(a-x)*uz,ux,uz};
+};
+const engnRooms=[
+  engnRoom('court',[-27.2,1.75,-16,1.75],2.15,-3.3),engnRoom('plaza',[1.4,-37,1.4,0],1.8,engnSoffit),
+  engnRoom('commons',[7.85,-29.4,7.85,-15],4.65,engnSoffit),engnRoom('stair',[7.85,-15,7.85,-.3],4.65,engnVoid)];
+const inEngn=(x,z)=>x>364&&x<405&&z>-19&&z<23&&engnRooms.some(r=>{const u=r.along(x,z);return u>0&&u<r.l&&abs(r.across(x,z))<r.half});
+const nearEngn=(b,pad=0)=>b.r>364-pad&&b.l<405+pad&&b.s>-19-pad&&b.n<23+pad;
+// Things that glow after dark in their own colours: the panels of glass and the wooden walls of the Commons.
+const engnGlow=persistent('#ffffff',{vertexColors:true,side:T.DoubleSide,emissive:'#ffffff',emissiveIntensity:0});wallNight.push(engnGlow);
+engnGlow.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=vColor.rgb*.8;')};
 
+function engineeringResearchCenter(){
+  const name='Engineering Research Center',p=unpack(campusData.buildings.find(b=>b[3]===name)[2]),base=-9.2;
+  const wall=solidPoly(p,engnTop-base,base);
+  Object.assign(wall,{name,map:true,surveyed:true,rooms:engnRooms});addWall(wall);footprints.push(wall);blocksByName.set(name,wall);sites[name]={dx:0,dz:0};
+}
+// Drawn after the terraces, so that its floors and stairs meet the ground as it is.
+function dressEngineering(){
+  const wall=blocksByName.get('Engineering Research Center'),q=pairsOf(wall.poly),[mx,mz]=engnAt(0,0),set=hallSurface(mx,mz),trims=surface(chunkAt(mx,mz),'roof'),glow={pos:[],col:[]};
+  const concrete='#d0cbc0',precast='#c9c1b5',metal='#8d857c',dark='#5d5f60',frit='#dfe6e6',mullion='#9fb0b8',granite='#cbc9c3',iron='#33363a',wood='#c98f4e';
+  const P=(u,v,y)=>{const [x,z]=engnAt(u,v);return [x,y,z]},box=(u,U,v,V,y,Y,c,into=trims)=>prism(into,oblong(engnAt,u,U,v,V),y,Y,c);
+  const flat=(u,U,v,V,y,c,into=trims)=>flatFace(into,oblong(engnAt,u,U,v,V),y,c),solid=(u,U,v,V,y,Y)=>solidPart(oblong(engnAt,u,U,v,V),y,Y-y);
+  const glass=(a,b,low,high,bay,o={})=>hallWall(set,a,b,low,high,mullion,0,{kind:'plate',trim:mullion,bay,floor:high-low,w:bay,h:high-low,sill:0,tone:4,...o},low);
+
+  // ---------- The upper floors: tall panes between fins of precast concrete, white bands at the floors, dark mesh above and below
+  const open=5; // So many bays at the corner look into the hall of the stair.
+  q.forEach((a,i)=>{
+    const b=q[(i+1)%q.length],f=faceOf(a,b),panel=(u,U,low,high,c,o)=>wallPanel(trims,f.at(u),f.at(U),low,high,c,o);
+    const low=i===6?engnSoffit:-3.3,n=max(1,round(f.l/2.95)),w=f.l/n;
+    if(i>6&&i<11){
+      hallWall(set,a,b,-7.4,engnTop,metal,wallKinds.panel,{kind:'ribbon',trim:mullion,bay:3,floor:4.8,w:3,h:2.6,sill:1.3,tone:4},-7.4);
+    }else if(i===4){
+      // A strip of silver metal, woven like a basket.
+      hallWall(set,a,b,low,engnTop,'#a9adad',0,null);
+      for(let k=0;k<6;k++)for(let j=0;j<18;j++){const u=k*f.l/6,y=low+j*.64;panel(u+.02,u+f.l/6-.02,y+.02,y+.62,['#c9cccb','#8e9494','#dfe1df','#a4aaaa'][(k+j)%2*2+(k*3+j*5)%7%2],(k+j)%2?.1:.04)}
+    }else{
+      const from=i===6?open*w:0;
+      hallWall(set,a,b,low,-2.15,dark,wallKinds.panel,null);
+      if(from<f.l)glass(f.at(from),b,-2.15,1.65,w/2);
+      hallWall(set,a,b,1.65,2.55,frit,0,null);glass(a,b,2.55,6.35,w/2);
+      hallWall(set,a,b,6.35,engnTop,dark,wallKinds.panel,null);
+      const deep=i===2?.8:i===6?.55:.36;
+      for(let k=0;k<=n;k++){
+        const u=clamp(k*w,.17,f.l-.17),o=oblong(f.at,u-.16,u+.16,0,deep),y=low+.35;prism(trims,o,y,engnTop+.35,precast);
+        // Each fin curves back to the wall at its foot.
+        const F=(s,v,h)=>{const [x,z]=f.at(u+s*.16,v);return [x,h,z]};
+        skyTint.set(precast).multiplyScalar(.86);roofFace(trims,[F(-1,deep,y),F(1,deep,y),F(1,deep*.55,y-.42),F(-1,deep*.55,y-.42)],skyTint);roofFace(trims,[F(-1,deep*.55,y-.42),F(1,deep*.55,y-.42),F(1,0,y-.55),F(-1,0,y-.55)],skyTint);
+        for(const s of [-1,1])roofFace(trims,[F(s,0,y-.55),F(s,deep*.55,y-.42),F(s,deep,y),F(s,0,y)],skyTint);
+      }
+    }
+    panel(0,f.l,engnTop-.16,engnTop+.06,'#d9d6ce',.1);
+  });
+  capRoof(set,q,engnTop,'#b3b2ab');
+  // The screened plant on the roof, and its two flues.
+  for(const [u,U,v,V,h] of [[3.4,19.6,-34,6.6,3.3],[-14.1,3.4,7.5,15.8,2.7],[22.5,29.2,-3.7,8.3,2.3]]){
+    const o=oblong(engnAt,u,U,v,V);eachEdge(o,(a,b)=>hallWall(set,a,b,engnTop,engnTop+h,'#cbc7be',wallKinds.panel,null));capRoof(set,o,engnTop+h,'#a9a8a2');solidPart(o,engnTop,h).underside=.01;
+  }
+  for(const v of [-30.6,-27.4])lathe(trims,...engnAt(12,v),[[1.15,engnTop+3.2],[1.15,engnTop+6.4],[1.32,engnTop+6.4],[1.32,engnTop+6.9],[.9,engnTop+6.9]],10,['#eceae3','#dcdad2']);
+
+  // ---------- Under them: soffits, and columns of granite
+  flat(-26.4,-16,0,3.9,-3.3,'#a9a59c');flat(-16,0,0,.65,-3.3,'#a9a59c');flat(0,3.2,-36.2,0,engnSoffit,'#d8c7a6');
+  for(const [u,v] of [...[-26,-19.4,-12.9,-6.6].map(u=>[u,.02]),...[-35.7,-28.6,-21.3,-14.2,-7.1,0].map(v=>[.36,v])]){
+    const y=elevation(...engnAt(u,v))-.4,top=u<0?-3.3:engnSoffit;box(u-.34,u+.34,v-.34,v+.34,y,top,granite);solid(u-.34,u+.34,v-.34,v+.34,y,top);
+  }
+  // The lower wall of the wing on the south side, from the passage to Barus & Holley.
+  const south=faceOf(q[1],q[2]);hallWall(set,q[1],south.at(south.l-4.65),-9.6,-3.3,'#b9b2a6',wallKinds.panel,{kind:'curtain',trim:mullion,bay:2.95,floor:6.3,w:2.3,h:3.6,sill:1.9,tone:4},-9.2);
+  hallWall(set,q[0],q[1],-9.6,-3.3,'#b9b2a6',wallKinds.panel,null);hallWall(set,q[11],q[0],-7.6,-3.3,'#b9b2a6',wallKinds.panel,{kind:'curtain',trim:mullion,bay:2.9,floor:4.3,w:2.9,h:3.4,sill:.5,tone:4},-7);
+
+  // ---------- The lower court: taupe metal over a granite base, the clean room behind amber glass, and the doors
+  const court=[engnAt(-27,3.9),engnAt(-16,3.9)],G=-9,deep=faceOf(...court);
+  hallWall(set,...court,G-.4,-3.3,metal,wallKinds.panel,null);wallPanel(trims,...court,G-.4,G+.5,granite,.12);
+  glowPanel(deep.at(3.4),deep.at(7.4),G+.62,G+3.1,'#f0952a',.06);for(const u of [3.3,7.4])wallPanel(trims,deep.at(u),deep.at(u+.1),G+.5,G+3.2,iron,.1);for(const y of [G+.5,G+3.1])wallPanel(trims,deep.at(3.3),deep.at(7.5),y,y+.12,iron,.1);
+  for(const u of [4.7,6.1])wallPanel(trims,deep.at(u),deep.at(u+.06),G+.62,G+3.1,'#8a4a14',.09);
+  const side=[engnAt(-16,3.9),engnAt(-16,.65)];hallWall(set,...side,G-.4,-3.3,iron,0,null);doorway(faceOf(...side),1.62,G,2.3,'345');
+  // Behind the stair the hall glows through panels of coloured glass, after Spencer Finch.
+  const hues=['#e8872e','#f0b63c','#7f9f4e','#dc8f94','#8f84a8','#f3cf62','#c8642f','#a9b86a','#bfb6c9'],lit=faceOf(engnAt(-16,.65),engnAt(3.2,.65)),m=22,w=lit.l/m;
+  hallWall(set,engnAt(-16,.65),engnAt(3.2,.65),G-.4,-3.3,iron,0,null);
+  for(let k=0;k<m;k++){
+    const u=k*w,foot=max(elevation(...lit.at(u,.2)),elevation(...lit.at(u+w,.2)))+.12;
+    for(let y=-3.42,j=0;y>foot+.2;y-=1.7,j++)glowPanel(lit.at(u+.05),lit.at(u+w-.05),max(foot,y-1.62),y,hues[(k*5+j*3+k*j%4)%hues.length],.04);
+  }
+  function glowPanel(a,b,low,high,color,out){wallPanel(glow,a,b,low,high,color,out)}
+  // Two leaves of glass in a dark frame, with the name over them.
+  function doorway(f,u,y,wide,text,high=2.35){
+    const on=(a,b,l,h,c,o)=>wallPanel(trims,f.at(u+a),f.at(u+b),y+l,y+h,c,o);
+    on(-wide/2-.12,wide/2+.12,-.1,high+.12,iron,.05);for(const s of [-1,1]){on(min(s*.05,s*wide/2),max(s*.05,s*wide/2),.12,high,'#8fb4bd',.08);on(s*.18-.03,s*.18+.03,.8,1.5,'#e8e3d6',.12)}
+    if(text)wallLetters(f.at,u,y+high+.42,text,max(1,text.length*.2),.38,'#f6f2e6',iron,.1,'Arial,sans-serif');
+  }
+  doorway(faceOf(q[1],q[2]),25.5,elevation(...engnAt(-5,20.6)),2.6,'ENGINEERING RESEARCH CENTER');
+  doorway(faceOf(q[11],q[0]),9,-6,2.4);
+
+  // ---------- The Commons behind its glass: open doors, wooden walls, rings of light, red seats
+  const slab=engnPlaza+.035;flat(0,12.5,-36.2,-.3,slab,'#b7b0a4');
+  flat(3.2,12.5,-29.4,-15,engnSoffit,'#e2c793',glow);flat(3.2,12.5,-15,-.3,engnVoid,'#e2c793',glow);
+  const inner=(a,b,low,high,c)=>glowPanel(engnAt(...a),engnAt(...b),low,high,c,0);
+  for(let k=0;k<14;k++){const v=-29.4+k*2.079,V=v+2.079;inner([12.5,V],[12.5,v],engnPlaza-.1,V<-14.9?engnSoffit:engnVoid,k%2?wood:'#bd8243')}
+  inner([12.5,-29.4],[3.2,-29.4],engnPlaza-.1,engnSoffit,wood);inner([3.2,-.3],[12.5,-.3],engnDeck,engnVoid,wood);inner([12.5,-15],[3.2,-15],engnSoffit,engnVoid,'#d8b27a');
+  for(const v of [-9.6,-2.6])doorway(faceOf(engnAt(12.5,v+2),engnAt(12.5,v-2)),2,v>-5?engnDeck:engnPlaza,1.9);
+  // Mullions with nothing between them: one looks through to the stair.
+  const bars=(u,v,V,low,high,bay)=>{const n=round((V-v)/bay);for(let k=0;k<=n;k++){const at=lerp(v,V,k/n);box(u-.05,u+.05,at-.035,at+.035,low,high,mullion)}for(const y of [low,high-.1])box(u-.06,u+.06,v,V,y,y+.1,mullion)};
+  const doors=[-27.6,-23.2];
+  for(const [v,V] of [[-29.4,doors[0]],[doors[1],-.3]]){bars(3.2,v,V,slab,engnSoffit,1.5);solid(3.12,3.28,v,V,engnPlaza-.3,engnSoffit)}
+  glass(engnAt(3.2,-29.4),engnAt(3.2,-36.2),engnPlaza-.3,engnSoffit,1.5);
+  box(3.05,3.35,doors[0]-.12,doors[1]+.12,engnPlaza+2.75,engnPlaza+3.02,iron);for(const v of doors)box(3.05,3.35,v-.12,v+.12,engnPlaza,engnPlaza+2.75,iron);
+  // The leaves stand open against the glass.
+  for(const [v,s] of [[doors[0],-1],[doors[1],1]]){box(2.92,2.98,min(v,v+s*1.1),max(v,v+s*1.1),engnPlaza+.08,engnPlaza+2.6,'#a9c9d0');solid(2.9,3.12,min(v,v+s*1.1),max(v,v+s*1.1),engnPlaza-.2,engnPlaza+2.6)}
+  const front=faceOf(engnAt(3.05,0),engnAt(3.05,-36.2));wallLetters(front.at,25.4,engnPlaza+2.885,'ENGINEERING RESEARCH CENTER',4.4,.27,'#f6f2e6',iron,.02,'Arial,sans-serif');
+  wallLetters(front.at,17.2,engnSoffit-.32,'HAZELTINE COMMONS',4.2,.4,'#f6f2e6',iron,.04,'Arial,sans-serif');
+  // Up on the next floor the corner is open to the plaza as well.
+  bars(.08,-open*36.2/12,0,-2.15,engnVoid,1.5);flat(.1,3.2,-15,0,engnDeck,'#a49c90');
+  for(const v of [-27,-22.5,-18]){const [x,z]=engnAt(8.6,v);lathe(trims,x,z,[[.75,engnSoffit-.42],[.75,engnSoffit-.3],[.62,engnSoffit-.3],[.62,engnSoffit-.42]],14,['#fff0c4','#ffe3a0']);lamps.push({x,z,parent:campus,y:3.1,size:3.4})}
+  for(const [u,v] of [[9.5,-11],[9.5,-3]]){const [x,z]=engnAt(u,v);lathe(trims,x,z,[[1,engnVoid-1],[1,engnVoid-.86],[.84,engnVoid-.86],[.84,engnVoid-1]],16,['#fff0c4','#ffe3a0']);lamps.push({x,z,parent:campus,y:engnVoid-.95-elevation(x,z),size:4})}
+  for(const v of [-26.2,-22.8,-19.4]){box(11.3,12.3,v-1.1,v+1.1,engnPlaza,engnPlaza+.44,'#b3302d');box(12,12.35,v-1.1,v+1.1,engnPlaza+.44,engnPlaza+.95,'#c43a33');solid(11.3,12.35,v-1.1,v+1.1,engnPlaza-.1,engnPlaza+.95)}
+
+  // ---------- The stairs
+  // The gallery that the inner one leads to is level ground up there: a stair without steps.
+  const [gx,gz]=engnAt(3.2,-5.3),[hx,hz]=engnAt(12.5,-5.3);
+  standStair({v0:0,v1:5.05,parts:[{a:0,b:9.3,y:engnDeck}]},[gx,gz,hx,hz]);
+  flat(3.2,12.5,-5.3,-.3,engnDeck+.012,'#a49c90');wallPanel(trims,engnAt(12.5,-5.3),engnAt(6.55,-5.3),engnPlaza,engnDeck,'#a8743c',0);wallPanel(trims,engnAt(12.5,-5.3),engnAt(3.2,-5.3),engnDeck-.3,engnDeck,'#d9d2c4',.03);
+  inner([3.3,-5.3],[3.3,-.3],engnPlaza,engnDeck,wood);wallPanel(trims,engnAt(3.2,.65),engnAt(3.2,-.3),engnPlaza-.2,engnSoffit,metal,0); // Nothing to see under the gallery.
+  solid(6.56,12.5,-5.34,-5.2,engnPlaza-.3,engnDeck-.05);
+  ironRail(engnAt(6.55,-5.25),engnAt(12.45,-5.25),engnDeck,engnDeck).underside=.01;ironRail(engnAt(3.35,-5.2),engnAt(3.35,-.35),engnDeck,engnDeck).underside=.01;
+  raiseStair([...engnAt(5.05,-13.9),...engnAt(5.05,-5.24)],-1.25,1.25,{most:11,colors:['#5f5a55','#67625c'],cheek:'#8f857a'});
+  // Outside: from the court up to the plaza.
+  raiseStair([...engnAt(-12.4,-1.6),...engnAt(-1.4,-1.6)],-1.15,1.15,{colors:['#9d9a95','#94918c'],cheek:granite});
+
+  // ---------- The ground about it
+  const ground=(u,U,v,V,c)=>drape(oblong(engnAt,u,U,v,V).flat(),'street',c,.036);
+  ground(-42.6,-12.5,-1.2,3.9,'#8f8b86');ground(-3.1,0,-36,-.2,'#b9b3a8');ground(-23,-19,-4.3,-2.7,'#5f7a42');ground(-15,-3.2,-4.7,-3,'#5f7a42');
+  const r=penRandom(345);for(const [u,U,v,V,n] of [[-22.6,-19.4,-3.9,-3.1,6],[-14.6,-3.6,-4.4,-3.3,18]])for(let i=0;i<n;i++)bush(trims,...engnAt(lerp(u,U,(i+.5)/n),lerp(v,V,r())),.7+r()*.3,.5+r()*.3,['#54703a','#617d43','#6d7f45'][floor(r()*3)],r);
+  // Low walls of concrete along the pavement of Brook Street and up beside the beds.
+  for(const [a,b,h] of [[[347.75,16.6],[347.5,-9.4],.5],[engnAt(-23.2,-4.45),engnAt(-19,-4.45),.4],[engnAt(-15,-4.85),engnAt(-3.2,-4.85),.4]])engnWall(a,b,h);
+  function engnWall(a,b,h){const {l,at}=faceOf(a,b),n=Math.ceil(l/5);for(let i=0;i<n;i++){const o=oblong(at,l*i/n,l*(i+1)/n,-.16,.16),g=o.map(c=>elevation(...c));skyTint.set(concrete);
+    const top=o.map(([x,z],k)=>[x,g[k]+h,z]),foot=o.map(([x,z],k)=>[x,g[k]-.3,z]);roofFace(trims,top,skyTint);skyTint.multiplyScalar(.88);for(let k=0;k<4;k++){const j=(k+1)%4;roofFace(trims,[foot[k],foot[j],top[j],top[k]],skyTint)}solidPart(o,min(...g)-.3,max(...g)-min(...g)+h+.3)}}
+  for(let v=-34;v<0;v+=5)kept.push([...engnAt(-1,v),3.4]);for(let u=-40;u<-1;u+=4)kept.push([...engnAt(u,.6),u<-13?2.6:2]);
+
+  // The lawn is open to the street: only two slim birches stand before the Commons.
+  kept.push([381.6,13.3,1],[385.4,1.1,1],[354.4,-1.7,1],[351.6,24.3,1]);
+  for(const [u,v,size] of [[-6.2,-23.6,.5],[-6.8,-9.4,.47]]){const [x,z]=engnAt(u,v);trees.push({x,z,r:size*4});block(x,z,size*.62,size*.62,6*size).trunk=true;forest.push({x,z,size,color:5,kind:2,turn:r()*TAU,tint:1})}
+
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(glow.pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(glow.col,3));geo.computeVertexNormals();
+  const panels=mesh(group(campus),geo,engnGlow,0,0,0);panels.castShadow=false;panels.parent.userData.base=0;
+}

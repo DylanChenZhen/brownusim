@@ -250,9 +250,9 @@ body.photo:has(#notice.show) #photoTip{visibility:hidden}
   .dialog .trickRows span{grid-auto-flow:column;justify-content:center;align-items:center;gap:9px}
   /* Two columns keep lists, and each study's game with its words, on one screen. */
   .dialog .eventList,.dialog .courseList{display:grid;grid-template-columns:1fr 1fr}
-  .content:has(>:is(.sandwich,.jugGame,.towerDial)){display:grid;grid-template-columns:1fr minmax(210px,auto);align-items:center;align-content:start;column-gap:18px}
-  .content>:is(.sandwich,.jugGame,.towerDial){grid-column:2;grid-row:1/4}
-  .dialog .sandwich{padding:12px}.dialog .jugGame{height:146px}.dialog #coin.toss{top:103px}
+  .content:has(>:is(.jugGame,.towerDial)){display:grid;grid-template-columns:1fr minmax(210px,auto);align-items:center;align-content:start;column-gap:18px}
+  .content>:is(.jugGame,.towerDial){grid-column:2;grid-row:1/4}
+  .dialog .jugGame{height:146px}.dialog #coin.toss{top:103px}
   .dialog .towerDial{gap:10px;flex-wrap:nowrap}.watch{scale:.86;margin:-10px}
 }
 @media(orientation:landscape) and (max-height:375px){
@@ -324,18 +324,8 @@ body.locked #scene{cursor:pointer}
 .placeCard#overlay{place-items:center end;padding:var(--pad);background:linear-gradient(90deg,transparent,#2a1a1460);backdrop-filter:none}
 .placeCard .dialog{width:min(100%,414px)}
 .placeTools button{font-size:13px}
-.sandwich{height:162px;display:flex;justify-content:center;align-items:end;background:#f1e8d6;border-radius:2px;padding:17px}
-#sandwichLayers{display:flex;align-items:center;flex-direction:column-reverse;filter:drop-shadow(0 5px 1px #5c291523)}
-#sandwichLayers div{width:165px;height:16px;border-radius:18px;border-bottom:4px solid #6c371f3b}
-#sandwichLayers .bun{height:22px;background:#d98735;border-radius:8px 8px 30px 30px}
-#sandwichLayers .layer0{background:#8b9c35;width:150px;height:10px}
-#sandwichLayers .layer1{height:30px;background:#b04e1d;width:176px;border:3px dashed #dd8230}
-#sandwichLayers .layer2{background:repeating-linear-gradient(114deg,#afc668,#d3d68b 9px,#fff3c6 12px);height:15px}
-#sandwichLayers .layer3{background:#ffc122;height:12px;transform:rotate(2deg);width:174px}
-#sandwichLayers .layer4{background:radial-gradient(ellipse at center,#ffedb5 12%,transparent 13%) 0 0/31px 14px,#eaa14a;height:39px;border-radius:70px 70px 10px 10px}
 .recipe{text-align:center;color:var(--red);font-size:14px;font-weight:650}
-.ingredients,.towerDial,.scoreLine{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
-.ingredients .sub{flex:auto}
+.towerDial,.scoreLine{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
 .jugGame{position:relative;height:177px;border-radius:2px;background:#f1e8d6}
 #coin{position:absolute;left:50%;top:15px;width:36px;height:36px;border-radius:50%;background:#f7c44d;border:3px solid #d59621;display:grid;place-items:center;font:bold 22px Georgia;color:#8e5317;margin-left:-18px}
 #coin.toss{transition:top .4s cubic-bezier(.8,0,1,1);top:134px}
@@ -471,6 +461,27 @@ body.locked #scene{cursor:pointer}
   .inside .eventTitle small{white-space:normal}
 }
 @media(max-height:540px){.inside #roomAction{padding:10px 15px}}
+/* The late shift at Jo's: tickets over the counter, the line of tubs under it. */
+#mechanic:has(#shift){bottom:var(--bottom);left:0;right:0;margin:auto;transform:none;max-width:min(760px,96vw)}
+#shift{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:auto}
+#tickets{position:fixed;left:50%;top:calc(max(var(--pad),env(safe-area-inset-top)) + 78px);transform:translateX(-50%);display:flex;justify-content:center;gap:clamp(6px,2vw,38px);width:min(720px,96vw)}
+.ticket{flex:1;max-width:190px;min-height:0;padding:8px 9px;display:flex;flex-direction:column;align-items:stretch;gap:6px;background:var(--paper);color:var(--ink);border-radius:2px;box-shadow:0 0 0 2px var(--ink),3px 4px 0 1px var(--ink);touch-action:none;text-align:center}
+.ticket:disabled{visibility:hidden}.ticket.on{box-shadow:0 0 0 4px var(--gold),0 0 0 6px var(--ink),4px 6px 0 5px var(--ink)}
+.ticket strong{font:700 15px var(--serif)}.ticket .meter{flex:none;height:8px}
+.stack{display:flex;flex-direction:column-reverse;gap:2px}
+.stack i{display:block;text-align:center;font:650 11px/15px Arial,sans-serif;height:15px;border-radius:2px;background:var(--tone);color:var(--ink);opacity:.8}
+.stack .fill4,.line .fill4{background:#eaa14a}.stack .fill0,.line .fill0{background:#a9ba4e}.stack .fill1,.line .fill1{background:#e08a4a}.stack .fill2,.line .fill2{background:#dfe3ac}.stack .fill3,.line .fill3{background:#ffc122}
+.stack .done{opacity:1;box-shadow:inset 0 0 0 2px var(--ink)}.stack .done:after{content:' ✓'}
+#shift #ticket{min-height:0;display:block;background:#2a1a14;color:var(--paper);font-size:14px;font-weight:650;padding:7px 14px;border-radius:2px;text-align:center}
+@media(min-height:541px) and (min-width:561px){#shift #ticket{margin-bottom:7vh}}
+.line{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;width:100%}
+.line button{min-width:0;min-height:56px;padding:6px 4px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:2px;font-weight:700;font-size:14px;color:var(--ink);box-shadow:0 0 0 2px var(--ink),2px 3px 0 1px var(--ink);touch-action:none}
+.line button:active{translate:1px 2px}.line kbd{font:600 11px Arial;padding:2px 5px;border:1px solid #2a1a1480;border-radius:4px}
+.line #grill{background:#3b3f45;color:var(--paper)}.line #grill kbd{border-color:#ffffff80}#grill i{display:flex;gap:4px;margin-top:4px;justify-content:center}
+#grill b{width:15px;height:9px;border-radius:5px;background:#6a6f77}#grill .raw{background:linear-gradient(90deg,#ffb15c calc(var(--u)*100%),#f3c1ae 0)}#grill .ok{background:#ffc72c;box-shadow:0 0 0 2px white}#grill .bad{background:#000;box-shadow:0 0 0 2px #ff6a52}
+@media(max-width:560px){.line{grid-template-columns:repeat(3,1fr)}.line button{min-height:52px}#tickets{top:calc(max(var(--pad),env(safe-area-inset-top)) + 66px)}.ticket{padding:6px}.ticket strong{font-size:13px}}
+@media(max-width:380px){#tickets{top:calc(max(var(--pad),env(safe-area-inset-top)) + 84px)}}
+@media(max-height:540px){#tickets{top:max(var(--pad),env(safe-area-inset-top));left:196px;right:calc(148px + env(safe-area-inset-right));width:auto;transform:none}.inside .eventTitle:has(~#mechanic #shift){max-width:172px}.ticket{padding:4px 6px;gap:3px}.stack{gap:1px}.stack i{height:12px;font:650 10px/12px Arial}.ticket strong{font-size:12px}.line{grid-template-columns:repeat(6,1fr)}.line button{min-height:46px}#shift{gap:5px}#shift #ticket{font-size:12px;padding:4px 10px}}
 @media(max-width:348px){
   .eventTitle{padding:10px 9px}
   .eventTitle strong{font-size:15px}
@@ -779,6 +790,13 @@ body.locked #scene{cursor:pointer}
 .mapLegend .ring{background:none;border:3px solid currentColor;box-shadow:0 0 0 1.5px #fbf7ec,0 0 0 2.5px #5732154d}
 .mapLegend .you{border:0;border-radius:0;box-shadow:none;clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%)}
 .mapPanel.filtered .mapLegend li:has(.diamond){display:none}
+.mapFrame canvas.go{cursor:pointer}
+.mapKey{position:absolute;left:12px;top:12px;margin:0;padding:6px 10px;display:grid;gap:3px;list-style:none;font-size:12px;font-weight:600;color:var(--ink);background:#fbf7ec;border-radius:2px}
+.mapKey li{display:flex;align-items:center;gap:6px}.mapKey i{width:14px;height:10px;border:1px solid #2a1a14}
+.mapArt{float:right;width:76px;height:76px;margin:-6px -4px 0 6px}
+.mapHere{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:8px;font-size:12px;font-weight:600;color:#6b5244}.mapHere span{display:flex;align-items:center;gap:4px}
+.mapNear{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin-top:6px;font-size:12px;color:#6b5244}.mapNear button{min-height:26px;padding:0;font-size:12.5px;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:1000px),(max-height:700px){.mapKey,.mapArt,.mapHere,.mapNear{display:none}}
 .mapZoom{position:absolute;right:11px;bottom:29px;display:grid;background:var(--paper);border-radius:2px;box-shadow:var(--lift);overflow:hidden}
 .mapZoom button{font:600 21px Arial,sans-serif;width:38px;height:36px}
 .mapZoom button:hover{background:#f1e8d6}
@@ -1089,10 +1107,8 @@ body:not(.swinging) #zip{display:none}
 .labBar{justify-content:space-between;align-items:center;gap:12px;font-size:14px}#labScore{font-weight:700;color:var(--red);font-variant-numeric:tabular-nums}
 #labTime{flex:none;margin-top:-6px}
 .grade,.gradeStamp{font-family:var(--serif)}.courseLink .grade{font-size:24px;color:var(--red)}.gradeStamp{font-size:44px;font-weight:700}
-.ingredients kbd,.answers kbd,.piano kbd,#peek kbd,#drop kbd,#signalKey kbd{font:600 11px Arial;padding:3px 6px;border:1px solid #c4a38e;border-radius:5px;margin-left:5px}#drop kbd{border-color:#ffffff7a}
-.sandwich{height:190px;padding:12px}#sandwichLayers div{flex-shrink:1;min-height:0}.sandwich #sandwichLayers .layer1{height:22px}.sandwich #sandwichLayers .layer4{height:30px}
-#ticket{min-height:3.1em;display:grid;place-items:center}
-.ingredients button,.answers button,#peek{touch-action:none}
+.answers kbd,.piano kbd,#drop kbd,#signalKey kbd{font:600 11px Arial;padding:3px 6px;border:1px solid #c4a38e;border-radius:5px;margin-left:5px}#drop kbd{border-color:#ffffff7a}
+.answers button{touch-action:none}
 .answers{display:grid;grid-template-columns:1fr 1fr;gap:9px}.answers button{font:700 19px var(--serif);justify-content:center;min-height:50px}
 #dial #longHand{height:58px}.watch.mirror{transform:scaleX(-1)}#dialTime{min-height:2.6em;display:grid;place-items:center}
 #pot{width:22%;margin-left:-11%}#coin.toss{transition:none}#potNext{position:absolute;left:50%;bottom:9px;width:24%;height:72px;margin-left:-12%;border:3px dashed #7a4632;border-radius:14px}#potNext[hidden]{display:none}
@@ -1103,17 +1119,17 @@ body:not(.swinging) #zip{display:none}
 .staff.covered span:not(.played,.oops){visibility:hidden}.staff.covered{background-color:#e6d9c0}
 #baton{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#c00404;z-index:1}
 .piano button{touch-action:none}
-@media(max-width:650px),(max-height:520px){.sandwich{height:158px;padding:8px}.staff span{width:23px;height:23px;font-size:11px}.ingredients{gap:7px}.dialog .watch{width:122px;height:122px}.dialog #dial i{height:39px}.dialog #dial #longHand{height:48px}.dialog #shortHand{height:28px!important}}
+@media(max-width:650px),(max-height:520px){.staff span{width:23px;height:23px;font-size:11px}.dialog .watch{width:122px;height:122px}.dialog #dial i{height:39px}.dialog #dial #longHand{height:48px}.dialog #shortHand{height:28px!important}}
 @media(max-height:640px){
   .study .content{gap:8px;padding-top:10px;padding-bottom:10px}.study header{padding:8px 16px}.study header h1{font-size:21px}
-  .labIntro{font-size:12.5px;line-height:1.32}.study .sandwich{height:128px;padding:5px}.study .watch{width:106px;height:106px}.study #dial i{height:33px}.study #dial #longHand{height:41px}.study #shortHand{height:24px!important}
-  .study .answers button{min-height:44px}.study #dialTime,.study #ticket{min-height:2.4em;font-size:13px}.study .watch span{font-size:12px}.study .ingredients button{padding:10px 11px}
+  .labIntro{font-size:12.5px;line-height:1.32}.study .watch{width:106px;height:106px}.study #dial i{height:33px}.study #dial #longHand{height:41px}.study #shortHand{height:24px!important}
+  .study .answers button{min-height:44px}.study #dialTime{min-height:2.4em;font-size:13px}.study .watch span{font-size:12px}
 }
 @media(max-height:480px) and (orientation:landscape){
   .study .dialog{width:min(720px,100%)}.study .content{display:grid;grid-template-columns:1fr 1.25fr;gap:7px 16px}
-  .study .content>*{grid-column:2}.study .content>:is(.sandwich,.jugGame,.towerDial,.staff){grid-column:1;grid-row:1/span 9;align-self:center}
+  .study .content>*{grid-column:2}.study .content>:is(.jugGame,.towerDial,.staff){grid-column:1;grid-row:1/span 9;align-self:center}
   .study .piano{margin-top:0}.study .piano button{height:46px}.study header h1{font-size:18px}.study header{padding:4px 14px}.study .labIntro{font-size:12px}
-  .study .content:has(.answers,.staff,.sandwich) .labIntro{display:none}
+  .study .content:has(.answers,.staff) .labIntro{display:none}
 }
 .cardTable{display:grid;gap:8px;grid-template-columns:repeat(3,1fr)}.cardTable.of4{grid-template-columns:repeat(4,1fr);gap:6px}
 .cardTable button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:62px;padding:6px 3px;color:var(--red);touch-action:none;opacity:.55;position:relative}.cardTable small{font-size:12px;font-weight:650}
@@ -1121,6 +1137,18 @@ body:not(.swinging) #zip{display:none}
 .cardTable kbd{position:absolute;right:4px;top:4px;font:600 11px Arial;padding:2px 5px;border:1px solid #bfae94;border-radius:2px}
 #mindSay{min-height:3em;display:grid;place-items:center}
 @media(max-height:480px) and (orientation:landscape){.study .content>.cardTable{grid-column:1;grid-row:1/span 9}.study .cardTable button{min-height:44px;padding:3px}}
+/* Grant Recital Hall: the program, and the score below the stage */
+.recitalList{display:grid;gap:8px}.recitalList>div{display:flex;align-items:center;gap:8px;padding:11px 12px;border:1px solid #e6d9c0;background:#f1e8d6;border-radius:2px}
+.recitalList span{flex:1;min-width:0}.recitalList b{display:block;font:700 18px/1.2 var(--serif)}.recitalList small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35;margin-top:3px}.recitalList button{padding:11px 13px;min-height:44px}
+#overlay.recitalPanel{place-items:end center;background:none;backdrop-filter:none;padding:10px}
+.recitalPanel .dialog{width:min(780px,100%)}.recitalPanel header{padding:9px 16px}.recitalPanel header h1{font-size:21px}.recitalPanel .content{gap:8px;padding:10px 14px 12px}
+#sheetMusic{display:block;width:100%;height:186px;border:1px solid var(--line);border-radius:2px}
+#labRound.off{color:#a3490b}
+.hands{display:grid;grid-template-columns:1fr .8fr 1fr;gap:9px}.hands button{min-height:64px;justify-content:center;gap:8px;font:700 19px var(--serif);color:white;border-radius:2px;touch-action:none;box-shadow:0 3px 0 var(--ink)}
+#handL{background:#1f6391}#handB{background:#4a3a33}#handR{background:#b3262f}.hands kbd{font:600 11px Arial;padding:3px 6px;border:1px solid #ffffff7a;border-radius:2px}
+@media(max-width:460px){.hands{gap:7px}.hands button{padding:8px 4px;font-size:17px;gap:4px}.recitalList>div{flex-wrap:wrap}.recitalList span{flex:1 0 74%}.recitalList button{flex:1;justify-content:center}}
+@media(max-height:480px){#sheetMusic{height:122px}.recitalPanel header{padding:3px 12px}.recitalPanel header h1{font-size:17px}.recitalPanel .eyebrow{display:none}.recitalPanel .content{gap:5px;padding:6px 10px 8px}.hands button{min-height:46px}#overlay.recitalPanel{padding:5px}}
+@media(max-height:350px){#sheetMusic{height:98px}}
 .gradeStamp{width:82px;height:82px;display:grid;place-items:center;line-height:1}
 body:not(.event) #cue{top:38%}
 @media(min-width:1151px) and (max-width:1440px){#marker:has(#runBar){top:calc(var(--pad) + 89px)}}

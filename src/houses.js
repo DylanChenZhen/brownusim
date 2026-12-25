@@ -80,7 +80,9 @@ const photographed=[
   [305,-238,()=>({f:4,H:3,base:.3,front:'s',w:'panel',c:'#c9c5b8',t:'#6c6f70',win:'pair',bay:3.6,roof:'flat',par:.6,cor:'none',baseBand:0,door:{kind:'glass',w:3}})]
 ];
 const houseLines=[...photographed,...(register+';'+undescribed).trim().split(/;\s*/).map(s=>{const [x,z,code]=s.split(' ');return [+x,+z,code]})];
-function unnamedLook(p,wall){
+function unnamedLook(p,wall,kind){
   const line=houseLines.find(([x,z])=>x>wall.l&&x<wall.r&&z>wall.n&&z<wall.s&&insidePolygon(p,x,z));
-  return !line?null:typeof line[2]==='string'?houseLook(line[2][1]?line[2]:anyHouse(line[2]),p):line[2]();
+  if(!line)return kind==='h'?quarterHouse(p,wall):null; // See quarter.js.
+  if(typeof line[2]!=='string')return line[2]();
+  const code=line[2][1]?line[2]:anyHouse(line[2]);return quarterPaint(houseLook(code,p),code,wall);
 }

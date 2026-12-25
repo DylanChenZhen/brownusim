@@ -373,9 +373,9 @@ function webStep(dt,fx,fz,climbing,fire){
       if(!b.underside||!touching(b,player.x,player.z,webRadius))continue;
       const cap=b.base+b.underside-2.25;
       if(y<=cap+.01&&next>cap){
-        // Under a ledge he kicks off, rather than hanging there.
+        // Under a ledge he kicks off, rather than hanging there: right out from under a low one, such as a portico.
         next=cap;player.vY=0;letGo();
-        if(web.wall){player.vx=web.wall.nx*9;player.vz=web.wall.nz*9;web.wall=face=null;web.noWall=.4}
+        if(web.wall){const off=cap-floor<4?15:9;player.vx=web.wall.nx*off;player.vz=web.wall.nz*off;web.wall=face=null;web.noWall=.4}
       }
     }
     if(!player.ground&&next<=floor&&player.vY<=0){

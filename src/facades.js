@@ -166,15 +166,17 @@ const widen=(q,d)=>{const out=inset(q.flat(),-d);return out?pairsOf(out):null};
 // A band round a building: a cornice, a belt course or a water table.
 function moulding(set,q,low,high,out,color,under=true){
   let o=null;for(const least of [.02,.5,1.2]){const p=smoothed(q,least);if(o=widen(p,out)){q=p;break}}if(!o)return;skyTint.set(color);
+  if(high-low<.7)set=set.trim??set;const ledge=out<.1&&set.fine||set; // Nobody sees from afar that a band stands out by a hand.
   eachEdge(q,(a,b,i)=>{
     const c=o[i],d=o[(i+1)%o.length];
     roofFace(set,[[d[0],low,d[1]],[c[0],low,c[1]],[c[0],high,c[1]],[d[0],high,d[1]]],skyTint);
-    roofFace(set,[[c[0],high,c[1]],[a[0],high,a[1]],[b[0],high,b[1]],[d[0],high,d[1]]],skyTint);
-    if(under)roofFace(set,[[c[0],low,c[1]],[d[0],low,d[1]],[b[0],low,b[1]],[a[0],low,a[1]]],skyTint);
+    roofFace(ledge,[[c[0],high,c[1]],[a[0],high,a[1]],[b[0],high,b[1]],[d[0],high,d[1]]],skyTint);
+    if(under)roofFace(set.fine??set,[[c[0],low,c[1]],[d[0],low,d[1]],[b[0],low,b[1]],[a[0],low,a[1]]],skyTint);
   });
 }
 // Blocks under a cornice: dentils, modillions or brackets.
 function brackets(set,q,y,gap,w,h,out,color){
+  set=set.fine??set;
   skyTint.set(color);
   eachEdge(q,(a,b)=>{
     const l=hypot(b[0]-a[0],b[1]-a[1]),n=floor(l/gap);if(n<1||l<1.2)return;
@@ -188,6 +190,7 @@ function brackets(set,q,y,gap,w,h,out,color){
 }
 // Posts under a rail, along open lines of [x, z] points.
 function railings(set,line,y,h,color,gap=.42,post=2.6){
+  set=set.trim??set;
   for(let i=0;i<line.length-1;i++){
     const [x,z]=line[i],l=hypot(line[i+1][0]-x,line[i+1][1]-z);if(l<.3)continue;
     const at=axes(x,z,(line[i+1][0]-x)/l,(line[i+1][1]-z)/l),n=max(1,round(l/gap)),m=max(1,round(l/post));
@@ -198,7 +201,7 @@ function railings(set,line,y,h,color,gap=.42,post=2.6){
 }
 // Corner stones, at every corner that sticks out.
 function quoins(set,q,low,high,color,h=.44){
-  skyTint.set(color);
+  set=set.trim??set;skyTint.set(color);
   q.forEach((b,i)=>{
     const a=q[(i+q.length-1)%q.length],c=q[(i+1)%q.length],l=hypot(b[0]-a[0],b[1]-a[1]),m=hypot(c[0]-b[0],c[1]-b[1]);
     if(l<1.8||m<1.8)return;const ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,vx=(c[0]-b[0])/m,vz=(c[1]-b[1])/m;if(ux*vz-uz*vx<.5)return;
@@ -212,6 +215,10 @@ function quoins(set,q,low,high,color,h=.44){
 const hallSolids=[]; // Porches, steps and bays.
 // Tall parts can be swung from; low ones are only solid.
 const partWall=(q,low,top,name)=>top-low<5||min(...[0,1].map(i=>max(...q.map(p=>p[i]))-min(...q.map(p=>p[i]))))<2?solidPart(q,low,top-low):skyWall(q,low,top,name);
+// The lowest ground under a part of a building.
+function lowestAt(q){
+  const xs=q.map(a=>a[0]),zs=q.map(a=>a[1]);let low=Infinity;for(const x of [min(...xs),max(...xs)])for(const z of [min(...zs),max(...zs)])low=min(low,elevation(x,z));return low;
+}
 function solidPart(q,low,h){
   const p=new Float32Array(q.flat()),xs=q.map(a=>a[0]),zs=q.map(a=>a[1]),l=min(...xs),r=max(...xs),n=min(...zs),s=max(...zs);
   const wall={x:(l+r)/2,z:(n+s)/2,l,r,n,s,w:r-l,d:s-n,h,base:low,poly:p,placed:true,name:''};barriers.push(wall);addWall(wall);hallSolids.push(wall);return wall;
@@ -287,7 +294,7 @@ function wingRoof(set,at,[u0,u1,v0,v1],y,pitch,{kind='hip',color,slate=9,gable,g
     hallFace(set,q.map(f),gable,gableKind,win);
   }
   // Something to land on that knows its slope. It reaches down to the ground, so it is tall enough to swing from.
-  const low=min(foot??y,y-5),b=skyWall(withinPlan(oblong(at,u0,u1,v0,v1),plan),low,y+rise*.5),[ax,az]=at(0,0),[bx,bz]=at(1,0),[cx,cz]=at((u0+u1)/2,mid);
+  const under=withinPlan(oblong(at,u0,u1,v0,v1),plan),low=min(foot===null?lowestAt(under):foot??y,y-5),b=skyWall(under,low,y+rise*.5),[ax,az]=at(0,0),[bx,bz]=at(1,0),[cx,cz]=at((u0+u1)/2,mid);
   b.roof={x:cx-b.x,z:cz-b.z,ux:bx-ax,uz:bz-az,half,span:(u1-u0)/2,hipped:kind==='hip'?run:0,h:y-low,rise};b.placed=true;b.map=false;
   return {at,u0,u1,mid,half,rise,y,pitch,kind,run};
 }
@@ -329,8 +336,8 @@ function dormer(set,trimSet,x,z,nx,nz,y,{w=1.4,h=1.7,back=2.4,kind='gable',wall=
 function chimney(set,trimSet,x,z,ux,uz,low,high,w=1.1,d=.7,color='#8d4334',cap='#c9bfae'){
   const at=axes(x,z,ux,uz),q=oblong(at,-w/2,w/2,-d/2,d/2);eachEdge(q,(a,b)=>hallWall(set,a,b,low,high,color,1));
   // A corbelled head, a stone cap and clay pots.
-  skyTint.set(color).multiplyScalar(.8);prism(trimSet,oblong(at,-w/2-.1,w/2+.1,-d/2-.1,d/2+.1),high-.42,high-.05,'#'+skyTint.getHexString());prism(trimSet,oblong(at,-w/2-.16,w/2+.16,-d/2-.16,d/2+.16),high-.05,high+.14,cap);
-  if(w<2.6)for(const s of w>.9?[-1,1]:[0]){const [px,pz]=at(s*w*.24,0);prism(trimSet,ringOf(px,pz,.15,6),high+.14,high+.58,'#a8694c')}
+  const fine=trimSet.fine??trimSet;skyTint.set(color).multiplyScalar(.8);prism(fine,oblong(at,-w/2-.1,w/2+.1,-d/2-.1,d/2+.1),high-.42,high-.05,'#'+skyTint.getHexString());prism(fine,oblong(at,-w/2-.16,w/2+.16,-d/2-.16,d/2+.16),high-.05,high+.14,cap);
+  if(w<2.6)for(const s of w>.9?[-1,1]:[0]){const [px,pz]=at(s*w*.24,0);prism(fine,ringOf(px,pz,.15,6),high+.14,high+.58,'#a8694c')}
 }
 // A little tower on a roof: 'square' or 'octagon', with a dome, a hipped cap or a spire.
 function cupola(set,trimSet,x,z,y,{r=1.5,h=2.4,base=1,n=8,cap='dome',color='#f4efe4',roof='#d3a83f',win='arch',spike=1.6,turn=PI/8,ux=1,uz=0}){
@@ -350,9 +357,9 @@ function cupola(set,trimSet,x,z,y,{r=1.5,h=2.4,base=1,n=8,cap='dome',color='#f4e
 const midway=u=>abs(u)<.86?(u<0?-.86:.86):u;
 const porchParts={
   // Columns under a flat entablature or a pediment, on a floor one or more steps up.
-  portico(o,{w=3.2,d=1.7,h=3.1,n=2,top='ped',r=.17,color,roof}){
+  portico(o,{w=3.2,d=1.7,h=3.1,n=2,top='ped',r=.17,color,roof,few}){
     const half=w/2,row=[];for(let i=0;i<n;i++)if(n<3||i*2!==n-1)row.push(o.f(midway(lerp(-half+.28,half-.28,n>1?i/(n-1):.5)),d-.3));
-    o.steps(half,d);columns(o.trimSet,row,o.floor,o.floor+h,r,color);for(const s of [-1,1])prism(o.trimSet,oblong(o.at,s*(half-.28)-.15,s*(half-.28)+.15,0,.16),o.floor,o.floor+h,color,false);
+    o.steps(half,d);columns(few?o.trimSet.fine:o.trimSet,row,o.floor,o.floor+h,r,color);for(const s of [-1,1])prism(o.trimSet,oblong(o.at,s*(half-.28)-.15,s*(half-.28)+.15,0,.16),o.floor,o.floor+h,color,false);
     for(const [x,z] of row)solidPart(ringOf(x,z,r*1.3,4,PI/4),o.floor-.5,h+.5);
     prism(o.trimSet,oblong(o.at,-half,half,-.05,d),o.floor+h,o.floor+h+.42,color);prism(o.trimSet,oblong(o.at,-half-.14,half+.14,-.05,d+.14),o.floor+h+.42,o.floor+h+.56,color);
     if(top==='ped')o.pediment(half+.14,d+.14,o.floor+h+.56,w*.2,color,roof);
@@ -369,7 +376,7 @@ const porchParts={
     const half=w/2,row=[];for(let i=0;i<n;i++)if(n<3||i*2!==n-1)row.push(midway(lerp(-half+.15,half-.15,i/(n-1))+off));
     o.steps(half,d,off,1.1);for(const u of row){const [x,z]=o.f(u,d-.2);prism(o.trimSet,ringOf(x,z,.14,4,PI/4),o.floor,o.floor+h,color,false);solidPart(ringOf(x,z,.2,4,PI/4),o.floor-.5,h+.5)}
     prism(o.trimSet,oblong(o.at,off-half,off+half,d-.32,d-.06),o.floor+h-.3,o.floor+h,color);
-    if(rail)for(let i=0;i<n-1;i++)if(row[i]>1||row[i+1]<-1)railings(o.trimSet,[o.f(row[i],d-.2),o.f(row[i+1],d-.2)],o.floor+.1,.75,color,.3,99);
+    if(rail)for(let i=0;i<n-1;i++)if(row[i]>1||row[i+1]<-1)railings(o.trimSet.fine,[o.f(row[i],d-.2),o.f(row[i+1],d-.2)],o.floor+.1,.75,color,.3,99);
     const P=(u,v,y)=>{const [x,z]=o.f(u,v);return [x,y,z]},a=o.floor+h,e=.3;skyTint.set(roof);
     roofFace(o.trimSet,[P(off-half-e,d+e,a),P(off+half+e,d+e,a),P(off+half-.3,0,a+.75),P(off-half+.3,0,a+.75)],skyTint);
     for(const s of [-1,1])roofFace(o.trimSet,[P(off+s*(half+e),d+e,a),P(off+s*(half+e),0,a),P(off+s*(half-.3),0,a+.75)],skyTint);
@@ -405,13 +412,14 @@ const porchParts={
 };
 // An iron lantern on a wall, u metres from the door.
 function wallLantern({trimSet,spot:p,floor},u,y=1.95){
-  if(abs(u-p.mid)>p.l/2-.35)return;
+  if(abs(u-p.mid)>p.l/2-.35)return;trimSet=trimSet.trim??trimSet;
   const o=(k,a,b)=>oblong((s,t)=>[p.x+p.ux*(u+s)+p.nx*t,p.z+p.uz*(u+s)+p.nz*t],-k,k,a,b);
   prism(trimSet,o(.05,-.02,.2),floor+y+.42,floor+y+.48,'#26262a');prism(trimSet,o(.11,.1,.32),floor+y,floor+y+.34,'#f0c766');
   prism(trimSet,o(.15,.06,.36),floor+y+.34,floor+y+.42,'#26262a');prism(trimSet,o(.13,.08,.34),floor+y-.05,floor+y,'#26262a');
 }
 // Iron handrails down a flight, from v0 at height y0 to v1 at y1.
 function handrail(set,f,u,v0,y0,v1,y1){
+  set=set.fine??set;
   const P=(a,v,y)=>{const [x,z]=f(u+a,v);return [x,y,z]},iron='#2b2a2e',h=.88;skyTint.set(iron);
   roofFace(set,[P(-.04,v0,y0+h),P(.04,v0,y0+h),P(.04,v1,y1+h),P(-.04,v1,y1+h)],skyTint);
   for(const s of [-.04,.04])roofFace(set,s<0?[P(s,v0,y0+h),P(s,v1,y1+h),P(s,v1,y1+h-.07),P(s,v0,y0+h-.07)]:[P(s,v1,y1+h),P(s,v0,y0+h),P(s,v0,y0+h-.07),P(s,v1,y1+h-.07)],skyTint);
@@ -434,7 +442,7 @@ function doorFlight(ground,spot,floor,room,slim){
   }
 }
 // A landing or step: drawn down to the ground, but as a wall low enough to stand on (see standCap in play.js).
-function tread(set,q,low,top,color){prism(set,q,low,top,color);const b=solidPart(q,top-1,1);b.step=true;return b}
+function tread(set,q,low,top,color){prism(set.fine??set,q,low,top,color);const b=solidPart(q,top-1,1);b.step=true;return b}
 // Every doorway that raisePorch() made, for checks that its steps can be climbed.
 const porches=[];
 function raisePorch(set,trimSet,spot,o){
@@ -459,15 +467,19 @@ function raisePorch(set,trimSet,spot,o){
       skyTint.set(color);roofFace(trimSet,[P(-half,d,low),P(half,d,low),P(0,d,low+h-.04)],skyTint);
     }};
   if(o.leaf!==null&&o.kind!=='glass'){
+    const fine=trimSet.fine??trimSet;
     const pair=o.pair,half=pair?.95:.54,leaf=o.leaf||'#2f4a43',tall=o.tall||2.15,v=o.kind==='arch'?.1:.07;
-    if(!['fan','arch'].includes(o.kind)){wallPanel(trimSet,f(-half-.16,v),f(half+.16,v),floor-.05,floor+tall+.55,o.color,0);wallPanel(trimSet,f(-half,v+.03),f(half,v+.03),floor+tall+.1,floor+tall+.42,'#31475a',0)}
-    for(const s of pair?[-1,1]:[0]){const c=s*.48,w=pair?.45:.5;wallPanel(trimSet,f(c-w,v+.05),f(c+w,v+.05),floor,floor+tall,leaf,0);skyTint.set(leaf).multiplyScalar(.72);const shade='#'+skyTint.getHexString();for(const [a,b] of [[.16,.9],[1.05,tall-.18]])wallPanel(trimSet,f(c-w+.13,v+.07),f(c+w-.13,v+.07),floor+a,floor+b,shade,0)}
-    const [kx,kz]=f(pair?.12:.36,v+.13);prism(trimSet,ringOf(kx,kz,.05,4),floor+1,floor+1.1,'#d9b260');
+    if(!['fan','arch'].includes(o.kind)){wallPanel(fine,f(-half-.16,v),f(half+.16,v),floor-.05,floor+tall+.55,o.color,0);wallPanel(fine,f(-half,v+.03),f(half,v+.03),floor+tall+.1,floor+tall+.42,'#31475a',0)}
+    for(const s of pair?[-1,1]:[0]){const c=s*.48,w=pair?.45:.5;wallPanel(fine,f(c-w,v+.05),f(c+w,v+.05),floor,floor+tall,leaf,0);skyTint.set(leaf).multiplyScalar(.72);const shade='#'+skyTint.getHexString();for(const [a,b] of [[.16,.9],[1.05,tall-.18]])wallPanel(fine,f(c-w+.13,v+.07),f(c+w-.13,v+.07),floor+a,floor+b,shade,0)}
+    const [kx,kz]=f(pair?.12:.36,v+.13);prism(fine,ringOf(kx,kz,.05,4),floor+1,floor+1.1,'#d9b260');
   }
   porchParts[o.kind]?.(tool,o);
 }
 // Whether a landing `d` deep leaves the streets and walks beside it free. A walk that ends at the door may touch it.
 function onWayTools(x,z,nx,nz,ux,uz,half,d){
-  for(const s of [-1,1])for(const v of [.5,1])if(roads.some(r=>{for(let i=0;i<r.p.length-2;i+=2)if((r.p[i]-x)*(r.p[i+2]-x)<400+20*abs(r.p[i+2]-r.p[i])&&(r.p[i+1]-z)*(r.p[i+3]-z)<400+20*abs(r.p[i+3]-r.p[i+1])&&segmentGap(x+ux*s*half+nx*(d*v+.9),z+uz*s*half+nz*(d*v+.9),[r.p[i],r.p[i+1],r.p[i+2],r.p[i+3],r.w/2])<.2)return true}))return false;
+  for(const s of [-1,1])for(const v of [.5,1]){
+    const X=x+ux*s*half+nx*(d*v+.9),Z=z+uz*s*half+nz*(d*v+.9);
+    if((wayGrid.get(floor0(X/16)*4096+floor0(Z/16))??noWalls).some(w=>(w[5]==='v'||typeof w[5]==='object')&&segmentGap(X,Z,w)<.2))return false;
+  }
   return true;
 }

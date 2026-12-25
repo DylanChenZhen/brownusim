@@ -13,7 +13,7 @@ def main():
     if index.read_text(encoding='utf-8') != fresh:
         build.write(fresh, index)  # Atomically, for a page or server reading it now.
         print('Rebuilt index.html from src/')
-    import album, astronomy, band, boards, browser, budget, bus, campus_life, campus_map, challenge, check, classmates, collect, controls, crowd, csp, directory, fences, fields, friends, furniture, graduation, halls, hill, layout, lecture, look, names, navigation, online_play, pacing, passages, people, postcards, relay, review, risd, runs, server, skyline, stadium, stage, stairs, start, statues, swing, tour, traffic, view, visits, waterfire
+    import album, astronomy, band, boards, browser, budget, bus, campus_life, campus_map, challenge, check, classmates, collect, controls, crowd, csp, directory, fences, fields, friends, furniture, graduation, halls, hill, josiahs, layout, lecture, look, names, navigation, online_play, pacing, passages, people, postcards, recital, relay, review, risd, runs, server, skyline, stadium, stage, stairs, start, statues, swing, tour, traffic, view, visits, waterfire
     from preview import sync_playwright
     from sim import test_page
     from serve import Campus
@@ -92,12 +92,17 @@ def main():
         fresh_browser(visits.phone)
         fresh_browser(lambda b: astronomy.run(*test_page(b,csp=True)))
         fresh_browser(astronomy.phone)
+        fresh_browser(lambda b: josiahs.run(*test_page(b,csp=True)))
+        fresh_browser(josiahs.fits)
         fresh_browser(lambda b: stage.run(*test_page(b)))
         fresh_browser(lambda b: lecture.room(*test_page(b)))
         fresh_browser(lambda b: lecture.terrace(*test_page(b)))
         fresh_browser(lambda b: lecture.arch(*test_page(b)))
         fresh_browser(lambda b: lecture.life(*test_page(b)))
         fresh_browser(lecture.finder)
+        fresh_browser(lambda b: recital.hall(*test_page(b, csp=True)))
+        fresh_browser(lambda b: recital.play(*test_page(b, csp=True)))
+        fresh_browser(recital.phone)
         fresh_browser(lambda b: stadium.run(*test_page(b,csp=True)))
         fresh_browser(lambda b: tour.run(*test_page(b)))
         fresh_browser(tour.phone)

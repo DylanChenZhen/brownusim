@@ -266,23 +266,23 @@ function layout(){
   site('Salomon Center for Teaching',salomonCenter,[53.7,-31.3]);
   site('John Hay Library',johnHay,[-142,-35.4]);
   site('Lindemann Performing Arts Center',lindemannCenter,[100.6,-212.3]);lindemannStair();
-  site('Engineering Research Center',engineeringResearchCenter,[392.05,10.25]);
+  engineeringResearchCenter();
   site('Sharpe Refectory',sharpeRefectory,[171.5,137.1]);site('Soldiers Memorial Gate',archway,[223.8,-3.45]);
   site('First Baptist Church in America',meetingHouse,[-401.5,-179.7]);site('Ladd Observatory',observatory,[laddX,laddZ]);
   raiseLandmarks();sciencesLibrary();rockefellerLibrary();johnCarterBrown();raiseFences();
   groundWalls();
   buildLand();buildShore();layStreets();layWater();
   pavedSpots();layFields();layQuays();layKerbs();markBays();markCourts();
-  markKerbs();layTerraces();campusData.buildings.forEach((b,i)=>monumentOutline(b)||raiseBlock(b,i));openTerraces();raiseSkyline();
+  markKerbs();layTerraces();campusData.buildings.forEach((b,i)=>monumentOutline(b)||raiseBlock(b,i));openTerraces();dressEngineering();raiseSkyline();
   let known=barriers.length;raiseLines();layStairs();layPark();for(;known<barriers.length;known++)barriers[known].placed=true;
   quadDetails();addBears();groundWalls();
-  signposts();hallDoors();bookstore();shopfronts();mural();brownShuttle(228.4,-168,0);stadiumStop();athleticCenter();josiahs();cafes();risdGrounds();groundWalls();
+  signposts();hallDoors();bookstore();shopfronts();mural();brownShuttle(228.4,-168,0);stadiumStop();athleticCenter();cafes();risdGrounds();groundWalls();
   // Trees, lamps and benches of the map, where nothing built stands in their place.
   const each=(k,f)=>{const p=unpack(campusData.points[k]);for(let i=0;i<p.length;i+=2)f(p[i],p[i+1],i/2)};
   const open=(x,z,r)=>!keptFree(x,z,r)&&![...wallsAt(x,z)].some(b=>touching(b,x,z,r)&&(b.placed||b.map));
   // A tree with no room uses up its chances all the same, so that a new door somewhere doesn't change the trees everywhere else.
   const grow=(room,x,z,size,thin)=>{if(room)tree(x,z,size,undefined,thin);else for(let i=thin?3:4;i--;)rnd()};
-  each('t',(x,z)=>{const size=rnd(.72,1.02)*holly(x,z)*youngTree(x,z),thin=rnd()<.25;grow(open(x,z,.8),x,z,size,thin)});
+  each('t',(x,z)=>{const size=rnd(.72,1.02)*min(holly(x,z)*youngTree(x,z),frontTree(x,z)),thin=rnd()<.25;grow(open(x,z,.8),x,z,size,thin)});
   // These trees are guesses from the map's lawns and woods, so they can give way to a view.
   each('y',(x,z)=>{const size=rnd(.5,.85),thin=rnd()<.4;grow(open(x,z,.8)&&!inArrivalView(x,z),x,z,size,thin)});
   each('l',(x,z)=>{
@@ -293,13 +293,12 @@ function layout(){
     if(open(x,z,.3)&&ringFree(x,z,.2))lamp(x,z);
   });
   each('b',(x,z)=>{if(open(x,z,.7)&&ringFree(x,z,.8))mapBench(x,z)});
-  groundWalls();campusLamps();groundWalls();streetSigns();dressThayer();groundWalls();plantBeds();labGarden();plantInfill();plantEast(open);mulchTrees();moorBoats();groundWalls();
+  groundWalls();campusLamps();groundWalls();streetSigns();dressThayer();groundWalls();plantBeds();quarterYards();groundWalls();labGarden();plantInfill();plantEast(open);mulchTrees();moorBoats();groundWalls();
   dressRiver();raiseOutskirts();finishChunks();dressGreens();populate();furnishCampus();seatStudents();
   // Set everything down on the ground.
   for(const root of [campus,scenery])for(const g of root.children)g.position.y+=g.userData.base??elevation(g.position.x,g.position.z);
   groundWalls();world.ready=true;
   growForest();
-  openModel(passages.find(p=>p.name==='Engineering Research Center'));
   batch(campus);batch(scenery);buildFurniture();
   catchGame=makeCatchGame();kickabout=makeKickabout();
 }
@@ -328,7 +327,7 @@ function pavedSpots(){
   drape(disc(amphi.x,amphi.z,4.4),'street','#cdb99c',.05);
   drape([25.3,-81,29.9,-81,29.9,-60,25.3,-60],'walk',null,.05);          // under the Faunce arch
   drape([23.8,-78.4,30.8,-78.4,30.8,-63.8,23.8,-63.8],'street','#a39c91',.07); // and from wall to wall
-  drape([278.6,316,284.2,316,284.2,342.4,278.6,342.4],'street','#cdb99c',.04); // Jo's terrace
+  drape([278.6,316,284.4,316,284.4,346.4,278.6,346.4],'street','#cdb99c',.04); // Jo's terrace
   drape([-23.5,-63.6,-12.4,-63.6,-12.4,-55.4,-23.5,-55.4],'street','#cdb99c',.04);
 }
 // The Stephen Sondheim Amphitheater: four curved terraces look over the lawn of Simmons Quad.
@@ -410,22 +409,11 @@ function signposts(){
     [-424.4,-189,-PI/2,'First Baptist','Meeting House'],[laddX+5.4,laddZ+17,-.18,'Ladd Observatory','Public observing nights']
   ]){placard(...q);kept.push([q[0]+sin(q[2])*1.4,q[1]+cos(q[2])*1.4,2.4])}
 }
-// Jo's opens onto the courtyard of the Gregorian Quad.
-function josiahs(){
-  const f=wallFront(282,343,8,blocksByName.get('Vartan Gregorian Quad A'),0),x=f.x+f.ux*f.t+f.nx*.1,z=f.z+f.uz*f.t,g=group(campus,x,0,z,atan2(f.nx,f.nz));
-  g.userData.base=elevation(x+f.nx*3,z);kept.push([x-3,z,4]);
-  box(g,'#4a2b26',0,1.75,.05,11.4,3.5,.16);
-  for(const s of [-1,1]){
-    box(g,glassMat,s*3.4,1.7,.15,4,2.5,.07);for(const k of [-1,0,1])box(g,cream,s*3.4+k*2,1.7,.19,.1,2.6,.1);
-    for(const y of [.42,2.4,2.98])box(g,cream,s*3.4,y,.19,4.1,.09,.12);
-    box(g,'#365468',s*.62,1.42,.16,1.16,2.7,.08);box(g,white,s*.16,1.35,.24,.06,.7,.08);
-  }
-  box(g,maroon,0,3.98,1.4,11.8,.75,2.9).rotation.x=.116;
-  sheetPlane(g,sheetFace(420,96,letter('J O ’ S',white,maroon,'Georgia,serif',74)),0,3.86,2.98,4.73,.95);
-}
 function cafes(){
   const table=(x,z,c)=>{furnish('parasol',x,z,.4,{dye:c});for(const a of [.5,2.5,4.4])furnish('ironchair',x+sin(a)*1.12,z+cos(a)*1.12,a+PI+.1);kept.push([x,z,1.6])};
   for(const [i,z] of [319.5,326,332.5].entries())table(281.5,z,i%2?maroon:'#e3ae57');
+  // By the door of Jo's: planters, bins and bike stands.
+  for(const z of [340.5,345.2])furnish('planter',283.55,z,PI/2);furnish('bins',283.45,350.9,-PI/2);for(const z of [312.6,314.2,315.8])furnish('stand',282.6,z,0);
   table(-20.6,-59.4,maroon);table(-15.6,-59.4,'#e3ae57');
 }
 // Lamps with banners along the walks of the Greens, and lamps on the busiest streets.

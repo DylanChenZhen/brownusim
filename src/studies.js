@@ -1,5 +1,5 @@
-// The field studies: a late shift at Jo's, coins for Professor Carberry, the tower clock and sight-reading at the
-// amphitheater. (Timing the stars is in astronomy.js.) Each runs in its panel on a clock of its own and is graded like a
+// The field studies: coins for Professor Carberry, the tower clock and sight-reading at the amphitheater. (Timing the
+// stars is in astronomy.js, the late shift at Jo's in josiahs.js.) Each runs in its panel on a clock of its own and is graded like a
 // course: A, B, C or no credit.
 let lab=null;
 // `act` is a move, by number: a key, a button of the pad, or one on the screen. Tests step the clock by hand.
@@ -33,66 +33,6 @@ function labTime(u){const m=$('labTime');m.firstChild.style.width=clamp(u,0,1)*1
 const mean=list=>list.length?list.reduce((a,b)=>a+b,0)/list.length:0;
 const labScore=(marks,n)=>say('labScore',max(0,round(marks.reduce((a,b)=>a+b,0)/n))+'%');
 
-// ---------- Jo's. Five orders on the late shift. The first ticket stays up; the others go on the rail after a look.
-const fillings=['Pickles','Chicken','Slaw','Cheese','Top bun'];
-const shift=[{name:'Spicy With',n:5,time:22},{name:'Double shift',n:6,look:3.6,time:15},{name:'The Carberry',n:7,look:3.8,time:14.5},{name:'Finals week',n:8,look:4.2,time:14.5},{name:'Upside down',n:7,look:4.2,time:15.5,flip:true}];
-function writeOrder(o){
-  if(!o.look)return [0,1,2,3,4];
-  const out=[];
-  while(out.length<o.n-1){const k=floor(luck(0,4));if(out.at(-1)!==k||luck()<.25&&out.at(-2)!==k)out.push(k)}
-  if(!out.includes(1))out[floor(luck(0,out.length))]=1;
-  return [...out,4];
-}
-function buildSandwich(c){
-  const easy=state.input==='gamepad'?1.25:1,marks=[];
-  let nth=-1,level=0,order,o,left=0,look=0,slips=0,peeks=0,rest=0;
-  panel('fieldwork','The Spicy With','Food & community · Jo’s',`
-    <p class="labIntro">Five orders before closing. Start with a bun and stack from the bottom up. “With” means cheese.</p>${labBar}
-    <div class="sandwich"><div id="sandwichLayers"></div></div>
-    <div class="recipe" id="ticket" role="status"></div>
-    <div class="ingredients">${fillings.map((s,i)=>`<button class="sub" id="fill${i}" data-layer="${i}"></button>`).join('')}</div>
-    <button class="sub" id="peek"></button>`,'study');
-  fillings.forEach((s,i)=>{inputText('fill'+i,e=>e.innerHTML=s+keyChip(i+1,'←↑↓→A'[i]));onPress($('fill'+i),()=>act(i))});
-  inputText('peek',e=>e.innerHTML='Look at the ticket again · −10%'+keyChip('6','Y'));onPress($('peek'),()=>act(5));
-  const words=()=>(o.flip?'From the top down: '+[...order].reverse().map(i=>fillings[i].toLowerCase()).join(' → '):order.map(i=>fillings[i].toLowerCase()).join(' → '));
-  const write=()=>say('ticket',look>0?words():level+' of '+order.length+' on'+(o.flip?' · Build from the bottom up':''));
-  function next(){
-    if(++nth===shift.length){
-      lab=null;const v=mean(marks);
-      finishStudy(c,'The late shift is over. At Jo’s, the late-night line can be as much of a social event as the meal.',v,marks.some(m=>!m)?'An order that is late or wrong three times is lost. A second look at the ticket costs far less.':'Say the ticket to yourself in threes, then build it without stopping.');return;
-    }
-    o=shift[nth];order=writeOrder(o);level=slips=peeks=0;left=o.time*easy;look=o.look?o.look*easy:99;
-    $('sandwichLayers').innerHTML='<div class="bun"></div>';$('peek').hidden=!o.look;
-    say('labRound','Order '+(nth+1)+' of '+shift.length+' · '+o.name);labScore(marks,shift.length);write();Object.assign(lab,{order,round:nth});
-  }
-  function serve(mark,text,good){
-    marks.push(mark);rest=1.1;say('ticket',text);labScore(marks,shift.length);
-    if(good){fx('stamp')}else fx('miss');
-  }
-  function act(i){
-    if(!inLab()||rest>0)return;
-    if(i===5){if(look<=0&&o.look){peeks++;look=1.6;write()}return}
-    if(order[level]!==i){
-      slips++;fx('miss');jolt($('sandwichLayers').parentNode);
-      if(slips===3){serve(0,'Three wrong · This one goes back',false);return}
-      look=max(look,1);say('ticket','Not '+fillings[i].toLowerCase()+' · '+words());return;
-    }
-    $('sandwichLayers').insertAdjacentHTML('beforeend','<div class="layer'+i+'"></div>');note(262*1.12**level,.33);
-    lab.level=++level;
-    if(level<order.length){if(look<=0||look>90)write();return}
-    // A third of the time is plenty. After that, the customer gets hungrier.
-    const used=1-left/(o.time*easy),m=max(20,round(100-22*slips-10*peeks-70*max(0,used-.35)));
-    serve(m,(m>=95?'Perfect order! · ':'Served · ')+m+'%',true);
-  }
-  function tick(dt){
-    if(rest>0){if((rest-=dt)<=0)next();return}
-    left-=dt;labTime(left/(o.time*easy));
-    if(look>0&&look<90&&(look-=dt)<=0)write();
-    if(left<=0)serve(0,'Too late · The customer has left',false);
-  }
-  startLab($('ticket'),{tick,act,keys:['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6'],pads:[14,12,13,15,0,3]});
-  next();$('fill0').focus({preventScroll:true});
-}
 // A wrong move jolts the piece it was made on. With motion off the words and the sound do the job.
 function jolt(e){if(prefs.motion&&e.animate)e.animate([{translate:'0'},{translate:'-6px'},{translate:'6px'},{translate:'0'}],{duration:180})}
 

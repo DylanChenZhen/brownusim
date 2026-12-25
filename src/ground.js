@@ -8,7 +8,13 @@ function chunkAt(x,z){
   return chunks.get(k);
 }
 function surface(chunk,name){
-  if(!chunk.sets.has(name))chunk.sets.set(name,{pos:[],nor:[],uv:[],col:[],index:[]});
+  if(!chunk.sets.has(name)){
+    const set={pos:[],nor:[],uv:[],col:[],index:[]};chunk.sets.set(name,set);
+    // Rails, brackets and steps are too small to see from afar: they have a surface of their own. So do bands, corner
+    // stones and the porches of nameless houses, which show as far as the doors do.
+    if(name==='roof'||name==='door'||name==='trim')set.fine=surface(chunk,'fine');
+    if(name==='roof')set.trim=surface(chunk,'trim');
+  }
   return chunk.sets.get(name);
 }
 const turfTint=new T.Color(), paveTint=new T.Color('#cfc3b1');
@@ -189,6 +195,7 @@ function readMap(){
   for(const [k,p,holes,name] of campusData.areas)(k==='w'?waters:covers).push({k,p:unpack(p),holes:(holes||[]).map(unpack),name:name||''});
 }
 function layStreets(){
+  gridWays();
   const colors={g:'#a3b162',p:'#8fac62',t:'#b8604b',k:'#96908c',f:'#94a65a',b:'#94a65a',z:'#d6c4a6'};
   for(const a of covers){
     // On the green hill, lawns are the ground itself.
@@ -212,10 +219,16 @@ function layStreets(){
     for(let i=0;i<r.p.length/2;i++){if(i)at+=hypot(r.p[i*2]-r.p[i*2-2],r.p[i*2+1]-r.p[i*2-1]);if(r.joints.includes(i))stops.push(at)}
     for(let d=3;d<l-3;d+=7)if(stops.every(s=>abs(s-d-1.5)>11))ribbon(slice(r.p,d,d+3),.13,'street','#eed49a',.078);
   }
+  // A crossing is painted on the roadway alone. From there to the walk, across the verge, it is paved like the walk.
+  const onStreet=(x,z,least)=>(wayGrid.get(floor(x/16)*4096+floor(z/16))??noWalls).some(s=>typeof s[5]==='object'&&segmentGap(x,z,s)<least);
   for(const w of walks)if(w.k==='x'){
-    const l=pathLength(w.p);
-    // The stripes end where a brick forecourt begins.
-    for(let d=.4;d<l-.3;d+=1.15){const p=slice(w.p,d,min(l,d+.55));if(!covers.some(c=>c.skin&&insidePolygon(c.p,p[0],p[1])))ribbon(p,3,'street','#efe5d2',.08)}
+    const l=pathLength(w.p),at=d=>slice(w.p,d,d+.05);let from=null;
+    for(let d=.2;d<l;d+=.3){
+      const [x,z]=at(d),off=!onStreet(x,z,.1),last=d+.3>=l;
+      if(off&&from===null)from=max(0,d-.3);
+      if(from!==null&&(!off||last)){const to=off?l:d;if(to-from>.35)ribbon(slice(w.p,from,to),2.4,'street','#c9bda8',.05);from=null}
+    }
+    for(let d=.4;d<l-.3;d+=1.15){const [x,z]=at(d+.27);if(onStreet(x,z,-.3))ribbon(slice(w.p,d,min(l,d+.55)),3,'street','#efe5d2',.08)}
   }
 }
 const quayMat=persistent('#d9cbb4',{flatShading:true,map:brickwork('#a89a86','#7f7466',4,7,.2)});
@@ -233,7 +246,7 @@ function layWater(){
 }
 const cityParts=new Map(), cityShadow=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
 function finishChunks(){
-  const mats={land:landMat,street:streetMat,walk:walkMat,court:courtMat,quay:quayMat,brick:brickWall,clap:clapWall,office:officeWall,roof:roofMat,door:doorMat,fence:fenceMat,iron:ironMat,hall:hallMat},parts=new Map();
+  const mats={land:landMat,street:streetMat,walk:walkMat,court:courtMat,quay:quayMat,brick:brickWall,clap:clapWall,office:officeWall,roof:roofMat,door:doorMat,trim:roofMat,fine:doorMat,fence:fenceMat,iron:ironMat,hall:hallMat},parts=new Map();
   for(const c of chunks.values()){
     for(const [name,set] of c.sets){if(!(name==='land'?set.index:set.pos).length)continue;if(!parts.has(name))parts.set(name,[]);parts.get(name).push([c,set])}
     c.sets.clear();
@@ -248,7 +261,7 @@ function cityPart(name,mat,list){
   m.colorTexture=null;
   // The ground goes last: what stands on it hides much of it, and hidden points are not painted.
   if(name==='land'||name==='street'||name==='walk'||name==='court')m.renderOrder=.5;
-  m.receiveShadow=name!=='grove';m.castShadow=!['land','street','walk','court','door','fence','iron','grove'].includes(name);m.customDepthMaterial=cityShadow;
+  m.receiveShadow=name!=='grove';m.castShadow=!['land','street','walk','court','door','fine','fence','iron','grove'].includes(name);m.customDepthMaterial=cityShadow;
   const spots=list.map(([chunk,{pos,nor,uv,col,index,...more}])=>{
     const geo=new T.BufferGeometry();
     for(const [key,data,size] of [['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3],...hallParts.map(([k,n])=>[k,more[k]??[],n])])if(data.length)geo.setAttribute(key,new T.Float32BufferAttribute(data,size));
@@ -265,7 +278,7 @@ function cityPart(name,mat,list){
 // are too small to miss. Beyond `near` the trees are simple shapes (see plantGroves).
 function showChunks(x,z,near,range,end,y){
   // Streets and walks show farthest from above. three.js skips the chunks outside the view.
-  const high=clamp(y/45,0,1),share={street:lerp(.6,.9,high),walk:lerp(.3,.5,high),court:lerp(.3,.5,high),quay:.7,door:.3,fence:.25,iron:.4};
+  const high=clamp(y/45,0,1),share={street:lerp(.6,.9,high),walk:lerp(.3,.5,high),court:lerp(.3,.5,high),quay:.7,door:.3,trim:.3,fine:.055,fence:.25,iron:.4};
   for(const c of chunks.values())c.far=hypot(max(0,abs(c.x-x)-chunkSize/2),max(0,abs(c.z-z)-chunkSize/2));
   for(const [name,{mesh,spots}] of cityParts){
     const reach=min(end,range*(share[name]??1));

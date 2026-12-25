@@ -343,12 +343,27 @@ function watsonInstitute(hall){
   }
   wallLetters((u,v)=>at(243.6-v,223.3+u),0,elevation(243.6,223.3)+.5,'WATSON INSTITUTE',4.6,.4,'#ecd9bd','#8c4d3d',.05,'Arial,sans-serif');wallPanel(trimSet,f(.2,0),f(26.8,0),levels[1]-.5,levels[1]-.05,'#4b332c',.06);
 }
-// Prince Lab: a thin white roof that reaches far out over walls of brown brick.
+// Prince Lab: folds of white concrete from side to side reach far out over walls of brown brick, with glass in their ends.
 function princeLab(hall){
-  const {trimSet,q,top,levels,reach}=hall,white='#e4e3da',o=widen(q,1.5);if(!o)return;
-  prism(trimSet,o,reach-.55,reach+.12,white);skyTint.set('#c4c3ba');roofFace(trimSet,o.map(([x,z])=>[x,reach-.55,z]),skyTint);
+  const {set,trimSet,top,levels,reach,wall,name}=hall,white='#e9e7dd',[f,g]=wallsLike(hall,l=>l>60),n=9,w=f.l/n,deep=hypot(f.a[0]-g.b[0],f.a[1]-g.b[1]);
+  const fold=[[0,.18],[.3,1.5],[.5,1.85],[.7,1.5],[1,.18]],P=(u,y,v)=>{const [x,z]=f.at(u,v);return [x,y,z]},face=(p,k)=>{skyTint.set(white).multiplyScalar(k);roofFace(trimSet,p,skyTint)};
+  for(let i=0;i<n;i++)for(let k=0;k<4;k++){
+    const [u,U]=[k,k+1].map(m=>(i+fold[m][0])*w+(!i&&!m?-1.5:i===n-1&&m===4?1.5:0)),y=reach+fold[k][1],Y=reach+fold[k+1][1],a=1.7,b=-deep-1.7;
+    face([P(u,y,a),P(U,Y,a),P(U,Y,b),P(u,y,b)],k%2?1:.94);face([P(u,y-.42,b),P(U,Y-.42,b),P(U,Y-.42,a),P(u,y-.42,a)],.78);
+    for(const v of [a,b])face([P(u,y-.42,v),P(U,Y-.42,v),P(U,Y,v),P(u,y,v)],.98);
+  }
+  for(const u of [-1.5,f.l+1.5])face([P(u,reach-.24,1.7),P(u,reach-.24,-deep-1.7),P(u,reach+.18,-deep-1.7),P(u,reach+.18,1.7)],.92);
+  for(const e of [f,g])for(let i=0;i<n;i++){
+    const at=(k,y)=>{const u=(i+k)*w,[x,z]=e.at(u,.06);return [x,reach+y,z,u-i*w,y+1.3]};
+    hallFace(set,[at(.96,-1.3),at(.04,-1.3),at(.04,-.08),at(.3,1.09),at(.5,1.44),at(.7,1.09),at(.96,-.08)],'#5a6468',0,{kind:'plate',trim:'#d9d6ca',bay:w/6,floor:2.4,w:1,h:1,sill:0,tone:1,seed:i*3});
+    // A beam between two folds, a strip of glass down to the base, and small windows strewn over the brick.
+    if(i)prism(trimSet,oblong(e.at,i*w-.3,i*w+.3,0,1.3),reach-1.35,reach-.1,white);
+    const strip=[e.at((i+1)*w-.85,.05),e.at((i+1)*w-.12,.05)];hallWall(set,...strip,levels[1]+.1,reach-1.3,'#5a6468',0,{kind:'plate',trim:'#d9d6ca',bay:.73,floor:3,w:.73,h:3,sill:0,tone:1});
+    for(let k=0;k<6;k++){const u=i*w+2+(k*3.7+i*1.9)%5.2,y=levels[1]+1.4+(k*1.3+i*.7)%2.6;wallPanel(trimSet,e.at(u),e.at(u+.34),y,y+.34,'#343b40',.04)}
+  }
   for(const {a,b} of wallsLike(hall,l=>l>5))wallPanel(trimSet,a,b,levels[1]-.3,levels[1]+.05,'#b3afa4',.35);
-  for(const u of [-28,-10,8,26])roofBox(hall,{u,w:9,d:10,h:2.2,c:'#9ea5a5',wall:'seam'});
+  skyWall(hall.q,wall.base,reach+1.4,name);
+  for(const u of [-10,8])roofBox(hall,{u,w:7,d:8,h:3.5,c:'#9ea5a5',wall:'seam'});
 }
 // Medical Research Lab: its windows stand in tall strips of cast stone, and its arch steps back four times.
 function medicalLab(hall){

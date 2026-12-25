@@ -454,7 +454,7 @@ function partridgeGarden(stone,r){
   for(const [x,Z] of [[-2.9,-121.8],[-1.4,-119.1]]){furnish('parasol',x,Z,r()*TAU,{dye:'#c23a30'});for(let i=0;i<3;i++){const a=i*TAU/3+r();furnish('ironchair',x+sin(a)*1.15,Z+cos(a)*1.15,a+PI)}}
 }
 // The street trees about it are young: the photographs show the house over and between them.
-const youngTree=(x,z)=>x>-8&&x<24&&z>-122&&z<-100?.63:1;
+const youngTree=(x,z)=>x>-8&&x<24&&z>-122&&z<-100?.63:x>342&&x<422&&z>-12&&z<46?.66:1; // And those round the Engineering Research Center.
 // The arms of Brown on a sheet: the sun over a shield with a red cross and four open books.
 function brownShield(c,x,y,s){
   c.fillStyle='#fbf4e4';c.beginPath();c.arc(x,y-s*.95,s*.5,PI,TAU);c.fill();c.fillRect(x-s*.62,y-s*.92,s*1.24,s*.12);
