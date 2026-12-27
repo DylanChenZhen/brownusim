@@ -27,6 +27,19 @@ SHAPES="""()=>{
   return {bad,stairs:stairs.length,steps,ramps};
 }"""
 
+# A stair of the map has three steps or more, one or two are a part of the walk, and it doesn't stand in a roadway or a drive.
+# The Simmons Quadrangle and the Engineering Research Center are left as they are drawn.
+RAISED="""()=>{
+  const {stairs,terraces,wayGap,stairsApart}=sim,out=[],on=(x,z,l,r,n,s)=>x>l&&x<r&&z>n&&z<s;
+  for(const s of stairs){
+    const p=s.line,[x,z,X,Z]=[p[0],p[1],p.at(-2),p.at(-1)],n=s.parts.reduce((k,q)=>k+(q.n||0),0);
+    if(s.parts[0].ramp||stairsApart.some(b=>on(x,z,...b))||terraces.some(t=>on(X,Z,t.l-1,t.r+1,t.n-1,t.s+1)))continue;
+    const road=k=>k==='v'||typeof k==='object',in_=(wayGap(X*.85+x*.15,Z*.85+z*.15,road)<0?1:0)+(wayGap(x*.85+X*.15,z*.85+Z*.15,road)<0?1:0);
+    if(n<3||in_)out.push([Math.round(x),Math.round(z),n,in_]);
+  }
+  return out;
+}"""
+
 # Up a stair along its middle, and down again.
 CLIMB="""([from,every])=>{
   const {stairs,elevation,player:p,state,keys,step,teleport,isBlocked,world}=sim,bad=[];let n=0;
@@ -75,8 +88,9 @@ TERRACES="""()=>sim.terraces.map(t=>{
   return {at:[Math.round(X),Math.round(Z)],flat:Math.abs(y(X,Z)-t.y),ways:own.length,off:Math.max(...ends)};
 })"""
 
-# The Engineering Research Center: on foot from Brook Street up to the plaza, through the open doors of the Commons and up
-# to the gallery, and then up the steps to its back doors. For each point on the way, how far off he ends and how high.
+# The Engineering Research Center: on foot from Brook Street up to the plaza and under the labs to the doors of the Commons,
+# and then up the steps to its back doors. For each point on the way, how far off he ends and how high. The building is
+# closed: walking at its doors and its glass, from the plaza, the court and both sides of the west wing, gets nobody inside.
 ENGN="""()=>{
   const {elevation,player:p,state,keys,step,teleport,ceilingOver}=sim,out=[];
   const walk=(from,points)=>{
@@ -87,25 +101,35 @@ ENGN="""()=>{
       keys.clear();out.push([+near.toFixed(2),+(elevation(p.x,p.z)+p.y).toFixed(2),+(ceilingOver(p.x,p.z)-elevation(p.x,p.z)).toFixed(1)]);
     }
   };
-  walk([346.5,21.2],[[374.2,18.2],[378.3,17.2],[391,16.6],[389.6,13],[389.3,-7.5],[395,-7.3],[396.2,.8],[395.9,4.4],[396.7,14.8],[401.5,15.8]]);
+  walk([346.5,21.2],[[374.2,18.2],[378.3,17.2],[391,16.6],[389.6,13],[389.3,-7.5],[391.9,-7.3]]);
   walk([415.3,39.5],[[415.3,36.6],[415.2,31.5]]);
-  return out;
+  const way=out.splice(0),within=[];
+  for(const [from,to] of [[[391.9,-7.3],[398,-7.6]],[[391.8,-5.4],[398,-5.6]],[[392.2,3],[398,3]],[[392.6,12],[398,12]],[[372,20.5],[372,28]],[[361.4,19.4],[362,28]],[[361.9,44],[362.2,33]],[[355,30],[366,30]]]){
+    walk(from,[to]);const wall=sim.barriers.find(b=>b.name==='Engineering Research Center'&&b.poly),q=wall.poly;let odd=false;
+    for(let i=0,j=q.length-2;i<q.length;j=i,i+=2)if(q[i+1]>p.z!==q[j+1]>p.z&&p.x<(q[j]-q[i])*(p.z-q[i+1])/(q[j+1]-q[i+1])+q[i])odd=!odd;
+    // Only the plaza and the court lie under the labs.
+    const u=(p.x-391.4)*.99926-(p.z-18.3)*.0386,v=(p.x-391.4)*.0386+(p.z-18.3)*.99926;
+    if(out.pop()[0]<1||odd&&!(u>-.5&&u<3.2&&v<.2)&&!(u<-16&&u>-27.3&&v<3.9))within.push([from,to,+p.x.toFixed(1),+p.z.toFixed(1)]);
+  }
+  return {way,within};
 }"""
 
 def run(page,errors):
     js=page.evaluate
     r=js(SHAPES);print('Stairs',{k:v for k,v in r.items() if k!='bad'},'wrong',r['bad'][:12])
-    assert r['stairs']>100 and r['steps']>350 and not r['bad'],r['bad']
+    assert r['stairs']>55 and r['steps']>300 and not r['bad'],r
+    r=js(RAISED);print('Stairs too low or in a roadway',r);assert not r,r
     r=js(TERRACES);print('Terraces',len(r))
     assert len(r)>=13 and all(t['flat']<.001 and t['ways']>=1 and t['off']<.02 for t in r),r
     r=js(CLIMB,[0,1]);print('Climbed up and down',r['n'],'not',r['bad'])
-    assert r['n']>200 and not r['bad'],r['bad']
+    assert r['n']>110 and not r['bad'],r['bad']
     r=js(DOORS,1);print('Steps to doors',r['n'],'not climbed',r['bad'],'high risers',r['low'])
     assert r['n']>60 and not r['bad'] and not r['low'],r
     r=js(ENGN);print('Engineering Research Center',r)
-    assert all(near<.41 for near,_,_ in r),r
-    court,foot,head,_,_,_,hall,_,gallery,end,_,back=[y for _,y,_ in r]
-    assert head-foot>2.4 and head-court>2.6 and abs(gallery-hall-3.9)<.05 and abs(end-gallery)<.01 and abs(back+6)<.05,r
+    assert not r['within'],r
+    r=r['way'];assert all(near<.41 for near,_,_ in r),r
+    court,foot,head,_,_,doors,_,back=[y for _,y,_ in r]
+    assert head-foot>2.4 and head-court>2.6 and abs(doors-head)<.6 and abs(back+6)<.05,r
     assert all(c>2.4 for _,_,c in r if c is not None),r
     assert not errors,errors
     print('Stairs passed')

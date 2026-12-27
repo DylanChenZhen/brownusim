@@ -14,25 +14,30 @@ function quadGable(hall,a,b,x,z,{w=5.2,out=.55,from,eave,top,rows,deep=7,pitch=1
   if(out){hallWall(set,f(-half,out),f(half,out),low,from,quadBrick,1);for(const s of [-1,1])s<0?hallWall(set,f(-half,-.05),f(-half,out),low,eave,quadBrick,1):hallWall(set,f(half,out),f(half,-.05),low,eave,quadBrick,1)}
   let y=from;for(const [h,kind,n] of rows){hallWall(set,f(-half,out),f(half,out),y,y+h,quadBrick,1,kind?quadPane(kind,h,n):null,y);y+=h}
   for(const [s,t] of [[-half,-1],[half,1]])t<0?hallWall(set,f(s,-back),f(s,out),eave-.4,top,quadBrick,1):hallWall(set,f(s,out),f(s,-back),eave-.4,top,quadBrick,1);
-  wingRoof(set,(p,q)=>f(q,-p),[-out,deep,-half,half],top,pitch,{kind:'gable',keep:true,color:quadSlate,gable:quadBrick,over:.32,foot:wall.base,gableWin:{kind:'slit',trim:quadCream,w:.34,h:1.3,sill:.9,tone:0}});
+  wingRoof(set,(p,q)=>f(q,-p),[-out,deep,-half,half],top,pitch,{kind:'gable',keep:true,color:quadSlate,gable:quadBrick,over:.32,foot:min(wall.base,low),gableWin:{kind:'slit',trim:quadCream,w:.34,h:1.3,sill:.9,tone:0}});
   for(const s of [-1,1]){const [px,pz]=f(s*(half+.16),both?.1:.09);prism(trimSet,ringOf(px,pz,.07,5),low+.6,eave,quadPipe,false)}
   if(out)skyWall(sunwise(oblong(f,-half,half,-1.7,out)),wall.base,top,name);
 }
+// Where three pairs of gables stand across the two long ranges, in the state's aerials of December 2024, April 2025 and March 2026.
+const quadCross=[318.7,332.8,346.8];
 // looks.js asks for this before the colours above exist, so it gives a way to make the look.
 function gregorian(own){return ()=>({c:quadBrick,t:quadCream,baseColor:quadBrick,baseWall:'brick',baseBand:0,cor:'none',roof:'gable',rc:quadSlate,gwin:'louvre',limit:3,cellar:0,...own})}
 function gregorianNorth(hall){
   const {floor,top,look}=hall,H=look.H,S=[[298,301.35],[243.3,301.4]],N=[[243.4,287.8],[297.9,287.7]],rows=n=>[...Array(5).fill([H,'mull',1]),[H,'mull',n]];
-  for(const x of [258.7,272.7,281.8])quadGable(hall,...S,x,301.4,{from:floor,eave:top,top:top+H,rows:rows(2)});
-  for(const x of [258.7,272.7,289.4])quadGable(hall,...N,x,287.8,{from:floor,eave:top,top:top+H,rows:rows(2)});
+  for(const x of [258.9,273,290.2])quadGable(hall,...S,x,301.4,{from:floor,eave:top,top:top+H,rows:rows(2)});
+  for(const x of [258.9,273,290.2])quadGable(hall,...N,x,287.8,{from:floor,eave:top,top:top+H,rows:rows(2)});
+  for(const x of [250.2,280.9])dormer(hall.set,hall.trimSet,x,289,0,-1,top+.95,{w:3.1,h:1.5,back:2.1,kind:'shed',wall:quadCream,trim:quadCream,roof:quadSlate,win:'mull'});
   josiahsRange(hall);quadGate();
 }
 function gregorianSouth(hall){
   const {floor,top,look}=hall,H=look.H,rows=[...Array(3).fill([H,null]),[H,'mull',1]];
   const W=[[243.5,368.9],[243.5,313]],E=[[257.15,313],[257.15,355.3]],N=[[257.2,355.3],[278.6,355.3]],S=[[278.6,368.85],[243.5,368.9]];
-  for(const [a,b,x,z] of [[...W,243.5,323.5],[...W,243.5,350],[...E,257.15,328],[...N,269,355.3],[...S,269,368.9]]){
+  for(const [a,b,x,z] of [...quadCross.flatMap(z=>[[...W,243.5,z],[...E,257.15,z]]),[...N,271.4,355.3],[...S,257.4,368.9],[...S,271.4,368.9]]){
     quadGable(hall,a,b,x,z,{w:5.6,out:.4,from:floor,eave:top,top:top+H,rows});
     const {ux,uz,at}=edgeFrame(a,b),c=(x-a[0])*ux+(z-a[1])*uz;bayWindow({...hall,trim:quadPanel},{side:()=>(u,v)=>at(c+u,v+.4),w:3,d:.95,from:1,n:2,win:'mull',c:quadPanel,t:quadPanel});
   }
+  const {set,trimSet}=hall;for(const z of quadCross)for(const [x,d] of [[243.5,1],[257.15,-1]])if(d>0||z<340)dormer(set,trimSet,x+d*1.3,z+7.1,-d,0,top+1,{w:2.9,h:1.5,back:2,kind:'shed',wall:quadCream,trim:quadCream,roof:quadSlate,win:'mull'});
+  prism(trimSet,[[252.1,357],[254.2,357],[254.2,359.5],[252.1,359.5]],top+4,top+8.4,quadCream);
   sideDoor(hall,[278.6,355.3],[278.6,368.8],278.6,362,{pair:true,top:'flat',w:2.3,flat:true});
 }
 // A frame of bars on a wall: French doors with a light over them. `at` runs along the wall and out of it.
@@ -86,28 +91,34 @@ function josiahsRange(hall){
     for(const [a,y,k,h] of [[0,A+4.32,.36,.05],[0,A+4.3,.05,.42]])prism(trimSet,oblong(at,c+a-k,c+a+k,.05,.1),y-h,y+h,josRed);
   }
   // The storeys over it, the gable with its bay window between the doors, and the other three sides.
-  const cross={z:327.6,w:8.6},cut=[u(cross.z)-cross.w/2,u(cross.z)+cross.w/2],Lz=s-n,upper=(a,b,n2)=>hallWall(set,at(a,0),at(b,0),L[1],E,quadBrick,1,quadPane('mull',H,n2),L[1]);
-  upper(0,cut[0],10);
+  const w=7,Lz=s-n,upper=(a,b,n2)=>hallWall(set,at(a,0),at(b,0),L[1],E,quadBrick,1,quadPane('mull',H,n2),L[1]);
   // The arms hang where a window would be.
   const arms=u(josArch.z),storey=(a,b,k,n2)=>hallWall(set,at(a,0),at(b,0),L[k],L[k+1],quadBrick,1,n2?quadPane('mull',H,n2):null,L[k]);
-  storey(cut[1],arms-1.6,1,4);storey(arms-1.6,arms+1.6,1,0);storey(arms+1.6,Lz,1,1);storey(cut[1],Lz,2,6);
+  {let a=0;for(const z of [...quadCross].reverse()){const b=u(z)-w/2;upper(a,b,round(b-a>9?(b-a)/3.7:2));a=b+w}storey(a,arms-1.6,1,2);storey(arms-1.6,arms+1.6,1,0);storey(arms+1.6,Lz,1,1);storey(a,Lz,2,4)}
   const {at:out}=edgeFrame(...R),ez=z=>z-n;
   hallWall(set,out(0,0),out(Lz,0),low-1,F,quadBrick,1);hallWall(set,out(0,0),out(Lz,0),F,L[1],quadBrick,1,quadPane('mull',G,19),F);
-  const ec=[ez(cross.z)-cross.w/2,ez(cross.z)+cross.w/2];for(const [a,b,k] of [[0,ec[0],6],[ec[1],Lz,10]])hallWall(set,out(a,0),out(b,0),L[1],E,quadBrick,1,quadPane('mull',H,k),L[1]);
+  {let a=0;for(const z of [...quadCross,s+w/2]){const b=ez(z)-w/2;hallWall(set,out(a,0),out(b,0),L[1],E,quadBrick,1,quadPane('mull',H,round(b-a>9?(b-a)/3.7:2)),L[1]);a=b+w}}
   hallWall(set,[Y,s],[X,s],low-1,F,quadBrick,1);hallWall(set,[Y,s],[X,s],F,L[1],quadBrick,1,quadPane('lite',G,4),F);hallWall(set,[Y,s],[X,s],L[1],E,quadBrick,1,quadPane('mull',H,4),L[1]);
-  for(const [line,x] of [[W,X],[R,Y]])quadGable(wing,...line,x,cross.z,{w:cross.w,out:0,from:L[1],eave:E,top:E+H,rows:[[H,'lite',4],[H,'lite',4],[H,'lite',3]],deep:(Y-X)/2+.1,pitch:.98,both:true});
-  bayWindow(wing,{side:()=>(a,v)=>at(u(cross.z)+a,v),w:3,d:.95,from:1,n:2,win:'mull',c:quadPanel,t:quadPanel});
-  // North of the gable a white attic stands on a skirt of slate, south of it dormers sit in a steep roof.
-  const top=(k,v)=>[v,k],z0=n,z1=cross.z-cross.w/2,z2=cross.z+cross.w/2,skirt=1.25;
+  for(const z of quadCross){
+    for(const [line,x] of [[W,X],[R,Y]])quadGable(wing,...line,x,z,{w,out:0,from:L[1],eave:E,top:E+H,rows:[[H,'lite',3],[H,'lite',3],[H,'lite',2]],deep:(Y-X)/2+.1,pitch:.98,both:true});
+    bayWindow(wing,{side:()=>(a,v)=>at(u(z)+a,v),w:3,d:.95,from:1,n:2,win:'mull',c:quadPanel,t:quadPanel});
+  }
+  // Over the arch a white attic stands on a skirt of slate under a paved flat roof; south of it the three gables, with dormers
+  // between them, in a steep roof, and at the south end a yard of brick walls sunk in the roof with two great fans.
+  const top=(k,v)=>[v,k],z0=n,z1=311.4,skirt=3,yard=[[286.75,356.4],[295.6,356.4],[295.6,365.2],[286.75,365.2]],k=.98,o=.32;
   for(const [x,d] of [[X,1],[Y,-1]]){
     const a=d>0?[x,z1]:[x,z0],b=d>0?[x,z0]:[x,z1],e=x-d*.3,i=x+d*skirt;
-    slopeFace(set,[[e,E-.12,a[1]],[e,E-.12,b[1]],[i,E+.85,b[1]],[i,E+.85,a[1]]],quadSlate);
-    hallWall(set,[i,a[1]],[i,b[1]],E+.7,E+2.75,quadCream,6,{...paneOf('mull',2.05,3.2,quadCream,{}),count:6,sill:.35,h:1.45,tone:1},E+.75);
+    slopeFace(set,[[e,E-.12,a[1]],[e,E-.12,b[1]],[i,E+1.9,b[1]],[i,E+1.9,a[1]]],quadSlate);
+    hallWall(set,[i,a[1]],[i,b[1]],E+1.8,E+3.5,quadCream,6,{...paneOf('mull',1.7,3.2,quadCream,{}),count:3,sill:.2,h:1.3,tone:1},E+1.85);
   }
-  wingRoof(set,top,[z0,z1,X+skirt,Y-skirt],E+2.75,.42,{kind:'gable',keep:true,color:quadSlate,gable:quadBrick,over:.3,foot:wall.base,gableWin:null});
-  wingRoof(set,top,[z2,s,X,Y],E,.98,{kind:'gable',keep:true,color:quadSlate,gable:quadBrick,over:.32,foot:wall.base,gableWin:{kind:'louvre',trim:quadCream,w:1.3,h:1.9,sill:1.2,tone:0}});
-  for(const [x,d] of [[X,1],[Y,-1]])for(const z of [338.5,346.5,354.5,362.5])dormer(set,trimSet,x+d*1.3,z,-d,0,E+1,{w:3.1,h:1.55,back:2.1,kind:'shed',wall:quadCream,trim:quadCream,roof:quadSlate,win:'mull'});
-  for(const z of [z0+.5,338.85,360])for(const [x,d] of [[X,-1],[Y,1]])prism(trimSet,ringOf(x+d*.09,z,.07,5),elevation(x+d,z),E-.1,quadPipe,false);
+  const deck=[[X+skirt,z0],[Y-skirt,z0],[Y-skirt,z1],[X+skirt,z1]];capRoof(set,deck,E+3.5,'#cfc7b6');moulding(trimSet,deck,E+3.4,E+3.7,.12,quadCream);skyWall(deck,wall.base-3,E+3.5,name);
+  wingRoof(set,top,[z1,yard[0][1]+.2,X,Y],E,k,{kind:'gable',keep:true,color:quadSlate,gable:quadBrick,over:o,foot:wall.base,gableWin:null});
+  const P3=(x,z)=>[x,E+k*min(x-X,Y-x,s-z),z],zy=yard[0][1],zs=yard[2][1],[xa,xb]=[yard[0][0],yard[1][0]],h=s-zs;
+  slopeFace(set,[P3(X-o,zy),P3(X-o,s+o),P3(X+h,zs),P3(xa,zs),P3(xa,zy)].reverse(),quadSlate);slopeFace(set,[P3(Y+o,zy),P3(Y+o,s+o),P3(Y-h,zs),P3(xb,zs),P3(xb,zy)],quadSlate);slopeFace(set,[P3(X-o,s+o),P3(Y+o,s+o),P3(Y-h,zs),P3(X+h,zs)],quadSlate);
+  const rim=E+7.4,well=E+3;eachEdge(yard,(a,b)=>{hallWall(set,a,b,E,rim,quadBrick,1);const f=edgeFrame(a,b);prism(trimSet,oblong(f.at,0,f.l,-.35,.08),rim,rim+.22,'#cfc5b1')});const pit=pairsOf(inset(yard.flat(),.35));eachEdge([...pit].reverse(),(a,b)=>hallWall(set,a,b,well,rim+.1,quadBrick,1));capRoof(set,pit,well,'#4b4a4c');skyWall(yard,wall.base-3,rim+.2,name);
+  prism(trimSet,[[289.3,358.6],[293,358.6],[293,363],[289.3,363]],well,well+2.6,'#b9bbb8');for(const z of [359.8,361.8]){skyTint.set('#33363a');roofFace(trimSet,ringOf(291.15,z,.9,10).map(([a,b])=>[a,well+2.62,b]),skyTint)}
+  for(const [x,d] of [[X,1],[Y,-1]])for(const z of quadCross)dormer(set,trimSet,x+d*1.3,z+7.1,-d,0,E+1,{w:2.9,h:1.5,back:2.1,kind:'shed',wall:quadCream,trim:quadCream,roof:quadSlate,win:'mull'});
+  for(const z of [z0+.5,360])for(const [x,d] of [[X,-1],[Y,1]])prism(trimSet,ringOf(x+d*.09,z,.07,5),elevation(x+d,z),E-.1,quadPipe,false);
   // What it is to a walker: solid, but for the arch and the way in, which are as deep as they look.
   const notch=(z,w,d)=>[[X,z+w/2],[X+d,z+w/2],[X+d,z-w/2],[X,z-w/2]],[mz,mw,md]=josOpenings[3];
   skyWall([[X,n],[Y,n],[Y,s],[X,s],...notch(mz,mw,md-.12),...notch(josArch.z,josArch.w,josArch.deep-.12)],wall.base-3,E,name);

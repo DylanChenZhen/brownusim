@@ -430,6 +430,7 @@ function raiseFences(){
     const [k,packed]=line,p=unpack(packed);
     // The walls round Bronze Bruno are low enough to step over: the bear can be reached from every side.
     if(k==='w'&&p[0]>33&&p[0]<43&&p[1]>-55&&p[1]<-48)line[2]=3.5;
+    if(k==='h'&&['h-312.3,-90.5','h-309,-78.4'].includes(wayKey(k,p)))return false; // Frazier Terrace has low walls instead: see frazierTerrace().
     return k!=='f'||!ours(p);
   });
   // The benches of the forecourt are the stone ones, and lamps and trees leave the ways through open.

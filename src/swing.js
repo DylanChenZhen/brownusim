@@ -31,7 +31,7 @@ function webTop(b,x,z){
   const dx=x-b.x-q.x,dz=z-b.z-q.z;
   const across=abs(dz*q.ux-dx*q.uz)/q.half;
   const end=q.hipped?(abs(dx*q.ux+dz*q.uz)-q.span)/q.hipped+1:0;
-  return base+q.h+q.rise*max(0,1-max(across,end));
+  return base+q.h+min(q.lid??1/0,q.rise*max(0,1-max(across,end))); // `lid`: the height of a flat deck along the ridge
 }
 // Highest walkable surface at this height. One radius is used for both
 // ascent and landing so that a wall cannot catch a toe at its own parapet.

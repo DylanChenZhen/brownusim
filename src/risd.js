@@ -163,7 +163,7 @@ function pendletonFront(hall){
   raisePorch(set,trimSet,spot,{kind:'fan',w:2.7,color:trim,leaf:'#efe7d6'});for(const s of [-1,1])plate(trimSet,f,m+s*.52-.46,m+s*.52+.46,floor,floor+2.35,'#e2d8c3',.16);plate(trimSet,f,m-.03,m+.03,floor,floor+2.35,'#8b8373',.18);
   kept.push([x+f.nx*2.4,z+f.nz*2.4,2.2]);
   wallWords(f,m-3.3,floor+4.02,'MUSEUM OF ART',{w:2.3,h:.3,paper:'#8f4a3f',ink:'#efe7d6'});
-  gardenCourt(hall);
+  gardenCourt(hall);pendletonGarden(hall);frazierTerrace(hall);
 }
 function gardenCourt({trimSet}){
   const at=axes(-344.6,-77.6,.96,-.28),y=elevation(-344.6,-77.6),set=trimSet;
@@ -171,33 +171,44 @@ function gardenCourt({trimSet}){
   lathe(set,...at(0,0),[[2.3,y-.4],[2.3,y+.42],[1.95,y+.42],[1.95,y+.2],[0,y+.2]],16,['#cfc6b4','#c4baa7']);prism(set,ringOf(...at(0,0),1.94,16),y+.1,y+.26,'#7fa3a6');lathe(set,...at(0,0),[[.3,y+.2],[.16,y+.8],[.62,y+1.1],[.5,y+1.2],[0,y+1.1]],10,['#cfc6b4']);
   for(const [u,v,w,d] of [[-3.7,-5,1,5],[3.6,-5,1,5],[-3.7,5,1,5],[3.6,5,1,5],[0,-7.4,5,.9],[0,7.6,5,.9]])prism(set,oblong(at,u-w/2,u+w/2,v-d/2,v+d/2),y-.4,y+.75,'#5f7f45');
 }
-// The Farago Wing's glass front on Benefit Street (1993), set back under a curved copper roof, and the tall galleries that
-// go down the hill behind it.
+// The Farago Wing's glass front (1993) looks down its terrace to Benefit Street from between Pendleton House and Carr House,
+// under a rounded copper roof with a strip of windows along the top. The tall galleries go down the hill behind it.
 function faragoFront(hall){
-  const {set,trimSet,floor,front,spot,reach,levels,top}=hall,f=Object.assign((u,v)=>front(u,v),{nx:spot.nx,nz:spot.nz}),l=spot.l,half=l/2,y=floor+8.6;
-  glazing(hall,f,-half+2,half-.2,floor-.3,y,{bay:1.85,rows:4,tone:2,c:'#5b6d72',v:.2});plate(trimSet,f,-half,-half+2,floor-.3,y-.6,'#5a4d4b',.16);
-  for(let k=0;k<=4;k++)slab_(trimSet,f,-half+2+k*(l-2.2)/4-.09,-half+2+k*(l-2.2)/4+.09,.1,.34,floor-.3,y,'#4f6166');
-  // The roof is a quarter of a barrel, with a strip of windows along its back.
-  const arc=Array.from({length:7},(_,i)=>[.5-5.4*sin(i/6*PI/2),y+3.1*(1-cos(i/6*PI/2))]);
-  for(let i=0;i<6;i++){const [v,a]=arc[i],[V,b]=arc[i+1],p=(u,w,h)=>{const [x,z]=f(u,w);return [x,h,z]};skyTint.set(i%2?patina:'#9cc0b2');roofFace(trimSet,[p(-half,v,a),p(half,v,a),p(half,V,b),p(-half,V,b)],skyTint);for(const s of [-1,1])roofFace(trimSet,[p(s*half,v,a),p(s*half,V,b),p(s*half,V,y-.3),p(s*half,v,y-.3)],skyTint)}
-  const lite=oblong(f,-half,half,-9.5,-4.9).reverse();eachEdge(lite,(a,b)=>hallWall(set,a,b,y+2.6,y+4.5,'#5b6d72',0,{...paneOf('curtain',1.9,1.5,'#5b6d72',{},{}),count:max(1,round(hypot(b[0]-a[0],b[1]-a[1])/1.5)),tone:2},y+2.6));prism(trimSet,widen(lite,.35)||lite,y+4.5,y+4.75,'#6f8c86');
-  // The Grand Gallery's skylight and the storeys above the lower galleries.
-  for(const [at,w,d,h] of [[[-363.4,-72.4],15.4,25,3.4],[[-376.6,-103.4],22,8.6,2.8]]){
-    const {q,high,at:o}=roofBox(hall,{at,w,d,h,c:hall.color,wall:'brick'}),r=axes(at[0],at[1],plotOf(hall).ex,plotOf(hall).ez),e=oblong(r,-w/2+1.6,w/2-1.6,-d/2+1.6,d/2-1.6);
-    prism(trimSet,e,high,high+.5,'#d9dedb');taper(trimSet,e,high+.5,high+2.1,.45,'#b9ccd0');
-  }
-  // A flat walk over the sunken garden, between black rails.
-  const way=oblong(f,-2.1,1.3,.1,5.4);drape(way.flat(),'street','#cbbfae',.06);for(const u of [-2.3,1.5]){const a=f(u,.6),b=f(u,4.6);railings(trimSet,[a,b],max(elevation(...a),elevation(...b)),.95,'#2b2d2f',.28,1.6)}
-  const [bx,bz]=[-332.6,-59.55],yaw=atan2(-.27,-.96);risdBanner(bx,bz,yaw,floor+4.4,{w:1.15,h:4.6});
-  // Pale stones stacked like eggs, by the gate.
-  {const [x,z]=f(3.5,3.3),g=elevation(x,z);let h=g;for(const [r,k] of [[.42,.5],[.4,.52],[.38,.5],[.4,.55],[.36,.48]]){lathe(trimSet,x,z,[[.1,h],[r*.8,h+k*.36],[r,h+k],[r*.8,h+k*1.64],[.1,h+k*2]],9,['#cfccc4','#c3c0b8']);h+=k*1.94}solidPart(ringOf(x,z,.45,6),g,4)}
-  wallWords(f,.7,floor+3.05,'RISD MUSEUM',{w:3.2,h:.4,paper:'#4f6166',ink:'#fbf7ec',v:.38});
+  const {set,trimSet,floor,top}=hall,k=northKit(hall),f=northWall([-354.9,-114.2],[-352.2,-103.5]),steel='#707a80',flags='#8d8c87',curb='#b9b3a6';
+  const facing=(v,[u,U,y,Y],o)=>glazing(hall,(a,b)=>f(-a,b),-U,-u,y,Y,{c:'#59646a',v,...o});
+  facing(.25,[-3.4,5.5,floor-.1,floor+4.75],{bay:1.48,rows:2,tone:1});facing(.25,[-3.4,5.5,floor+4.75,floor+9.4],{bay:1.48,rows:2,tone:2});
+  for(const u of [-3.4,-.43,2.53,5.4])k.box(f,u-.15,u+.15,0,.46,floor-.3,floor+9.5,steel);for(const y of [2.55,4.9,7.2,9.4])k.box(f,-3.5,5.55,0,.4,floor+y,floor+y+.2,steel);
+  // Farther back beside it, slates on a ledge of concrete, with more glass above them at the corner.
+  facing(-2.75,[5.5,8.1,floor+4.6,floor+9.4],{bay:1.3,rows:2,tone:2});k.box(f,8.1,8.35,-2.9,-2.6,floor+4.4,floor+9.4,steel);k.box(f,5.5,8.35,-2.9,-2.6,floor+4.4,floor+4.6,steel);k.box(f,5.6,11.6,-2.9,-2.3,floor-1.8,floor+.35,curb);
+  hallWall(set,f(11.8,-2.78),f(5.5,-2.78),floor-1.8,floor+8.6,'#6f6367',wallKinds.slate,null);
+  // The doors, in the left of the three bays, and the shrubs in the garden before the terrace.
+  for(const s of [-1,1]){const u=-1.92+s*.62;k.box(f,u-.6,u+.6,.24,.34,floor,floor+2.5,'#454f54');k.box(f,u-.5,u+.5,.34,.37,floor+.2,floor+2.4,'#8fa9b0');k.box(f,u-s*.42-.03,u-s*.42+.03,.37,.46,floor+.85,floor+1.5,'#c9ced0')}
+  const R=penRandom(1993),green=surface(chunkAt(-345,-113),'door');
+  for(const [x0,z0,x1,z1,n] of [[-336.9,-112.3,-346.6,-111.8,9],[-337,-113.6,-338,-116.8,3],[-341.6,-120.6,-348,-119,6]])for(let i=0;i<n;i++)bush(green,lerp(x0,x1,(i+.5)/n)+R()*.4,lerp(z0,z1,(i+.5)/n)+R()*.4,.65+R()*.3,.55+R()*.4,['#5d8240','#4d7038','#6f9a45'][R()*3|0],R);
+  {const [x,z,size]=[-342.6,-114.6,.95];trees.push({x,z,r:size*4.5});block(x,z,size*.75,size*.75,6*size).trunk=true;forest.push({x,z,size,color:5,kind:2,turn:1.3,tint:1})}
+  const y=top+.1,ring=Array.from({length:7},(_,i)=>[-2.9-7*(1-cos(i/6*PI/2)),y+3*sin(i/6*PI/2)]),A=-5.4,B=17,back=-12.8;
+  for(let i=0;i<6;i++){const [v,h]=ring[i],[V,H]=ring[i+1];k.poly(f,[[A,v,h],[B,v,h],[B,V,H],[A,V,H]],i?(i%2?patina:'#9cc0b2'):'#3f5a5c')}
+  facing(-9.9,[A,B,y+3,y+4.3],{bay:1.6,tone:2});k.poly(f,[[A-.2,-9.5,y+4.4],[B+.2,-9.5,y+4.4],[B+.2,back,y+3.4],[A-.2,back,y+3.4]],'#7d8a8a');
+  for(const [u,e] of [[A,-1],[B,1]])k.poly(f,[...ring.map(([v,h])=>[u,v,h]),[u,-9.9,y+4.3],[u,back,y+3.4],[u,back,y-.4],[u,-2.9,y-.4]],'#e6dfcd');k.poly(f,[[A,back,y-.4],[B,back,y-.4],[B,back,y+3.4],[A,back,y+3.4]],'#e6dfcd');
+  skyWall([f(A,-3.6),f(B,-3.6),f(B,back),f(A,back)],hall.wall.base,y+3.2,hall.name);
+  // The terrace of dark flags, with broad steps to the garden and more down to the yard of Carr House.
+  const deck=(u0,u1,v0,v1)=>{const q=k.area(f,u0,u1,v0,v1);k.step(q,k.lowest(q),floor,flags)};deck(-5.4,-2.4,0,1.6);deck(-2.4,5.2,0,6.2);
+  k.flight(f,-2.4,4.2,6.2,floor,{c:'#7f7e7a',run:.55,rise:.15});
+  k.flight(northFace(...f(5.2,3),-.245,-.969),-2.2,2.2,0,floor,{c:'#7f7e7a',run:.45,rise:.18});
+  for(const [u,v] of [[1.2,3.2],[3.6,4.6]]){const [x,z]=f(u,v);lathe(trimSet,x,z,[[.28,floor],[.05,floor+.08],[.05,floor+.7],[.5,floor+.72],[.5,floor+.77],[0,floor+.77]],10,['#e9e7e0']);solidPart(ringOf(x,z,.5,6),floor,.77)}
+  wallWords(Object.assign((u,v)=>f(u,v),{nx:.969,nz:-.245}),-1.95,floor+2.66,'THE DAPHNE FARAGO WING',{w:2.5,h:.2,paper:steel,ink:'#2b3134',v:.43});
+  // The Grand Gallery and the storeys above the lower galleries.
+  {const {q,high}=roofBox(hall,{at:[-363.4,-72.4],w:15.4,d:25,h:2.6,c:hall.color,wall:'brick'}),e=widen(q,-.5)||q;taper(trimSet,e,high+.05,high+2.2,.55,'#a7acad');const x=e.reduce((t,a)=>t+a[0]/e.length,0),z=e.reduce((t,a)=>t+a[1]/e.length,0);prism(trimSet,e.map(a=>[x+(a[0]-x)*.52,z+(a[1]-z)*.52]),high+2.1,high+2.28,'#4d4f53')}
+  roofBox(hall,{at:[-376.6,-103.4],w:22,d:8.6,h:2.8,c:hall.color,wall:'brick',rc:'#e4e4e0'});
+  // Beside Memorial Hall the roof is a low gable with glass along its ridge.
+  const s=axes(-329.1,-68,-.96,.28),r=top+4.7*.3;wingRoof(set,s,[0,19.2,-4.7,4.7],top,.3,{kind:'gable',keep:true,color:'#55585b',gable:hall.color,gableKind:1,over:.3,foot:hall.wall.base,plan:hall.q});prism(trimSet,oblong(s,3,16,-1.1,1.1),r-.45,r+.18,'#9fb8ab');
+  const [bx,bz]=[-332.6,-59.55],yaw=atan2(-.27,-.96);risdBanner(bx,bz,yaw,floor+4.9,{w:1.15,h:4.6});
 }
 
 // ---------- Benefit Street
 // Memorial Hall was built as a church. Two brownstone towers stand either side of three doors and three tall windows.
 function memorialFront(hall){
-  const {set,trimSet,front,floor,top,trim,color,look,spot}=hall,f=Object.assign((u,v)=>front(u,v),{nx:spot.nx,nz:spot.nz}),dark='#6b4a3a',light='#a98672';
+  const {set,trimSet,front,floor,top,trim,color,look,spot}=hall,f=Object.assign((u,v)=>front(u,v),{nx:spot.nx,nz:spot.nz}),dark='#8a5f47',light='#c9a287';
   gableBehind(hall,Object.assign((u,v)=>front(u,v),{l:0,nx:spot.nx,nz:spot.nz}),{at:0,half:9.4,deep:33,pitch:.5,over:.3});
   // Stones of odd colours, and little arches under the gable.
   for(let i=0;i<34;i++){const u=-5.6+(i*3.71)%11.2,y=floor+((i*2.63)%(top-floor-1));plate(trimSet,f,u,u+.9,y,y+.4,i%3?light:dark,.05)}
@@ -205,9 +216,9 @@ function memorialFront(hall){
   for(const [u,h,H] of [[-2.7,.62,8.3],[0,.8,9.7],[2.7,.62,8.3]]){archPanel(trimSet,front,u,.08,h+.24,floor+3.95,floor+H+.24,light);archPanel(trimSet,front,u,.12,h,floor+4.1,floor+H,u?'#2b2e3a':'#2b4a80');for(let y=floor+4.9;y<floor+H-.4;y+=.85)plate(trimSet,f,u-h,u+h,y,y+.06,'#1d1f27',.14)}
   for(const u of [-2.55,0,2.55]){archPanel(trimSet,front,u,.1,1.02,floor-.1,floor+3.45,dark);archPanel(trimSet,front,u,.15,.82,floor,floor+3.2,'#1b1a1c');for(const s of [-1,1])plate(trimSet,f,u+s*.37-.27,u+s*.37+.27,floor+1.1,floor+2.2,'#4a5358',.18)}
   raisePorch(set,trimSet,spot,{kind:'stoop',w:8,d:1.2,leaf:null,step:'#94786a'});kept.push([spot.x+spot.nx*2.6,spot.z+spot.nz*2.6,3]);
-  for(const [s,up] of [[1,8.6],[-1,4]]){
-    const [x,z]=front(s*8.05,-2),r=2.55,at=axes(x,z,spot.ux,spot.uz);squareTower(hall,{at:[x,z],r,up,cap:'flat',win:'slit',wall:'ashlar',c:color,belt:false,t:dark,corbel:.24});
-    prism(trimSet,oblong(at,-r-.34,r+.34,-r-.34,r+.34),elevation(x,z)-1.6,floor+.5,'#7c5a49');
+  for(const [s,up] of [[1,5.6],[-1,5.6]]){
+    const [x,z]=front(s*8.05,-2),r=2.55,at=axes(x,z,spot.ux,spot.uz);squareTower(hall,{at:[x,z],r,up,cap:'flat',win:'slit',wall:'ashlar',c:color,belt:false,t:dark,corbel:.24,bare:true});
+    prism(trimSet,oblong(at,-r-.34,r+.34,-r-.34,r+.34),elevation(x,z)-1.6,floor+.5,'#99705a');
     const y=top+up;eachEdge(oblong(at,-r,r,-r,r),(a,b)=>{const g=wallAxis(a,b),m=g.l/2;for(const u of [m-.42,m+.42]){archPanel(trimSet,g,u,.06,.36,y-2.7,y-1,light);archPanel(trimSet,g,u,.1,.24,y-2.6,y-1.14,'#1f1c1d')}
       for(let k=0;k<6;k++)archPanel(trimSet,g,.55+k*(g.l-1.1)/5,.07,.24,y-4.3,y-3.6,dark);
       for(let k=0;k<7;k++){const u=.2+(k*1.37)%(g.l-1.2),Y=floor+.7+(k*2.9)%(y-floor-5.4);plate(trimSet,g,u,u+.8,Y,Y+.42,k%2?light:'#7c5a49',.05)}});
@@ -236,7 +247,7 @@ function marketTrim(hall){
   });
   const w=hall.wings[0];if(!w)return;
   for(const s of [-1,1]){
-    const end=s<0?w.u0:w.u1;for(const [r,h,v,c] of [[.8,1,.1,trim],[.52,.7,.15,'#7e95a8']]){const p=[];for(let k=0;k<16;k++){const t=k*TAU/16*s,[x,z]=w.at(end+s*v,w.mid+cos(t)*r);p.push([x,top+rise*.42+sin(t)*h,z])}skyTint.set(c);roofFace(trimSet,p,skyTint)}
+    const end=s<0?w.u0:w.u1;for(const [r,h,v,c] of s*(w.at(1,0)[0]-w.at(0,0)[0])>0?[[1.4,1.4,.1,trim],[1.05,1.05,.15,'#4f7486']]:[[.8,1,.1,trim],[.52,.7,.15,'#7e95a8']]){const p=[];for(let k=0;k<16;k++){const t=k*TAU/16*s,[x,z]=w.at(end+s*v,w.mid+cos(t)*r);p.push([x,top+rise*.42+sin(t)*h,z])}skyTint.set(c);roofFace(trimSet,p,skyTint)}
   }
   for(const u of [w.u0+.7,w.u1-.7])for(const s of [-1,1]){const [x,z]=w.at(u,w.mid+s*(w.half-.3)),y=top+.95;lathe(trimSet,x,z,[[.3,y-.9],[.3,y],[.12,y+.12],[.3,y+.6],[.2,y+.85],[.05,y+1.15],[.1,y+1.35],[0,y+1.5]],8,[trim])}
 }
@@ -291,6 +302,7 @@ function metGable(hall){
   for(const [at,span,o] of [[axes(-241,-121.9,1,0),[0,26.8,-15.4,15.4],{}],[axes(-237,-137.2,0,-1),[-1,16.7,-4.3,4.3],{gable:hall.color,gableKind:hall.kind}],[axes(-214.3,-113.4,1,0),[-1,11.6,-6.5,6.5],{gable:hall.color,gableKind:hall.kind}]])wingRoof(set,at,span,top,pitch,{kind:'gable',keep:true,color:rc,gable,gableKind:0,over:.9,foot:hall.wall.base,plan:hall.q,...o});
   glazing(hall,f,.6,f.l-.6,floor,top-.2,{bay:2.6,c:'#e7e1d4',tone:1});
   for(let u=.5;u<f.l;u+=.86){const y=top+(half-abs(u-half))*pitch-.45;slab_(trimSet,f,u-.05,u+.05,.05,.6,floor+2.4,y,'#f3efe5')}
+  chimney(set,trimSet,-218.7,-121.7,0,1,top+3,top+8.2,4.8,2.4,'#a98468','#8d8a84');
   for(let k=0;k<4;k++)slab_(trimSet,f,k*9.6+.4,k*9.6+1.2,.6,2.6,floor+2.3,floor+2.45,'#f3efe5');slab_(trimSet,f,.4,f.l-.4,2.4,2.6,floor+2.3,floor+2.5,'#f3efe5');
 }
 // South Hall (1985) mixes the slabs of the quad with a gabled pavilion on Waterman Street: a big arch over a tall porch.
@@ -304,15 +316,6 @@ function southPavilion(hall){
   const [x,z]=front(0,.7);wingRoof(hall.set,axes(x,z,-spot.nx,-spot.nz),[-.2,9,-2.6,2.6],top+.9,.62,{kind:'gable',keep:true,color:'#6b6e72',gable:'#a2583f',over:.5,foot:hall.wall.base,plan:hall.q,gableWin:{kind:'lunette',trim:'#ece6d9',w:2,h:1,sill:.3,tone:0}});
   raisePorch(hall.set,trimSet,{...spot,x,z},{kind:'glass',w:2.2,canopy:0});
 }
-// Carr House: a stone corner tower under a copper lantern and a tall cone, dark beams over brown shingles.
-function carrTower(hall){
-  const {set,trimSet,top}=hall,x=-345.5,z=-139.2,r=2.35,copper='#7fae9b',y=top+.4;halfTimber(hall,'#4a382e');
-  roundTower(hall,{at:[x,z],r,n:12,up:.4,cap:'flat',wall:'rubble',c:'#9a7f66',t:copper,belt:false});
-  lathe(trimSet,x,z,[[r+.05,y-.3],[r+.5,y+.35],[r+.5,y+.7],[r+.1,y+.8]],14,[copper,'#74a28f']);eachEdge(ringOf(x,z,r+.1,12),(a,b)=>hallWall(set,a,b,y+.7,y+3,copper,0,{kind:'arch',trim:'#5f8c7b',bay:1.2,count:1,w:.9,h:1.9,sill:.2,floor:2.3,tone:0}));
-  lathe(trimSet,x,z,[[r+.55,y+2.9],[r+.6,y+3.15],[r*.62,y+5.6],[r*.3,y+8.2],[.12,y+10.2]],14,['#6e6a6c','#646063']);lathe(trimSet,x,z,[[.2,y+10],[.24,y+10.3],[.08,y+10.6],[.16,y+10.9],[0,y+11.5]],6,[copper]);
-  partWall(ringOf(x,z,r+.2,8),hall.wall.base,y+4.4,hall.name);
-}
-
 const risdLooks={
   'Waterman Street Building':{f:3,H:[5.1,4.3,3.5],base:1.7,front:'n',at:0,least:20,c:risdBrick,t:terracotta,win:'none',bay:5.12,roof:'flat',par:.7,cor:'dentil',corDeep:.7,corDrop:.35,ct:terracotta,cope:'#7b8a80',parColor:risdBrick,baseBand:0,baseColor:risdBrick,baseWall:'brick',
     side:({front,nx,nz,l})=>front?null:nz>.7||nx<-.7?{win:['segment','segment','attic'],bay:3.6,t:'#e2d3bd'}:null,extra:watermanFront,door:null},
@@ -320,10 +323,10 @@ const risdLooks={
     side:({nx,l})=>nx<-.8&&l>12?{win:['sash'],count:5}:null,extra:collegeSteps,door:{kind:'surround',w:2.9,h:3.1,pair:true,leaf:'#2f3b36',color:'#e8dfca'}},
   'Chace Center':{f:5,H:[5,4.2,4.2,4.2,4.2],base:.05,front:(nx,nz,l)=>nz<-.9&&l<15&&l>10,at:-1,w:'clap',c:'#dde4e5',ws:['brick'],cs:[chaceBrick],t:'#c3ccce',win:'none',bay:4,roof:'flat',par:.7,cor:'none',baseBand:0,cope:'#c3ccce',side:({nx,nz})=>nx>.7||nz>.7?{w:'brick',c:chaceBrick,win:null}:null,extra:chaceBox,door:{kind:'glass',w:5,canopy:false,color:'#3c464b'}},
   'Pendleton House':{plan:[-339.2,-104.3,-335.1,-88.2,-349.6,-84.7,-354,-99.9,-345,-102.6],f:2,H:[4.1,3.7],base:1,front:'e',at:0,least:12,c:'#8f4a3f',t:'#eee6d3',win:'many',pane:{many:{w:1.3,h:2.25,sill:.75}},bay:3.34,shut:'#22242a',cor:'mod',corDeep:.7,roof:'hip',pitch:.2,rc:slateGrey,bal:true,chim:[[-.42,.7],[-.42,-.7],[.42,.7],[.42,-.7]],extra:pendletonFront,door:{kind:'portico',w:3.5,d:1.9,h:3.2,r:.2,top:'rail',leaf:'#22242a'}},
-  'Farago Wing':{f:2,H:[4.6,4.2],base:.1,front:(nx,nz,l)=>nx>.9&&l>9&&l<9.42,at:0,c:'#a05a45',win:['many','segment'],bay:4.2,t:'#e4dac4',roof:'flat',par:.8,cor:'plain',ct:'#d6cab2',baseBand:0,belt:[1],beltColor:'#d6cab2',baseColor:'#8c5040',baseWall:'brick',side:({front})=>front?{win:null}:null,extra:faragoFront,door:{kind:'glass',w:3.4,canopy:false,color:'#3f4c50'}},
-  'Memorial Hall':{f:2,H:[5.2,4.4],base:1.3,front:'e',least:10,at:0,w:'ashlar',c:'#8f6a57',t:'#6b4a3a',win:['slit','arch'],pane:{arch:{w:1.5,h:3.4,sill:.4}},bay:4.4,roof:'none',rc:'#5a565b',cor:'dentil',baseColor:'#7c5a49',baseWall:'ashlar',side:({front})=>front?{win:null}:null,extra:memorialFront,door:null},
+  'Farago Wing':{f:2,H:[4.6,4.2],floorAt:-21.35,base:.1,front:(nx,nz,l)=>nx>.9&&l>10.95&&l<11.15,at:1.92,c:'#a05a45',win:['many','segment'],bay:4.2,t:'#e4dac4',roof:'flat',par:.8,cor:'plain',ct:'#d6cab2',baseBand:0,belt:[1],beltColor:'#d6cab2',baseColor:'#8c5040',baseWall:'brick',rc:'#5a5c60',side:({front,nx,nz,l})=>front||nz<-.9&&l<3?{win:null}:nx>.9&&l>11.6&&l<12.1?{win:null}:null,extra:faragoFront,door:{kind:'glass',w:2.5,canopy:false,color:'#3f4c50'}},
+  'Memorial Hall':{f:2,H:[5.2,4.4],base:1.3,front:'e',least:10,at:0,w:'ashlar',c:'#ad7f61',t:'#80573f',win:['slit','arch'],pane:{arch:{w:1.5,h:3.4,sill:.4}},bay:4.4,roof:'none',rc:'#5a565b',cor:'dentil',baseColor:'#99705a',baseWall:'ashlar',side:({front})=>front?{win:null}:null,extra:memorialFront,door:null},
   'Bank Building':{f:1,H:10.9,base:.5,front:'w',at:0,w:'ashlar',c:marble,t:'#f3efe5',win:'none',bay:6,roof:'flat',par:1.2,cor:'none',baseColor:'#d6d0c1',side:({nz})=>nz<-.7?{w:'brick',c:'#9a5743'}:null,extra:bankTemple,door:{kind:'surround',w:2.5,h:3.1,pair:true,leaf:'#3a332b',color:marble,top:'ped'}},
-  'Market House':{f:3,H:[4.1,3.5,3.4],base:.2,front:'n',c:'#8a4536',t:'#ead9b8',win:['arch','many','many'],pane:{arch:{w:2.3,h:3.3,sill:.2},many:{w:1.35,h:2.1,sill:.7}},bay:3.4,cor:'plain',roof:'gable',pitch:.52,limit:1,rc:'#6b686b',gwin:0,belt:[1,2],beltColor:'#7a3b2e',chim:[[-.4,.4],[.1,.4],[.4,-.4]],extra:marketTrim,door:{kind:'fan',w:2.3,color:'#ead9b8',leaf:'#3f4a45'}},
+  'Market House':{f:3,H:[4.1,3.5,3.4],base:.2,front:'n',plan:[-438.9,5.7,-418.4,-7.75,-411.7,2.45,-432.1,15.9],side:({nx})=>nx>.7?{count:3,win:['none','none','many'],pane:{w:1.3,h:1.4,sill:1}}:null,c:'#8a4536',t:'#ead9b8',win:['arch','many','many'],pane:{arch:{w:2.3,h:3.3,sill:.2},many:{w:1.35,h:2.1,sill:.7}},bay:3.4,cor:'plain',roof:'gable',pitch:.52,limit:1,rc:'#6b686b',gwin:0,belt:[1,2],beltColor:'#7a3b2e',chim:[[-.4,.4],[.1,.4],[.4,-.4]],extra:h=>{marketTrim(h);marketEast(h)},door:{kind:'fan',w:2.3,color:'#ead9b8',leaf:'#3f4a45'}},
   'Metcalf Building':{f:3,H:[4.8,4.4,4.3],base:.5,front:'w',least:20,at:20.6,c:'#8f4a36',t:'#d8cdb8',wt:'#cbbfa6',win:'factory',pane:{factory:{w:3.4,h:3.3,sill:.6}},bay:4.6,roof:'flat',par:1,cor:'dentil',corDeep:.55,belt:[1,2],beltColor:limestone,pil:{w:.8,out:.16,c:'#8a4532',all:true},extra:metcalfDoor,door:{kind:'arch',color:limestone,w:2.6,h:4.4,pair:true,leaf:'#54646a'}},
   'Hope Block':{f:3,H:[4.7,3.8,3.7],base:.12,front:'e',at:0,c:'#ab4c31',t:'#e0d2ac',win:['shop','none','none'],bay:2.5,roof:'mansard',rise:3.4,deep:1.2,rc:'#6e6f77',cor:'bracket',gap:.8,ct:'#cbbf9f',baseBand:0,dorm:{gap:4.1,kind:'arch',w:2.2,h:2,win:'pair',front:true,wall:'#cbbf9f'},side:({front,l})=>front?null:{win:['two','two'],bay:3.4},extra:hopeFront,door:{kind:'glass',w:2.4,canopy:false,color:'#2d4f52'}},
   'Cheapside Building':{f:4,H:[4.7,3.9,3.7,3.4],base:.12,front:'e',at:0,c:'#97402d',t:'#dccba4',win:['shop','triple','triple'],bay:4,roof:'flat',par:.9,cor:'bracket',ct:'#b08f6d',baseBand:0,ped:{w:4.6,pitch:1.25,up:.9,win:'triple',ww:1.7,wh:1.6},extra:cheapsideFront,side:({front})=>front?null:{win:['two','two'],bay:3.4},door:{kind:'glass',w:2.4,canopy:false,color:'#2b3338'}},
@@ -333,15 +336,16 @@ const risdLooks={
   'Illustration Studies Building':{f:4,H:[4.2,3.6,3.5,3.2],base:.2,front:'s',c:'#99503b',t:'#d9cdb6',ws:['ashlar'],cs:['#cbbfaa'],win:['many','one','one'],pane:{one:{w:1.15,h:2,sill:.8},many:{w:2,h:2.5,sill:.6}},bay:3.05,roof:'gable',pitch:.62,limit:2,rc:'#5e5b60',gwin:'pair',cor:'plain',corDeep:.3,chim:[[-.46,.35],[-.46,-.35],[.3,.4]],chimColor:'#8f4a38',door:{kind:'glass',w:3,canopy:false}},
   'What Cheer Garage & Studios':{f:3,H:[4.5,4,3.9],base:.15,front:'e',c:'#b05238',t:'#cbbfa9',wt:'#3b5b58',win:['factory','factory','factory'],pane:{factory:{w:4.2,h:2.9,sill:.6}},bay:5.2,roof:'flat',par:1.2,cor:'none',belt:[1,2],beltColor:'#cbbfa9',cope:'#cbbfa9',pil:{w:.75,out:.2,c:'#cbbfa9',all:true},ped:{w:5,pitch:.3,up:1.2,win:0,deep:1.5,c:'#cbbfa9',wall:'plain'},door:{kind:'glass',w:4,canopy:false}},
   "RISD President's House":{f:2,H:[3.2,2.8],base:.9,front:'s',least:14,w:'clap',c:'#f3f0e6',t:'#ffffff',win:'sash',bay:3.1,shut:'#23292b',roof:'gambrel',pitch:1.15,rc:'#7b828a',gc:'#a85a44',gw:'brick',gwin:'lunette',cor:'plain',dorm:{gap:4.4,kind:'arch',wall:'#f3f0e6'},chim:[-.48,.42],chimColor:'#a24d39',bows:[{u:-5.6,w:3,win:'sash',c:'#f3f0e6'},{u:5.6,w:3,win:'sash',c:'#f3f0e6'}],door:{kind:'portico',w:3.6,d:1.9,n:4,top:'rail',leaf:'#2b3634'}},
-  'RISD Admissions Office':{f:3,H:[4.1,3.8,3.2],base:.8,front:'e',least:12,at:0,c:'#b45238',t:'#7d5a49',wt:'#5a4a40',win:['segment','segment','two'],bay:4.4,cor:'bracket',gap:1.5,ct:'#4c4a45',corDeep:1,roof:'hip',pitch:.2,rc:'#6d6a69',belt:[1,2],over:1.1,chim:4,chimColor:'#b45238',bows:[{u:0,w:8,d:1.3,n:3,kind:'bow',win:'segment',roof:'flat'}],
-    extra:h=>{const {spot}=h,[x,z]=h.front(0,1.27);raisePorch(h.set,h.trimSet,{...spot,x,z,mid:0},{kind:'arch',w:2,h:3,color:'#7d5a49',pair:true,leaf:'#5a3527'})},door:null},
+  'RISD Admissions Office':{f:3,H:[4.1,3.8,3.2],base:.8,front:'s',least:12,at:0,side:({front,nx,l})=>front?{count:3}:nx<-.7&&l>12?{count:4}:null,c:'#b45238',t:'#7d5a49',wt:'#5a4a40',win:['segment','segment','two'],pane:{segment:{w:1.7,h:2.7,sill:.75},two:{w:1.5,h:2.1,sill:.75}},bay:4.4,cor:'bracket',gap:1.5,ct:'#4c4a45',corDeep:1,roof:'deck',rise:.9,deep:4.2,top:'#d9d8d1',rc:'#7b776d',belt:[1,2],over:1.1,chim:4,chimColor:'#b45238',bows:[{u:0,side:()=>{const f=northFace(-133.05,-288.2,1,0);return (u,v)=>f(-u,v)},w:8,d:1.3,n:3,kind:'bow',win:'segment',roof:'flat'}],
+    extra:h=>{woodsGerryPorch(h);const x=-131.78,z=-288.2,y=max(elevation(x,z),elevation(x+1,z));raisePorch(h.set,h.trimSet,{...h.spot,x,z,nx:1,nz:0,ux:0,uz:-1,mid:0,y},{kind:'arch',w:2,h:3,color:'#7d5a49',pair:true,leaf:'#5a3527'})},door:null},
   'Benson Hall':{f:3,H:[3.8,3.8,3.6],base:.9,front:'w',at:0,c:'#97503d',t:'#e8dcc2',ws:['ashlar'],cs:['#cdbd9e'],win:'triple',pane:{triple:{w:2.5,h:2.2,sill:.7}},bay:4.8,roof:'flat',par:.6,cor:'mod',belt:[1],beltColor:'#dfd0b1',extra:h=>{railings(h.trimSet,[...h.q,h.q[0]],h.reach,.8,h.trim)},door:{kind:'portico',w:3.4,d:1.7,h:2.9,top:'rail',pair:true}},
   'Washington Place':{f:4,H:[4.6,4,4,3.4],base:.5,front:'s',c:'#9c4e3b',t:'#efe7d4',win:'sash',bay:3.4,cor:'mod',roof:'deck',rise:4,rc:'#67666b',belt:[1,3],beltColor:'#efe7d4',pil:{w:.75,out:.2,from:1,stop:3.4,every:2},chim:[[-.3,.2],[.3,.2],[-.3,-.2],[.3,-.2]],cup:{r:2.6,h:4.2,base:6.5,n:8,cap:'bell',roof:'#f4efe4',spike:2.1},door:{kind:'portico',w:5,d:2,n:4,h:3.8,pair:true}},
-  'Carr House':{...hallLooks.get('Carr House'),ws:['rubble','shingle','plain'],cs:['#9a7f66','#a0785a','#dcc9a4'],c:'#dcc9a4',t:'#4a382e',baseColor:'#8a725c',extra:carrTower},
+  'Carr House':{f:2,H:[4.1,4.3],floorAt:-20.34,base:.8,plan:[-347,-141.4,-344.2,-139.7,-339.4,-123.3,-356.7,-118.8,-361.3,-137.8,-354.1,-140.1],front:(nx,nz,l)=>nz<-.9&&l>7&&l<7.4,at:-1.9,ws:['rubble','shingle'],cs:['#8f7b66','#c69d78'],c:'#c69d78',t:'#46302f',win:['one','one'],pane:{one:{w:1.25,h:2.25,sill:.8}},bay:3.2,belt:[1],beltColor:'#4a2f33',
+    cor:'plain',ct:'#46302f',roof:'mansard',rise:5,deep:3.7,rc:'#626a75',top:'#3c3d43',gwin:0,chim:0,baseWall:'rubble',baseColor:'#7d6b59',dorm:{gap:4.8,kind:'gable',win:'pair',w:1.9,wall:'#46302f',on:(nx,nz)=>nx<.9&&nz<.7},side:({nx,nz,l})=>nx>.9&&l>15?{win:null}:nz>.7?{ws:['brick','brick'],cs:['#8c4238','#8c4238'],w:'brick',c:'#8c4238',count:3}:null,extra:carrHouse,door:null},
   'Homer Hall':quadHall({plan:[-265.5,-153.7,-265.7,-171.5,-227.1,-171.8,-227,-153.9],f:4,front:'n',side:({nz})=>nz>.7?{win:'curtain',bay:2.6}:null,extra:h=>{
-    const q=[[-303,-153.4],[-303.2,-171.3],[-265.7,-171.5],[-265.5,-153.7]],y=-5.6;lowWing(h,{q,h:h.top-h.floor+y,n:3,win:'pair',bay:3.4,c:h.color,t:h.trim,rc:'#6b6e72'});wingRoof(h.set,axes(-284.3,-162.4,1,0),[-19,18.4,-8.9,8.9],h.top+y,.3,{kind:'gable',keep:true,color:'#6b6e72',gable:h.color,over:.55,foot:h.wall.base});galleries(h,f=>f.nz>.7,[[-264.4,-162.6]])}}),
-  'Nickerson Hall':quadHall({f:4,front:'e',side:({nx,nz})=>nx<-.7?{win:'curtain',bay:2.6}:abs(nz)>.7?{win:null}:null,extra:h=>galleries(h,f=>f.nx<-.7,[[-189,-151]])}),
-  'South Hall':quadHall({f:4,H:[3.6,3.3,3.2,3.2],front:(nx,nz,l)=>nz>.6&&l>40,at:0,c:'#a2583f',roof:'flat',par:.9,cor:'plain',ct:'#c9c0b1',belt:[1],beltColor:'#c9c0b1',extra:southPavilion,door:null}),
+    const q=[[-303,-153.4],[-303.2,-171.3],[-265.7,-171.5],[-265.5,-153.7]],y=-5.6;lowWing(h,{q,h:h.top-h.floor+y,n:3,win:'pair',bay:3.4,c:h.color,t:h.trim,rc:'#6b6e72'});wingRoof(h.set,axes(-284.3,-162.4,1,0),[-19,18.4,-8.9,8.9],h.top+y,.3,{kind:'gable',keep:true,color:'#6b6e72',gable:h.color,over:.55,foot:h.wall.base});galleries(h,f=>f.nz>.7,[[-264.4,-162.6]]);for(const x of [-253.3,-241.4,-231.3])prism(h.trimSet,oblong(axes(x,-160.2),-.6,.6,-.6,.6),h.top+1,h.top+2.9,'#5d6064')}}),
+  'Nickerson Hall':quadHall({f:4,front:'e',side:({nx,nz})=>nx<-.7?{win:'curtain',bay:2.6}:abs(nz)>.7?{win:null}:null,extra:h=>{galleries(h,f=>f.nx<-.7,[[-189,-151]]);for(const z of [-157,-151.3,-133.5])prism(h.trimSet,oblong(axes(-196,z),-.6,.6,-.6,.6),h.top+.6,h.top+2.4,'#5d6064')}}),
+  'South Hall':quadHall({plan:[-289.9,-141.8,-289.9,-143.1,-292.8,-145.1,-303.2,-147.9,-303,-153.4,-294.9,-153.4,-294.6,-152.3,-290.8,-151.1,-287.3,-149.1,-283.2,-145.5,-282.1,-146.7,-272.9,-147,-253.2,-126.9,-253.3,-118.8,-254.6,-117.4,-258.4,-110.3],f:4,H:[3.6,3.3,3.2,3.2],front:(nx,nz,l)=>nz>.6&&l>40,at:0,c:'#a2583f',roof:'deck',rise:2.8,deep:5,rc:'#8f9190',top:'#4c4e52',cor:'plain',ct:'#c9c0b1',belt:[1],beltColor:'#c9c0b1',extra:h=>{southPavilion(h);risdQuad(h)},door:null}),
   'Metcalf Refectory (the Met)':{f:1,H:6.4,base:.4,front:'s',c:'#a45f46',t:'#ece6d9',win:'curtain',pane:{curtain:{h:5.6,sill:.4}},bay:3.2,roof:'none',rc:'#6b6e72',cor:'none',baseBand:0,side:({nx,l})=>nx<-.7?{win:null}:null,extra:metGable,door:{kind:'glass',w:3.6}}
 };
 for(const [name,look] of Object.entries(risdLooks)){hallLooks.set(name,look);guessedLooks.delete(name)}

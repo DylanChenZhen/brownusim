@@ -337,7 +337,7 @@ function meetingSpot(o){
   return o;
 }
 const awaiting=p=>!!p&&!!activeOrder()&&activeOrder().loc===p.id;
-const atDoor=(p)=>p&&interiors[p.id]&&[interiors[p.id].door,...interiors[p.id].also||[]].some(d=>distance(player,d)<3.6);
+const atDoor=(p)=>p&&interiors[p.id]&&[interiors[p.id].door,...interiors[p.id].also||[]].some(d=>distance(player,d)<3.6&&(d.y===undefined||abs(elevation(player.x,player.z)+player.y-d.y)<2));
 function cafeCounter(){
   const current=activeOrder();
   panel('counter','Blue Room run','Faunce House · '+prefs.drops.length+' / 3',`

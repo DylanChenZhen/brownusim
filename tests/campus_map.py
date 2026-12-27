@@ -78,6 +78,20 @@ pictures="""()=>{
 }"""
 
 
+# Parking: no open lot over a garage below the ground, none on the green beside the Nelson Fitness Center, and no car of a lot
+# on a walk or off the asphalt.
+lots="""()=>{
+  const {covers,parkLot,traffic,insidePolygon,wayGap}=sim,k=covers.filter(a=>a.k==='k'),bad=[];
+  for(const [x,z] of [[417,-460],[-640,104],[-325,225],[-317,271],[-494,96],[-767,-389],[-732,-312],[-677,-552]])if(k.some(a=>insidePolygon(a.p,x,z)))bad.push(['lot',x,z]);
+  let cars=0;
+  for(const a of k){
+    const from=traffic.parked.length;parkLot(a);
+    for(const c of traffic.parked.slice(from)){cars++;if(!insidePolygon(a.p,c.x,c.z)||wayGap(c.x,c.z,q=>q==='f'||q==='w'||q==='s')<.89)bad.push(['car',Math.round(c.x),Math.round(c.z)])}
+  }
+  return {lots:k.length,cars,bad:bad.slice(0,12)};
+}"""
+
+
 def run(page, errors):
     js=page.evaluate
     key=page.keyboard.press
@@ -235,6 +249,7 @@ def run(page, errors):
     # Names of places, from the middle of a green to the far bank of the river.
     for name,x,z in [('Main Green',-10,40),('Quiet Green',-85,20),('Wriston Quad',70,215),('Pembroke Campus',90,-420),('Thayer Street',230,-260),('Prospect Terrace Park',-285,-440),('Providence River',-400,250)]:
         assert js("([x,z])=>sim.areaAt(x,z)",[x,z])==name,(name,js("([x,z])=>sim.areaAt(x,z)",[x,z]))
+    r=js(lots);print('Parking',r);assert r['lots']>195 and r['cars']>200 and not r['bad'],r
     assert not errors,errors
     print('Map filters, search, keyboard, empty results, visible pins and shortcuts passed')
 

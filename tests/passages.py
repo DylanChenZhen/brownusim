@@ -7,7 +7,9 @@ from sim import test_page, sync_playwright, browser
 
 # Walks of the map that stop at a building and go on in the same line on its other side. There were 81 before the ways
 # through were opened; those left lead to a front and a back door. Only ever lower this number.
-CUT = 58
+CUT = 57
+# Closed on purpose: the walks on both sides lead to the doors of a building that nobody can walk through.
+CLOSED = {'Engineering Research Center'}
 
 # Names for messages, and the ends of each passage a little way out of the building.
 head = """
@@ -89,17 +91,17 @@ empty = """()=>{""" + head + """
   return {found,count};
 }"""
 
-# The raised half of the Graduate Center's terrace: up the stair, across the deck and over a bridge, and below the bridge.
+# The raised half of the Graduate Center's terrace: up the round stair, across the deck and over a bridge, and below the bridge.
 deck = """()=>{
   const {player,state,keys,elevation}=sim,out=[];
   const go=(X,Z,n=240)=>{keys.add('KeyW');for(let i=0;i<n&&Math.hypot(player.x-X,player.z-Z)>.5;i++){state.yaw=Math.atan2(player.x-X,player.z-Z);sim.step(1/60)}keys.clear();out.push(Math.hypot(player.x-X,player.z-Z)<.6?+player.y.toFixed(1):null)};
   const put=(x,z)=>{sim.teleport(x,z,0,0);Object.assign(player,{x,z,y:0,vx:0,vz:0,ground:true})};
-  put(195.5,323.7);go(204,323.7);go(204,328);go(209.2,328);go(209.2,310);put(212,316);go(206,316);sim.setMode(0);return out;
+  put(199.3,319.6);go(199.4,322.9);for(let a=205;a>-60;a-=20)go(202.2+1.25*Math.cos(a*Math.PI/180),321.9-1.25*Math.sin(a*Math.PI/180),60);out.length=0;go(202.3,324);go(204,328);go(209.2,328);go(209.2,310);put(212,316);go(206,316);sim.setMode(0);return out;
 }"""
 
 # The terrace of Andrews Hall: up the stair by Miller Hall, to the door, and down the stair by Metcalf Hall. Its rail holds.
 # Then the ramp to the door of Morriss Hall, beside MoChamp. Each step gives the height of Bruno's feet.
-andrews = deck.replace('player.y.toFixed(1)','(player.y+elevation(player.x,player.z)).toFixed(1)').split('put(195.5')[0] + """
+andrews = deck.replace('player.y.toFixed(1)','(player.y+elevation(player.x,player.z)).toFixed(1)').split('put(199.3')[0] + """
   put(118,-445);go(118,-460);go(104.8,-471.4);go(91.2,-460);go(91.2,-445);go(91.2,-460);go(105,-456,150);
   put(182,-414.6);go(180.3,-414.6);go(172,-414.6);go(168.7,-414.6);go(168.6,-417);sim.setMode(0);return out;
 }"""
@@ -136,7 +138,7 @@ def cut_walks():
                 ends.append((*q[0], (q[0][0] - q[1][0]) / l, (q[0][1] - q[1][1]) / l))
     found = []
     for kind, _, line, name, *_ in data['buildings']:
-        if kind in 'rt':
+        if kind in 'rt' or name in CLOSED:
             continue
         p = points(line)
         l, r, n, s = min(a for a, _ in p), max(a for a, _ in p), min(b for _, b in p), max(b for _, b in p)
@@ -158,7 +160,7 @@ def cut_walks():
 def run(page, errors):
     r = page.evaluate(through)
     print('Passages: %d trips' % r['count'], r['failures'], 'camera', r['shots'])
-    ok = r['count'] >= 19 * 6 - 2 and not r['failures'] and not r['shots']
+    ok = r['count'] >= 18 * 6 - 2 and not r['failures'] and not r['shots']
     r = page.evaluate(around)
     print('Routes and walls', r)
     ok = ok and not r['routes'] and not r['open'] and not r['above']
@@ -170,8 +172,8 @@ def run(page, errors):
     ok = ok and None not in r and min(r[:4]) > 3 and r[4] < .2
     r = page.evaluate(andrews)
     print('Andrews and Morriss', r)
-    # Only the rail stops him.
-    ok = ok and [k for k, h in enumerate(r) if h is None] == [5] and min(r[:3] + r[4:5]) > 10 and r[3] < 7 and min(r[7:9]) > 4.2 and r[9] < 4
+    # Only the rail stops him. The stair by Metcalf Hall ends on that hall's own terrace, 7.5 m up.
+    ok = ok and [k for k, h in enumerate(r) if h is None] == [5] and min(r[:3] + r[4:5]) > 10 and r[3] < 8 and min(r[7:9]) > 4.2 and r[9] < 4
     r = page.evaluate(empty)
     print('Openings', r)
     ok = ok and r['count'] > 50000 and not r['found']

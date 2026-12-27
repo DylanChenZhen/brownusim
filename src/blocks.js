@@ -2,10 +2,10 @@
 // roofs by kind. The halls with hand-made models are left out (see MODELS in tools/make_map.py).
 const wallNight=[];
 // These get entrances of their own (see campus.js); every other building has a plain door on the street.
-const ownEntrance=new Set(['Pembroke Hall','Alumnae Hall','Andrews Hall','Barus & Holley','Watson Center for Information Technology','Watson Institute for International Studies','Brown Center for Students of Color',
+const ownEntrance=new Set(['Pembroke Hall','Alumnae Hall','First Church of Christ, Scientist','Andrews Hall','Barus & Holley','Watson Center for Information Technology','Watson Institute for International Studies','Brown Center for Students of Color',
   'Page-Robinson Hall','Olney House','Sears House','Diman House','Buxton House','Andrews House','Friedman Hall','Metcalf Research Building','MacMillan Hall','Faculty Club','Maddock Alumni Center',
   'Nelson Fitness Center','Olney-Margolies Athletic Center','Pizzitola Gymnasium','Meehan Auditorium','List Art Building','Robinson Hall',
-  'Wellness Center & Residence Hall','Hemisphere Building','Norwood House','Peter Green House','Sharpe House','68½ Brown Street','70 Brown Street','Swearer Center']);
+  'Wellness Center & Residence Hall','Hemisphere Building','Norwood House','Peter Green House','Sharpe House','68½ Brown Street','70 Brown Street','Swearer Center','Penner Field House']);
 // Four bays by four floors. `draw` paints one window; some are lit at night.
 function wallArt(base,pattern,draw){
   const lit=[];
@@ -155,6 +155,7 @@ function raiseBlock(block,index){
   if(block[0]==='t')return; // A terrace: open ground.
   // On the map the monument on Prospect Terrace is a building too. See rogerWilliams in skyline.js.
   if(!block[3]&&block[2][0]===-2985&&block[2][1]===-4317)return;
+  if(block[3]==='Power Street Parking Structure'){powerGarage();return} // Its roof is a parking lot: see southSide.js.
   // The porch of Dyer House is drawn with the house: see southSide.js.
   if(block[0]==='r'&&block[2][0]===5354&&block[2][1]===3638)return;
   const list=pairsOf(unpack(block[2])),marks=openMarks(list,block[3]||'');buildBlock(block,index);if(marks)openPassages(list,block[3]||'',marks);
@@ -179,7 +180,7 @@ function buildBlock([kind,h10,packed,name,holePack],index){
   if(look)h10=look.h*10;
   // The small buildings in Kennedy Plaza and by the river are shelters for those waiting for a bus.
   const shelter=!name&&kind==='h'&&shelterSpot(packed);if(shelter){kind='r';h10=31}
-  const p=unpack(packed),holes=(holePack||[]).map(unpack),n=p.length;
+  const own=unpack(packed),p=look?.plan?.(own)??own,holes=(holePack||[]).map(unpack),n=p.length;
   let l=Infinity,r=-Infinity,t=Infinity,s=-Infinity,low=Infinity,cx=0,cz=0,area=0;
   for(let i=0;i<n;i+=2){
     const x=p[i],z=p[i+1],j=(i+2)%n;l=min(l,x);r=max(r,x);t=min(t,z);s=max(s,z);low=min(low,elevation(x,z));cx+=x;cz+=z;area+=x*p[j+1]-p[j]*z;
@@ -188,10 +189,13 @@ function buildBlock([kind,h10,packed,name,holePack],index){
   // The survey gives most houses no height, and so all of them the same. Half of the small ones have two floors, not three.
   // The smallest are garages and sheds.
   if(kind==='h'&&h10===80&&!name&&area<170&&!passages.some(p=>!p.name&&hypot(p.x-cx,p.z-cz)<14)){if(area<34)h10=29;else if(index*7919%100<55)h10=59}
+  // A plan of its own leaves the building standing where its outline on the map does.
+  if(p!==own){cx=cz=0;for(let i=0;i<own.length;i+=2){cx+=own[i]*2/own.length;cz+=own[i+1]*2/own.length}}
   const ground=elevation(cx,cz),h=h10/10,top=ground+h;
   const wall={x:(l+r)/2,z:(t+s)/2,w:r-l,d:s-t,l,r,n:t,s,h,base:ground,poly:p,map:true,name:name||''};
   barriers.push(wall);addWall(wall);footprints.push(wall);if(name)blocksByName.set(name,wall);
   if(kind==='r')wall.h=.01;
+  if(look?.bare)return; // Drawn whole elsewhere.
   const plan=name?hallLooks.get(name):unnamedLook(p,wall,kind); // Buildings with names: see halls.js. Houses the register describes: houses.js.
   if(plan)return raiseHall(plan,p,holes,wall,name,packed);
   const facing=look?look.wall:kind==='h'||kind==='g'?(area>240&&roll()<.45?'brick':'clap'):kind==='o'||kind==='p'?(roll()<.42?'brick':'office'):kind==='s'&&roll()<.35?'office':'brick';
@@ -317,9 +321,9 @@ const fenceMat=persistent('#ffffff',{alphaTest:.45,side:T.DoubleSide,map:texture
 fenceMat.map.wrapT=T.ClampToEdgeWrapping;
 // Garden walls, fences and hedges.
 function raiseLines(){
-  for(const [k,packed,h10] of campusData.lines){
+  for(const [k,packed,h10] of [...campusData.lines,...prospectFence]){
     // The game's own Van Wickle Gates stand where the map has low walls; those would close the side arches.
-    if(k==='w'&&unpack(packed).every((v,i)=>i&1?abs(v-gateZ)<13:abs(v-gateX)<4)||libraryGround(unpack(packed)))continue; // The libraries' terraces have walls of their own.
+    if(k==='w'&&unpack(packed).every((v,i)=>i&1?abs(v-gateZ)<13:abs(v-gateX)<4)||libraryGround(unpack(packed))||[...watermanPlaza.ways,...goneLines].includes(wayKey(k,unpack(packed)))||k==='w'&&byBrookWall(unpack(packed)))continue; // The libraries' terraces have walls of their own, and so have the halls on Brook Street.
     const p=doorGates(unpack(packed)),h=h10/10||{w:1.3,r:1,f:1.25,h:1.3}[k],t={w:.36,r:.4,f:.07,h:.9}[k];
     roofTint.set({w:'#a78f7c',r:'#a39a8d',f:'#3c4246',h:'#5d8740'}[k]);
     for(let i=0;i<p.length-2;i+=2){

@@ -41,7 +41,7 @@ const tourStops=[
    from:[433.4,3.6,-412.6],to:[437.6,1.7,-419.4],look:[443.8,3.7,-427.9],fov:56,season:'Winter',hour:11.2},
   {id:'lindemann',inside:'lindemann',date:'March · The Lindemann',title:'A hall that changes shape',
    text:'Behind this silver façade, moving walls and seating can turn the main hall from a concert space into a theater or an experimental studio.',
-   from:[115.6,7.4,-178.4],to:[100.6,4,-176.5],look:[100.6,8.1,-196.6],fov:65,season:'Spring',hour:16},
+   from:[149,8.4,-196.5],to:[143.6,4.2,-203],look:[121,8.4,-213],fov:65,season:'Spring',hour:16},
   {id:'main',event:3,date:'April · Main Green',title:'Spring Weekend',
    text:'Students book the acts and put on the show. For one weekend, the Green becomes an outdoor concert venue. Take a turn on drums.',
    from:[13,4.5,-3.6],to:[6.2,2.85,1.4],portrait:[[20,4.5,-2.5],[15,3.1,1]],look:[-8,4.2,0],fov:53},

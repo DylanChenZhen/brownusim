@@ -189,12 +189,12 @@ CAFE="(i,who,SEED)=>{"+TOOLS+r"""
  const mode={perfect:1,good:1,novice:0}[who],P=ALL[who];sim.closePanel();sim.prefs.drops=[];sim.prefs.order=i;const d=sim.interiors.faunce.door;sim.teleport(d.x,d.z-2,0,mode||0);sim.freshOrder();
  const o=sim.orders[i];
  if(mode){let l=0,w=sim.findWay(player,o,.87);for(const p of w)if(!sim.isBlocked(p.x,p.z,.9)&&dist(p,d)>4){Object.assign(player,{x:p.x,z:p.z});break}}
-let n=0,way=null,at=0,stuck=0;if(who==='idle'||who==='masher'){for(;n<60*150&&sim.hot.left>=25;n++){if(who==='masher')mash(n);sim.step(1/60);sim.tickOrder(1/60)}calm()}
+const hand=who==='perfect'?.025:.07;let n=0,way=null,at=0,stuck=0;if(who==='idle'||who==='masher'){for(;n<60*150&&sim.hot.left>=25;n++){if(who==='masher')mash(n);sim.step(1/60);sim.tickOrder(1/60)}calm()}
  else for(;n<60*150&&Math.hypot(player.x-o.x,player.z-o.z)>3.5;n++){
   if(!way||n%90===0)way=sim.findWay(player,o,[.78,.87][mode]);while(way.length>1&&dist(way[0],player)<1.8)way.shift();
   const to=way[0],want=Math.atan2(player.x-to.x,player.z-to.z),off=wrap(want-state.yaw),far=dist(to,player);
   if(mode){stuck=stuck>=0?(Math.abs(player.forward)<.5&&n>40?stuck+1:0):stuck+1;if(stuck>25)stuck=-45;const back=stuck<0,slow=Math.abs(off)>.5?4:Math.abs(off)>.2?8:way.length>1&&far<9?7:who==='good'?17:40,fast=player.forward>slow;
-   hold('KeyA',!back&&off>.07);hold('KeyD',!back&&off<-.07);hold('KeyW',!back&&!fast);hold('KeyS',back||player.forward>slow+3);hold('ShiftLeft',!back&&!fast&&far>12&&Math.abs(off)<.3)}
+   hold('KeyA',!back&&off>hand);hold('KeyD',!back&&off<-hand);hold('KeyW',!back&&!fast);hold('KeyS',back||player.forward>slow+3);hold('ShiftLeft',!back&&!fast&&far>12&&Math.abs(off)<.3)}
   else{state.yaw=want+gauss()*P.aim;hold('KeyW',true);hold('ShiftLeft',n%300<200)}
   sim.step(1/60);sim.tickOrder(1/60);
  }

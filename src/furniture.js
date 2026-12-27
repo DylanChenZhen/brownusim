@@ -162,6 +162,14 @@ kind('picnic',{scale:1.14,near:38,far:150,wall:[1.7,1.35,.78],shadow:[2.9,2.6],s
 // The black steel ones on the terrace of the Sciences Library, too high up to sit down at.
 kind('steeltable',{...furniture.kinds.get('picnic'),seats:[],make:picnicTable(['#33363b','#2b2e33','#3a3e43'],'#24272b')});
 
+// What stands on the raised terrace of the Graduate Center: round steel tables with four seats of one piece, and plastic armchairs.
+kind('ringtable',{scale:1.1,near:38,far:150,wall:[1.5,1.5,.76],shadow:[2.4,2.4],make(f,fine){
+  f.paint(tube([[.71,.5],[.72,.53],[.75,.53]],fine?18:9),'#35383d');f.paint(tube([[-.02,.3],[.03,.3],[.05,.05],[.71,.05]],fine?12:6),'#26282c');
+  for(let i=0;i<4;i++){const a=PI/4+i*PI/2,s=sin(a),c=cos(a);f.paint(cord([[s*.05,.25,c*.05],[s*.5,.2,c*.5],[s*.8,.42,c*.8]],.025,fine?6:4),'#26282c');f.paint(board(.62,.04,.28,s*.84,.45,c*.84,0,a),'#35383d')}
+  f.paint(tube([[.752,.5],[.8,.48]],12),snowWhite,SNOW);
+}});
+kind('deckchair',{...furniture.kinds.get('adirondack'),seats:[]});
+
 // ---------- Light
 // The lamps of the greens: a fluted black post on a broad foot and a tapered lantern with pale panes. Beside a bench and a
 // doorway in a photograph of March 2025 they are about 4.4 m high.
@@ -236,6 +244,8 @@ function bicycle(f,fine,x,z,turn,color,lean=0){
 function hoops(f,fine,n){for(let i=0;i<n;i++){const x=(i-(n-1)/2)*.8;f.paint(cord([[x,-.05,-.27],[x,.72,-.27],[x,.84,-.2],[x,.86,0],[x,.84,.2],[x,.72,.27],[x,-.05,.27]],.026,fine?7:4),steel);f.paint(cord([[x,-.02,-.27],[x,.02,-.27]],.05,6),steel)}}
 kind('stand',{scale:1.08,near:36,far:130,wall:[1.95,1.1,1],shadow:[2.7,2],make(f,fine){hoops(f,fine,3);bicycle(f,fine,-.7,.02,.03,'#9f2a2c',.05);bicycle(f,fine,.12,-.05,PI-.04,'#2f6f78',-.06)}});
 kind('stand2',{scale:1.08,near:36,far:130,wall:[1.95,1.1,1],shadow:[2.7,2],make(f,fine){hoops(f,fine,3);bicycle(f,fine,-.9,-.04,PI+.05,'#e2ded2',-.05);bicycle(f,fine,-.7,.05,.02,'#33456b',.06);bicycle(f,fine,.9,0,.05,'#d99a2b',-.05)}});
+// Single hoops one behind another, as before Smith-Buonanno Hall.
+kind('hoopline',{near:36,far:130,wall:[2.9,.4,.9],shadow:[3,.7],make(f,fine){for(let i=0;i<4;i++){const x=(i-1.5)*.76;f.paint(cord([[x-.24,-.05,0],[x-.24,.66,0],[x-.16,.8,0],[x,.85,0],[x+.16,.8,0],[x+.24,.66,0],[x+.24,-.05,0]],.028,fine?7:4),steel)}}});
 kind('stand0',{scale:1.08,near:36,far:130,wall:[1.75,.6,.9],shadow:[2.3,1.4],make(f,fine){hoops(f,fine,3)}});
 // Green with a yellow bonnet, like the hydrant outside the fence in Brown's own photograph of the compactors. .78 m high.
 kind('hydrant',{scale:1.14,near:32,far:110,wall:[.36,.36,.79],shadow:[.95,.95],make(f,fine){
@@ -262,6 +272,10 @@ kind('mailbox',{scale:1.08,near:34,far:130,wall:[.56,.56,1.24],shadow:[1.2,1.2],
 kind('bollard',{scale:1.06,near:30,far:110,wall:[.26,.26,1],shadow:[.7,.7],make(f,fine){
   f.paint(tube([[-.2,.11],[.08,.11],[.1,.08],[.78,.075],[.8,.095],[.85,.095],[.88,.07],[.95,.04],[.97,.01]],fine?12:7),metal);f.paint(tube([[.66,.079],[.72,.079]],fine?12:7),'#d8cfb6');
 }});
+// Posts of black rubber with two white bands, that keep cars from the kerb. Along Prospect Terrace since 2025, 36 inches.
+kind('flexpost',{scale:1.06,near:30,far:120,wall:[.16,.16,.92],shadow:[.5,.5],make(f,fine){
+  const n=fine?8:5;f.paint(tube([[-.2,.13],[.02,.13],[.07,.05],[.9,.045],[.92,.01]],n),metal);for(const y of [.68,.8])f.paint(tube([[y,.049],[y+.07,.049]],n),'#e9e7e1');
+}});
 // A concrete bowl with the season's plants, about .6 m high and .95 across (guess).
 kind('planter',{scale:1.1,near:36,far:130,wall:[.95,.95,.72],shadow:[1.7,1.7],make(f,fine){
   f.paint(tube([[0,.3],[.06,.3],[.1,.26],[.5,.46],[.58,.48],[.6,.42]],fine?16:8),'#b9b1a1');f.paint(tube([[.56,.42],[.6,.36]],8),'#4c3a2c');
@@ -283,10 +297,11 @@ kind('busstop',{scale:1.08,near:60,far:170,wall:[.16,.16,2.7],shadow:[.7,.7],mak
   f.paint(board(.2,.09,.026,0,2.35,.006),'#1d4f8c');f.paint(board(.14,.035,.028,0,2.37,.006),'#cfe0ee');for(const s of [-1,1])f.paint(put(tube([[-.014,.022],[.014,.022]],8),s*.06,2.3,.006,PI/2),'#1c1d20');
   f.paint(board(.24,.32,.02,0,1.4,.006),'#e8e3d4');if(fine)for(let i=0;i<5;i++)f.paint(board(.19,.014,.024,0,1.5-i*.05,.006),i?'#8b8779':'#b8202a');
 }});
-// Single-space meters like those of Thayer Street, 1.45 m.
-kind('meter',{scale:1.06,near:30,far:100,wall:[.16,.16,1.5],shadow:[.6,.6],make(f,fine){
-  f.paint(post(0,0,-.3,1.14,.03,.03,fine?8:5),'#7f8583');f.paint(put(tube([[1.13,.05],[1.17,.085,.06],[1.36,.09,.062],[1.43,.075,.052],[1.47,.03,.02]],fine?10:6,3),0,0,0),'#3b4146');
-  f.paint(board(.11,.07,.01,0,1.36,.062),'#a8c7b4');f.paint(board(.1,.022,.012,0,1.27,.062),'#d9d5c8');f.paint(put(tube([[0,.014],[.012,.014]],6),.03,1.22,.06,PI/2),'#c5202a');f.paint(board(.11,.06,.01,0,1.33,-.062),'#c9b04a');
+// The pay stations of Thayer Street, 1.75 m: a black case in steel cheeks with a blue P (photograph of May 2026).
+kind('meter',{scale:1.04,near:30,far:120,wall:[.42,.46,1.72],shadow:[.9,.9],make(f,fine){
+  f.paint(board(.36,.12,.36,0,.04,0),'#26282b');f.paint(board(.4,1.36,.42,0,.76,0),'#8f969a');f.paint(board(.33,1.3,.445,0,.77,0),'#1f2124');f.paint(board(.4,.2,.42,0,1.54,0),'#aab0b2');f.paint(board(.32,.08,.34,0,1.67,0),'#b9bfc1');
+  for(const s of [-1,1]){f.paint(board(.012,.21,.21,s*.203,1.5,0),'#2456a8');f.paint(board(.014,.2,.26,s*.202,1.22,0),'#e9e7e0')}
+  if(fine){f.paint(board(.2,.13,.01,0,1.36,.226),'#a8c7b4');f.paint(board(.16,.05,.01,0,1.18,.226),'#d9d5c8')}
 }});
 // A signal on a corner: a post of 3.5 m with heads .34 by 1 m, as at crossings with walk signals. Traffic here only gives
 // way, so they flash amber.
@@ -421,7 +436,7 @@ function furnishGreen(){
 function routeFree(x,z,r,street){waysNear(x,z);return !onWay.list.some(s=>segmentGap(x,z,s.slice(0,4))<(street?.8:1.32)+r)}
 // The statues and memorials keep a clear ring: x, z and its radius. So does the raised terrace with its stairs at 203, 324.
 const statueRings=[[39.5,-51.1,4.2],[33.6,-51.2,4.2],[-1.2,-37.4,3.4],[-24.9,22.1,2.4],[56.9,-50.8,3.6],[-70.7,-51,5],[-121.2,-24.6,2.2],[103.5,2,3.4],[139.4,136.4,2.6],[128.6,-119,5.4],[-72.9,145.4,3.2],
-  [-15.6,136.6,3],[195.6,-14,3],[134.9,-67.6,2.9],[268.5,-17.5,2.8],[303.5,-38,2.6],[351.4,1,3.4],[91.6,-329.2,2],[443.8,-427.9,5],[196,323.7,2.5],[206,321,9.5]];
+  [-15.6,136.6,3],[195.6,-14,3],[134.9,-67.6,2.9],[268.5,-17.5,2.8],[303.5,-38,2.6],[351.4,1,3.4],[89.9,-328,2],[443.8,-427.9,5],[196,323.7,2.5],[206,321,9.5]];
 const ringFree=(x,z,r)=>!statueRings.some(p=>hypot(p[0]-x,p[1]-z)<p[2]+r);
 function standsFree(x,z,r,way=.15,street=false){
   return ringFree(x,z,r)&&!isBlocked(x,z,r)&&routeFree(x,z,r,street)&&!keptFree(x,z,r-.5)&&(street?gapTo(x,z,streetsNear(x,z,24))>r*.7:!onWay(x,z,r+way))&&!locations.some(p=>distance(p,{x,z})<1.8+r)
@@ -457,7 +472,7 @@ const stopFace=()=>furnishCampus.stop??=sheetFace(128,56,(c,w,h)=>{c.fillStyle='
 // Bins that the map marks as trash and recycling, or that stand at the gates and corners of the greens. Seventy
 // compactors stand in pairs on the campus (Brown Daily Herald, April 2016): the places without a mark on the map are guesses.
 const binSpots=[[250.2,-3.2],[154.7,127.2],[190.8,17.3],[-91,-18],[270.9,-45],
-  [-24.4,-47.6],[24.6,-44.4],[-31.6,24.6],[23.4,22.8],[29.4,64],[-63,21],[-63,-23],[90,-12],[100,125],[131,148],[106,-341],[92,-398],[108,-376],[266,322],[452,-452],[486,-478],[131,-176],[352,6]];
+  [-24.4,-47.6],[24.6,-44.4],[-31.6,24.6],[23.4,22.8],[29.4,64],[-63,21],[-63,-23],[90,-12],[100,125],[131,148],[92,-398],[108,-376],[266,322],[452,-452],[486,-478],[131,-176],[352,6]];
 const basketSpots=[[39.6,143.4],[228.6,-110.1],[228.4,-126.2],[267.7,165.9],[225.5,-152.7],[141,-108.3],[226,-196],[242,-232],[226,-268],[242,-306],[226,-344],[242,-388],[-442,40],[-446,-8],[-436,96],[-430,-150]];
 function furnishCampus(){
   const each=(k,f)=>{const p=unpack(campusData.points[k]);for(let i=0;i<p.length;i+=2)f(p[i],p[i+1],i/2)},near=(x,z)=>x>-560&&x<560&&z<430;
@@ -503,17 +518,18 @@ function furnishCampus(){
   for(const [x,z] of [[44.6,105.1],[17,-46],[-31.4,-29.5]]){const q=nearSpot(x,z,.8,5,.1);if(q)furnish('notices',...q,facing(...q,waysNear(...q)))}
   kerbThings();furnishGreen();
 }
-// Meters, planters and newspaper boxes along Thayer Street, and manhole covers in the streets around the campus.
+// Pay stations, planters and newspaper boxes along Thayer Street, and manhole covers in the streets around the campus.
 function kerbThings(){
+  {const q=nearSpot(239,-352,.3,4,0,true);if(q)furnish('meter',...q,-PI/2)} // The one by the fence of the lot at No. 279.
   for(const {name,p,w} of roads){
     const thayer=name==='Thayer Street',l=pathLength(p);
-    if(thayer)for(let d=4,k=0;d<l;d+=3.3,k++){
+    if(thayer)for(let d=4,k=0,last=[-6,-3];d<l;d+=3.3,k++){
       const [x,z,X,Z]=slice(p,d,d+.5);if(X===undefined||z>-128||z<-432)continue;
-      const u=hypot(X-x,Z-z)||1,s=k%2?1:-1,at=o=>[x-(Z-z)/u*s*(w/2+o),z+(X-x)/u*s*(w/2+o)],yaw=atan2((Z-z)*s,-(X-x)*s),[a,b]=at(.24);
+      const u=hypot(X-x,Z-z)||1,s=k%2?1:-1,at=o=>[x-(Z-z)/u*s*(w/2+o),z+(X-x)/u*s*(w/2+o)],yaw=atan2((Z-z)*s,-(X-x)*s),[a,b]=at(.42);
       if(doors.some(e=>hypot(e.x-a,e.z-b)<2.6))continue;
       if(k%22===9){const q=at(.75);if(standsFree(...q,.55,0,true)){furnish('planter',...q,yaw);continue}}
       if(k%34===13){for(let n=0;n<3;n++){const q=[at(.62)[0]+(X-x)/u*n*.62,at(.62)[1]+(Z-z)/u*n*.62];if(standsFree(...q,.25,0,true))furnish('newsbox',...q,yaw+PI,{dye:['#b5202c','#2f5f8a','#e0a631'][n]})}continue}
-      if(k%2===0||k%4===1)if(standsFree(a,b,.12,0,true)&&!lamps.some(q=>hypot(q.x-a,q.z-b)<1.2))furnish('meter',a,b,yaw+PI);
+      if(k-last[k%2]>=6)for(const m of [0,1.2,-1.2]){const A=a+(X-x)/u*m,B=b+(Z-z)/u*m;if(standsFree(A,B,.26,0,true)&&!lamps.some(q=>hypot(q.x-A,q.z-B)<1.4)&&!doors.some(e=>hypot(e.x-A,e.z-B)<2.2)){furnish('meter',A,B,yaw+PI);last[k%2]=k;break}}
     }
     if(['Thayer Street','Waterman Street','Angell Street','George Street','Prospect Street','Brown Street','Benevolent Street','College Street'].includes(name))
       for(let d=17,k=0;d<l;d+=46,k++){const [x,z,X,Z]=slice(p,d,d+.5);if(X===undefined||x<-340||x>340)continue;const u=hypot(X-x,Z-z)||1,o=(k%2?1:-1)*w*.17;furnish('manhole',x-(Z-z)/u*o,z+(X-x)/u*o,0,{lay:true})}

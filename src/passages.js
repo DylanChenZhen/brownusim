@@ -27,7 +27,6 @@ const passageLooks={
   'College Building':{wall:'#91472f',roof:'#d9cbb0'},
   'Chace Center':{wall:'#a5573c',roof:'#cfcac0',rim:'#b3bfc3'},
   'SoMain Barn Building':{wall:'#8d3f33',roof:'#b48a5e',rim:'#6e7275',wood:true},
-  'Engineering Research Center':{glass:'#91a0a7',wall:'#34454f',roof:'#c9cdc8',columns:[[2.8,-1.9],[14.6,-1.9]],column:'#cbc9c3'},
   'Orwig Music Hall':{wall:'#9c4636',roof:'#d8ccb4',rim:'#dccfb6'}
 };
 const passageCells=(b,pad=0)=>passages.filter(p=>b.r>p.l0-pad&&b.l<p.r0+pad&&b.s>p.n0-pad&&b.n<p.s0+pad);
@@ -106,7 +105,7 @@ function ceilingOver(x,z,r=.5){
   return low;
 }
 // Whether a point is inside a passage, with a building overhead.
-const underPassage=(x,z)=>passages.some(p=>{if(x<p.l0||x>p.r0||z<p.n0||z>p.s0)return false;const u=p.along(x,z);return u>0&&u<p.l&&abs(p.across(x,z))<p.half})||inEngn(x,z);
+const underPassage=(x,z)=>passages.some(p=>{if(x<p.l0||x>p.r0||z<p.n0||z>p.s0)return false;const u=p.along(x,z);return u>0&&u<p.l&&abs(p.across(x,z))<p.half})||inEngn(x,z)||inLindemann(x,z);
 
 // ---------- Drawing
 const passageSets=['hall','roof','trim','door','brick','clap','office'];
@@ -265,7 +264,7 @@ function leavesWall(b,x,z,dx,dz,start,pad){
 const lowArm={drop:0,time:0,x:0,z:0};
 function duckCamera(anchor,arm){
   let cap=Infinity;const X=anchor.x+arm.x,Z=anchor.z+arm.z,near={l:min(anchor.x,X),r:max(anchor.x,X),n:min(anchor.z,Z),s:max(anchor.z,Z)};
-  if(passageCells(near).length||nearEngn(near))for(const b of wallsIn(near.l,near.r,near.n,near.s)){
+  if(passageCells(near).length||nearEngn(near)||nearLindemann(near))for(const b of wallsIn(near.l,near.r,near.n,near.s)){
     const under=b.base+b.underside-.36;if(!b.whole||!(under>anchor.y))continue;
     const start=entersWall(b,anchor.x,anchor.z,arm.x,arm.z,.1);if(start>=1)continue;
     cap=min(cap,(under-anchor.y)/leavesWall(b,anchor.x,anchor.z,arm.x,arm.z,start,.1));

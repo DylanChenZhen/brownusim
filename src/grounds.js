@@ -74,10 +74,10 @@ function layKerbs(){
 // ---------- Low walls and hedges of the map, one straight piece at a time.
 const wallStuff={brick:['#9a4f3f','brick','#cfc4b2'],stone:['#a59c90','rubble','#c9c0b1'],pale:['#b9ae9f','concrete','#d2c8b8']};
 // Brown's quads have brick walls with a stone cap; the science blocks concrete; the old streets rough stone.
-const stuffAt=(x,z)=>x>245&&x<345&&z>-110&&z<-15||x>395&&z<-390||x<-420?'pale':onCampus(x,z)&&!(x<30&&z>90)?'brick':'stone';
-function gardenWall(a,b,h,half,roofs){
+const stuffAt=(x,z)=>x>120&&x<231&&z>270&&z<380?'brick':x>245&&x<345&&z>-110&&z<-15||x>395&&z<-390||x<-420?'pale':onCampus(x,z)&&!(x<30&&z>90)?'brick':'stone';
+function gardenWall(a,b,h,half,roofs,stuff=wallStuff[stuffAt(a[0],a[1])]){
   const l=hypot(b[0]-a[0],b[1]-a[1]);if(l<.05)return;
-  const [color,skin,cap]=wallStuff[stuffAt(a[0],a[1])],set=hallSurface(a[0],a[1]),ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,ga=elevation(...a),gb=elevation(...b);
+  const [color,skin,cap]=stuff,set=hallSurface(a[0],a[1]),ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,ga=elevation(...a),gb=elevation(...b);
   const P=(p,v,y)=>[p[0]-uz*v,y,p[1]+ux*v];
   // hallFace takes [x, y, z, along, up]: the courses follow the slope of the street.
   const side=s=>{const q=[[...P(a,s*half,ga-.3),0,-.3],[...P(b,s*half,gb-.3),l,-.3],[...P(b,s*half,gb+h-.1),l,h-.1],[...P(a,s*half,ga+h-.1),0,h-.1]];hallFace(set,s>0?q:q.reverse(),color,wallKinds[skin])};
@@ -117,6 +117,19 @@ const domes=[0,1,2,3,4,5].map(v=>{
   }
   return list;
 });
+// Arborvitae clipped to rounded cones, shoulder to shoulder before the terraces of Hughes Court, and the low box hedges beside them,
+// where the photographs from the air of 2025 and 2026 show them: [x, z, X, Z, height, and half the width of a box hedge].
+const quadHedges=[[76.6,121.3,76.6,127.4,1.9],[76.5,146.9,76.5,159.4,1.9],[86.7,125.85,88.3,125.85,1.7],[91.4,125.85,97.8,125.85,1.8],[88,150.35,92.6,150.35,1.8],[93.9,150.35,93.9,150.35,1.7],[97.4,150.35,99.2,150.35,1.8],
+  [132.4,125.05,139.4,125.05,.85,.36],[132.6,149.35,134.1,149.35,1.15,.55],[218.6,119.7,225,119.7,1.5],[42.2,224.6,60.6,225.6,.95,.42],[-53.4,159.1,-40.2,159.1,1.3,.6]];
+function plantQuadHedges(){
+  const r=penRandom(1952);
+  for(const [x,z,X,Z,h,half] of quadHedges){
+    const l=hypot(X-x,Z-z),n=round(l/.88),set=surface(chunkAt((x+X)/2,(z+Z)/2),'door'),w=half??.38,q=oblong(axes((x+X)/2,(z+Z)/2,l?(X-x)/l:1,l?(Z-z)/l:0),-l/2-(half?0:.35),l/2+(half?0:.35),-w,w),g=lowestAt(q);
+    if(half)clippedHedge(set,[x,z],[X,Z],h,half,r);
+    else for(let i=0;i<=n;i++){const u=lerp(x,X,n?i/n:0),v=lerp(z,Z,n?i/n:0),y=elevation(u,v),k=h*(.92+r()*.16),c=['#4f7034','#5a7d3a','#47662f'][r()*3|0];lathe(set,u,v,[[.34,y-.05],[.47,y+k*.3],[.41,y+k*.68],[.2,y+k*.93],[0,y+k]],7,[c,'#5f8440','#43602c'])}
+    solidPart(q,g-.2,h+.2);
+  }
+}
 function bush(set,x,z,w,h,color,r=bedRandom,plain=0){
   const y=elevation(x,z)+h*.42,a=r()*TAU,c=cos(a),s=sin(a);quadTint.set(color).multiplyScalar(.9+r()*.2);
   const {r:R,g:G,b:B}=quadTint;
@@ -162,7 +175,7 @@ const pavedSpot=(x,z)=>inSquare(pavedBoxes,x,z).some(c=>insidePolygon(c.p,x,z));
 // Whether a shrub `r` wide may stand here: off the walks, the streets and what is paved, and clear of walls and doors.
 const inPassage=(x,z,r)=>passages.some(p=>x>p.l0-r-2&&x<p.r0+r+2&&z>p.n0-r-2&&z<p.s0+r+2&&p.along(x,z)>-r-1.5&&p.along(x,z)<p.l+r+1.5&&abs(p.across(x,z))<p.half+r);
 function bedRoom(x,z,r,wall){
-  if(inPassage(x,z,r)||leftFree(x,z,r)||wayGap(x,z)<r+.25||wetCell(x,z)||pavedSpot(x,z))return false;
+  if(inPassage(x,z,r)||leftFree(x,z,r)||wayGap(x,z)<r+.25||wetCell(x,z)||pavedSpot(x,z)||terraces.some(t=>t.look==='edged'&&x>t.l-r&&x<t.r+r&&z>t.n-r&&z<t.s+r))return false;
   for(const b of wallsAt(x,z))if(b.h>.05&&touching(b,x,z,b===wall?.25:r*.8))return false;
   return true;
 }
@@ -219,11 +232,22 @@ function evergreen(x,z,h,r=bedRandom,color=null){
   block(x,z,.5,.5,h*.8).trunk=true;
 }
 // Lawns that stay open: the greens, whose trees are on the map, the middles of the quads, and slopes with a view.
-const openLawns=[[-40,34,-54,94],[-108,-60,-84,86],[92,204,-16,20],[74,152,124,152],[86,116,-414,-346],[424,502,-504,-420],[334,390,-34,40],[-350,-286,-190,-138],[-330,-276,-300,-232],[-420,-366,-215,-150]];
+const openLawns=[[41,75,224,242],[-40,34,-54,94],[-108,-60,-84,86],[92,204,-16,20],[74,152,124,152],[86,116,-414,-346],[424,502,-504,-420],[334,390,-34,40],[-350,-286,-190,-138],[-330,-276,-300,-232],[-420,-366,-215,-150],[402,433,-484,-430],[344,428,-370,-326]];
+// The middles of the Ittleson Quadrangle, Pembroke Field and the lawn west of the fitness center, where photographs from the air of 2022 and 2026 show no
+// trees at all: the map's guesses don't grow there either.
+const bareLawns=[[452,-497,470,-500.5,484,-494,489,-484,490,-458,486,-443,476,-434,462,-433,447,-438.5,443.5,-455,442.5,-480],[344,-370,412,-370,431,-327,344,-327],[434,-412,452,-415,455,-379,440,-379,436,-392]],onBareLawn=(x,z)=>x>340&&x<492&&z>-502&&z<-326&&bareLawns.some(q=>insidePolygon(q,x,z));
+// The rows of trees round the Ittleson Quadrangle, as in photographs from the air.
+function plantNelsonLawn(){
+  for(const [x,z,size,color] of [[401.2,-476.5,.62,5],[404.8,-467.6,.66,2],[408.2,-458.8,.6,6],[415.2,-441.2,.64,1],[418.8,-432.4,.62,2],[422.4,-483.6,.54,2],[424.6,-474.6,.6,5],[428.2,-466,.62,6],[431.6,-457.4,.58,2],[427.4,-436.6,.66,5],[440.6,-486.9,.6,1],[438.9,-478.9,.55,3],[439,-470.1,.62,0],[440.2,-462.1,.6,5],[441,-454,.64,6]
+    ,[465.6,-502.4,.62,2],[473.8,-501,.6,1],[481.5,-497.6,.66,3],[487.6,-491.5,.6,0],[491.6,-475.8,.62,5],[493,-467.7,.58,6],[499.4,-530,.8,2],[504.6,-526,.74,1],[499.6,-515,.78,3],[505.4,-512,.72,0],[500.3,-499,.7,5],[507.2,-502,.74,6]
+    ,[501.6,-485.5,.76,2],[508.6,-481,.7,1],[503.6,-475.6,.68,3],[510,-472,.72,0],[511,-462.6,.66,5],[504.6,-456.4,.7,6],[473.3,-511.3,.6,2],[482.2,-513,.62,1],[485,-521.5,.6,3],[489.8,-512,.64,0],[488,-504.6,.55,5],[471.6,-526.4,.6,6],[465,-520.6,.66,2],[497.6,-433.6,.62,1],[442,-375.4,.6,3],[445.6,-375.8,.6,0]]){
+    if(isBlocked(x,z,.8)||wayGap(x,z)<.75)continue;trees.push({x,z,r:size*4.5});block(x,z,size*.7,size*.7,6*size).trunk=true;forest.push({x,z,size,color,kind:2,turn:x*7%TAU,tint:.96+z%5*.02});
+  }
+}
 const infill={trees:0,evergreens:0};
 function plantInfill(){
   const r=penRandom(2026),step=11,old=new Map(),key=(x,z)=>floor(x/16)*4096+floor(z/16),mark=(x,z)=>{const k=key(x,z);if(!old.has(k))old.set(k,[]);old.get(k).push(x,z)};
-  for(const t of trees)mark(t.x,t.z);
+  plantNelsonLawn();for(const t of trees)mark(t.x,t.z);
   const alone=(x,z,d)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=old.get(key(x+i*16,z+j*16));if(l)for(let k=0;k<l.length;k+=2)if((l[k]-x)**2+(l[k+1]-z)**2<d*d)return false}return true};
   const clearOf=(x,z,d)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const b of wallsAt(x+i*d,z+j*d))if(b.h>.8&&touching(b,x,z,d))return false;return true};
   for(let x=-326;x<556;x+=step)for(let z=-516;z<466;z+=step){
@@ -249,6 +273,7 @@ function groundLine(a,b,w,color,lift=.07){
     for(const [u,v,k] of [[x,z,1],[X,Z,1],[X,Z,-1],[x,z,1],[X,Z,-1],[x,z,-1]])P(u+nx*k,v+nz*k);
   }
 }
+const onMap=(x,z)=>x>mapWest+3&&x<mapEast-3&&z>mapNorth+3&&z<mapSouth-3;
 function markBays(){
   for(const a of covers){
     if(a.k!=='k'||a.holes.length)continue;const f=fitBox(a.p);if(!f||f.size<90)continue;
@@ -256,7 +281,7 @@ function markBays(){
     let {a:l,b:r,c:n,d:s,cx,cz}=f;if(r-l<s-n){[l,r,n,s]=[n,s,-r,-l];[cx,cz]=[-cz,cx]}
     const at=(u,v)=>[u*cx-v*cz,u*cz+v*cx],inside=(u,v)=>insidePolygon(a.p,...at(u,v));
     for(let v=n+2.7,row=0;v<s-2.3;v+=row++%2?5.1:11.3)for(let u=l+1.9-1.375;u<r-.4;u+=2.75){
-      if(!inside(u,v-2.4)||!inside(u,v+2.4)||wayGap(...at(u,v),k=>k==='v'||typeof k==='object')<.6)continue;
+      if(!inside(u,v-2.4)||!inside(u,v+2.4)||wayGap(...at(u,v),k=>k!=='x')<.6||!onMap(...at(u,v)))continue;
       groundLine(at(u,v-2.45),at(u,v+2.45),.11,'#d9d4c8',.066);
     }
   }

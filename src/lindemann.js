@@ -1,6 +1,6 @@
 // The Main Hall can change from a concert hall to a flat floor. Here the
 // floor lifts, balconies and acoustic curtains move on a compressed time scale.
-interiors.lindemann={door:{x:100.6,z:-193.4},loc:'lindemann',name:'The Lindemann',icon:'music',
+interiors.lindemann={door:{x:123.4,z:-225.9,y:5.5},also:[{x:122,z:-206.5,y:1.9}],loc:'lindemann',name:'The Lindemann',icon:'music',
   subtitle:'Concert hall · 1 / 5',action:'Next · Recital hall',width:15,depth:21,height:17.5,
   build:buildLindemann,inspect:changeStage};
 const hallModes=[

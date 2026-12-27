@@ -122,7 +122,9 @@ steps="""()=>{
     const near=Math.hypot(player.x-d.x,player.z-d.z);
     // The top step in front of the door, .3 m up at a plain house and higher at the old halls.
     const top=groundHeight(d.x+d.dx*near,d.z+d.dz*near,.2,3);
-    if(near>1.6||top<.25||player.y<top-.08)failures.push([Math.round(d.x),Math.round(d.z),+near.toFixed(2),+player.y.toFixed(2),+top.toFixed(2)]);
+    // Photographs show walks that climb to these two, Rhode Island Hall and Friedman Hall, without a step at the door.
+    const level=[[-45,73],[44,40]].some(([x,z])=>Math.hypot(d.x-x,d.z-z)<1.5);
+    if(near>1.6||(level?top>.25:top<.25)||player.y<top-.08)failures.push([Math.round(d.x),Math.round(d.z),+near.toFixed(2),+player.y.toFixed(2),+top.toFixed(2)]);
   }
   // Faunce's broad steps and Sayles' porch, straight up from the Main Green.
   const {models}=campusData,F=models["Stephen Robert '62 Campus Center"],S=models['Sayles Hall'];

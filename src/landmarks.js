@@ -21,10 +21,10 @@ function stepped(half,parts,back=parts){
   return [...line(parts,1),...line(back,-1)];
 }
 // Steps of stone up to a door, `y` high, with an iron rail on either side.
-function stoop(g,w,y,n,run=.36,color='#b9ad9c'){
+function stoop(g,w,y,n,run=.36,color='#b9ad9c',other='#c6bbaa',rails=true){
   n=max(n,Math.ceil(y/.185));markDoor(g,w,(n-1)*run+.9,y);
-  for(let i=0;i<n;i++)solidTurned(box(g,i%2?color:'#c6bbaa',0,(i+.5)*y/n,((n-i-1)*run+.9)/2,w,y/n,(n-i-1)*run+.9)).step=true;
-  for(const s of [-1,1]){
+  for(let i=0;i<n;i++)solidTurned(box(g,i%2?color:other,0,(i+.5)*y/n,((n-i-1)*run+.9)/2,w,y/n,(n-i-1)*run+.9)).step=true;
+  if(rails)for(const s of [-1,1]){
     const x=s*(w/2-.12),end=(n-1)*run+.8;rod(g,iron,[x,y+.86,.7],[x,y/n+.86,end],.035);
     for(const [z,h] of [[.7,y],[end,y/n]])box(g,iron,x,h+.42,z,.06,.86,.06);
   }
@@ -56,13 +56,13 @@ function university(){
   const g=building(-42,0,45,14,18,PI/2),white='#e9e2d3';
   block(-42,0,5.4,5.4,27.4);
   for(const s of [-1,1])block(-42+s*7.44,0,.9,10.1,14.3);
-  dress(g,{base:.75,H:[3.55,3.45,3.35,2.75],c:'#7c5140',t:white,win:['segment','segment','sash'],pane:{segment:{w:1.3,h:2.15,sill:.6},sash:{w:1.25,h:1.4,sill:.75}},bay:2.45,side:({l})=>l<2?{win:'none'}:l>12&&l<15?{count:4}:l<11?{count:3}:null,
-    belt:[1,2,3],beltColor:'#6a4638',baseColor:'#8f8577',cor:'dentil',corDeep:.55,roof:'hip',limit:1,pitch:.5,rc:'#55565c',walk:white,chim:[[-.35,.18],[-.13,.18],[.13,.18],[.35,.18],[-.35,-.18],[.35,-.18]],chimW:2,
+  dress(g,{base:.75,H:[3.55,3.45,3.35,2.75],c:'#775044',t:white,win:['segment','segment','sash'],pane:{segment:{w:1.3,h:2.15,sill:.6},sash:{w:1.25,h:1.4,sill:.75}},bay:2.45,side:({l})=>l<2?{win:'none'}:l>12&&l<15?{count:4}:l<11?{count:3}:null,
+    belt:[1,2,3],beltColor:'#6a4638',baseColor:'#88827a',baseWall:'rubble',cor:'dentil',corDeep:.55,roof:'hip',limit:1,pitch:.5,rc:'#55565c',walk:white,chim:[[-.35,.18],[-.13,.18],[.13,.18],[.35,.18],[-.35,-.18],[.35,-.18]],chimW:2,
     extra:h=>{for(const at of [h.front,rearOf(h,15.8)])frontGable(h,at,{w:10.4,pitch:.42,deep:7.5,ww:1.5,wh:1.5,sill:.35})}},
     stepped(22.5,[[5.05,7],[-5.05,7.9],[-22.5,7]]));
   for(const s of [0,1]){
     const f=group(g,0,0,0,s*PI);
-    for(const [x,z] of [[-11.29,7],[0,7.9],[11.29,7]]){const d=group(f,x,0,z);stoop(d,x?2.9:3.6,.75,4,x?.34:.4);portal(d,.75,{w:x?1.45:1.8,h:x?2.35:2.6,leaf:'#25484a',frame:white,light:.45})}
+    for(const [x,z] of [[-11.29,7],[0,7.9],[11.29,7]]){const d=group(f,x,0,z);stoop(d,x?2.2:2.6,.75,4,x?.34:.4,'#76594d','#856659',!!x);portal(d,.75,{w:x?1.45:1.8,h:x?2.35:2.6,leaf:'#25484a',frame:white,light:.45})}
   }
   // Octagonal lantern, bell and weather vane.
   box(g,white,0,17.3,0,4.7,1.3,4.7);box(g,roof,0,18,0,5,.2,5);
@@ -77,47 +77,58 @@ function university(){
   cyl(seat,iron,0,28.43,0,.06,2.25);ball(seat,'#ffc352',0,27.68,0,.26);
   box(seat,'#d89d3d',0,29,0,1.74,.1,.1);box(seat,'#e8a83c',.74,29,0,.42,.4,.07);
 }
-// Sayles Hall, 1881: pale granite with brown sandstone round every arch, a square tower and a long hall behind it.
+// Sayles Hall, 1881: rose granite with dark brown sandstone round every arch, a square tower and a long hall behind it.
 function sayles(){
-  const granite='#c7c0ae',sand='#8d6e57',slate='#666a70';
+  const granite='#bda389',sand='#6b4a3a',slate='#6f757a',rose='#a67f7b';
   const g=building(39,0,23,14,18,-PI/2),nave=building(59.7,.2,17.4,27.4,17,-PI/2);
   block(30.2,0,4.4,10.4,21.5);
-  const look={base:1.4,w:'ashlar',c:granite,t:sand,baseColor:'#97897a',baseWall:'ashlar',rc:slate,quoin:true,cellar:0};
+  const look={base:1.4,w:'ashlar',c:granite,t:sand,baseColor:'#8d7364',baseWall:'ashlar',rc:slate,quoin:true,cellar:0};
   dress(g,{...look,H:[4.9,4.9],win:['arch','arch'],pane:{arch:{w:1.5,h:3,sill:.8}},bay:3.1,belt:[1],cor:'bracket',gap:.8,corDeep:.5,roof:'hip',pitch:.86,limit:1,
     side:({front,l})=>front?{count:7}:l>20?{win:'none'}:{count:4},
     extra:h=>{
+      roseSlate(h,slate,rose);
       for(const s of [-1,1]){
-        frontGable(h,(u,v)=>h.front(u+s*8.3,v),{w:4.6,pitch:.95,up:1.7,deep:5,win:'arch',ww:1.5,wh:1.8,sill:.1});
+        frontGable(h,(u,v)=>h.front(u+s*8.3,v),{w:4.6,pitch:.95,up:1.7,deep:5,win:0,c:sand});
+        wallPatch(h,h.front,s*8.3-2.2,s*8.3+2.2,h.top-.1,h.top+1.75,{win:'one',n:2,w:.95,h:1.7,sill:.1,c:sand});
+        // Three windows in a row upstairs.
+        wallPatch(h,h.front,s*8.32-2.65,s*8.32+2.65,h.levels[1]+.2,h.top-.5,{win:'arch',n:3,w:1.25,h:3,sill:.7});
         const q=[[2.3,.02],[-2.3,.02],[-2.3,-3],[2.3,-3]].map(([u,v])=>h.front(s*8.3-u,v));eachEdge(q,(a,b)=>hallWall(h.set,a,b,h.top-.1,h.top+1.75,granite,4,null));
       }
     }});
-  dress(nave,{...look,H:[8.9],win:['arch'],pane:{arch:{w:1.9,h:6.2,sill:1.2}},bay:3.9,cor:'plain',roof:'gable',pitch:.86,limit:1,gc:granite,gwin:0,side:({l})=>l<20?{win:'none'}:null});
+  dress(nave,{...look,H:[8.9],win:['arch'],pane:{arch:{w:1.9,h:6.2,sill:1.2}},bay:3.9,cor:'plain',roof:'gable',pitch:.86,limit:1,gc:granite,gwin:0,side:({l})=>l<20?{win:'none'}:null,extra:h=>roseSlate(h,slate,rose)});
   for(const s of [-1,1]){
     const side=group(nave,0,0,0,s*PI/2);
     for(let i=-3;i<3;i++){box(side,sand,(i+.5)*3.9,4.2,9,.7,8.4,.66);box(side,'#77594a',(i+.5)*3.9,8.5,8.94,.8,.3,.66).rotation.x=.5}
   }
   const rear=group(nave,0,0,0,PI);
-  // A round window over the back door.
-  cyl(rear,sand,0,12.1,13.75,2.1,.24,2.1,28).rotation.x=PI/2;cyl(rear,glass,0,12.1,13.86,1.7,.1,1.7,28).rotation.x=PI/2;
-  for(let i=0;i<4;i++)box(rear,sand,0,12.1,13.94,3.4,.1,.08).rotation.z=i*PI/4;
-  for(const x of [-5.4,5.4]){sash(rear,x,5,13.72,1.5,4,1,sand);arch(rear,sand,x,7,13.74,.82,.3,.24)}
+  // Towards Simmons Quad: a small round window under the gable, three tall round-headed ones side by side over the door, and a
+  // chimney on the point of the gable (photographs of 2021 and 2025).
+  cyl(rear,sand,0,14.5,13.75,1.35,.24,1.35,24).rotation.x=PI/2;cyl(rear,glass,0,14.5,13.86,.98,.1,.98,24).rotation.x=PI/2;
+  for(let i=0;i<4;i++)box(rear,sand,0,14.5,13.94,2,.09,.08).rotation.z=i*PI/4;
+  for(const [x,h] of [[0,5],[-2.75,3.5],[2.75,3.5]]){sash(rear,x,6.1+h/2,13.72,1.56,h,1,sand);cyl(rear,glass,x,6.1+h,13.84,.78,.05,.78,24).rotation.x=PI/2;arch(rear,sand,x,6.1+h,13.74,.8,.52,.26);for(const s of [-1,1])box(rear,sand,x+s*1.06,6.1+h/2,13.78,.5,h,.2)}
+  box(rear,sand,0,5.75,13.78,8.2,.36,.3);box(rear,granite,0,18.6,13.2,1.5,3.6,1.1);box(rear,sand,0,20.3,13.2,1.8,.4,1.4);box(rear,sand,0,18.2,13.2,1.7,.3,1.3);
+  for(const x of [-6,6])sash(rear,x,3.1,13.72,1.5,2,1,sand);
   const door=group(rear,0,0,13.7);stoop(door,3.8,1.4,7,.32);portal(door,1.4,{w:1.8,h:2.6,leaf:'#5a3527',frame:sand,head:'fan'});
   // The tower, with its deep arched door, a pair of windows, a row of five and a steep pyramid of slate.
   const t=group(g,0,0,7.5),W=10.45,top=17.4,face=3.25;
   facade(t,W,top,6.5,ashlar);
-  for(const [y,h,e] of [[.7,1.4,.3],[7.55,.36,.3],[12.1,.5,.24],[top-.35,.4,.5],[top+.05,.42,.95]])box(t,y<1?'#97897a':sand,0,y,0,W+e,h,6.5+e);
+  for(const [y,h,e] of [[.7,1.4,.3],[7.55,.36,.3],[12.1,.5,.24],[top-.35,.4,.5],[top+.05,.42,.95]])box(t,y<1?'#8d7364':sand,0,y,0,W+e,h,6.5+e);
   for(let i=0;i<13;i++)box(t,sand,(i-6)*.84,top-.62,face+.2,.3,.4,.5);
   for(const s of [-1,1])for(let y=1.9;y<top-1;y+=1.1)box(t,sand,s*(W/2-.36),y,face,.8,.56,.16);
   for(let j=-2;j<=2;j++){sash(t,j*1.36,14.05,face+.02,.92,2.9,1,sand);arch(t,sand,j*1.36,15.5,face+.04,.5,.32,.28)}
   for(const s of [-1,1]){sash(t,s*1.25,9.74,face+.02,1.4,2.12,1,sand);arch(t,sand,s*1.25,10.8,face+.04,.76,.42,.32)}
-  const way=group(t,0,0,face),deep=[['#6f5443',2.9,.62],['#8d6e57',2.34,.86],['#a5876c',1.86,1.06]];
+  const way=group(t,0,0,face),deep=[['#74503f',2.9,.62],['#8d5f4e',2.34,.86],['#9a6c5a',1.86,1.06]];
   for(const [c,r,z] of deep){arch(way,c,0,4.05,.02,r,.56,z);for(const s of [-1,1])box(way,c,s*(r+.28),2.5,z/2,.56,3.1,z)}
   box(way,sand,0,7.1,.5,7.6,.4,1.1);box(way,sand,0,6.8,.42,7.2,.3,.9);
-  plane(way,label('SAYLES  HALL','#4a372c','#c7c0ae',62),0,8.15,.05,5.6,.86);
+  plane(way,label('FILIO · PATER · POSVIT · MDCCCLXXX','#3a211a','#8d6351',46),0,12.1,.17,8,.46);
   box(way,'#2b1f1c',0,2.9,.06,3.8,3.6,.12);cyl(way,'#2b1f1c',0,4.05,.06,1.86,.12,1.86,28).rotation.x=PI/2;
-  for(const s of [-1,1]){box(way,'#5a3527',s*.83,2.5,.18,1.56,3.05,.12);for(const [y,h] of [[1.8,1],[3.1,1.2]])box(way,'#46281e',s*.83,y,.25,1.2,h,.04)}
-  fanlight(way,0,4.08,.14,1.66,'#5a3527',6);
-  hip(t,W+1.1,7.7,top+.26,6.6,.02,slate);cyl(t,'#c9a24a',0,top+7.6,0,.05,1.9);
+  for(const s of [-1,1]){box(way,'#2b2422',s*.83,2.5,.18,1.56,3.05,.12);for(const [y,h] of [[1.8,1],[3.1,1.2]])box(way,'#1c1716',s*.83,y,.25,1.2,h,.04)}
+  fanlight(way,0,4.08,.14,1.66,'#2b2422',6);
+  hip(t,W+1.1,7.7,top+.26,6.6,.02,slate);
+  // Bands of rose slate round the pyramid and along the roofs.
+  const ringOfSlate=group(t,0,top+.26,0);ringOfSlate.scale.x=(W+1.1)/7.7;
+  for(const [a,b] of [[.2,.38],[.56,.7]]){const r=k=>(1-k)*7.7/2*Math.SQRT2+.05;mesh(ringOfSlate,form('slateBand'+a,()=>new T.CylinderGeometry(r(b),r(a),(b-a)*6.6,4,1,true,PI/4)),rose,0,(a+b)/2*6.6,0)}
+  cyl(t,'#c9a24a',0,top+7.6,0,.05,1.9);
   // The flight ends short of the walk along the Green.
   markDoor(group(t,0,0,3.3),8.6,2.15,.96);
   for(let i=0;i<6;i++)blockMesh(box(t,i%2?'#c6bbaa':'#b9ad9c',0,i*.16+.08,3+(6-i)*.2,8.6,.16,(6-i)*.4+.1)).step=true;
@@ -165,12 +176,19 @@ function faunceArch(link,lime){
     mesh(f,shell('faunceRing',wide,rise,.62,.09,12),'#a8644a',0,spring,deep-.02);box(f,lime,0,spring+rise+.36,deep+.05,.5,.95,.2);
     mesh(f,shell('faunceRing',wide,rise,.62,.09,12),'#a8644a',0,spring,deep-end-.07);box(f,lime,0,spring+rise+.3,deep-end-.08,.44,.8,.12);
     for(const [y,h,e] of [[5.72,.26,.3],[10.3,.4,.36],[10.65,.3,.9]])box(f,lime,0,y,7.1,14.6,h,e);
-    for(const x of [-4.95,0,4.95])sash(f,x,8,7.12,1.45,2.1,1,lime);
+    for(const x of [-5.8,5.8])sash(f,x,8,7.12,1.3,2.1,1,lime);
+    // In the middle a gabled bay with a tall window of three lights, the middle one round-headed.
+    box(f,lime,0,5.86,7.25,8.9,.3,.5);box(f,lime,0,7.66,7.5,3.1,2.9,.14);cyl(f,lime,0,9.1,7.5,1.05,.14,1.05,24).rotation.x=PI/2;box(f,lime,0,10.2,7.56,.34,.6,.2);
+    box(f,glass,0,7.85,7.6,1.2,2.5,.06);cyl(f,glass,0,9.1,7.6,.6,.06,.6,20).rotation.x=PI/2;for(const x of [-1.12,1.12])box(f,glass,x,7.6,7.6,.42,2,.06);
+    for(const y of [7.2,7.85,8.5,9.12])box(f,lime,0,y,7.65,1.2,.05,.04);for(const x of [-.2,.2])box(f,lime,x,8.1,7.65,.05,3,.04);
+    for(const x of [-1,1]){const eave=box(f,lime,x*2.25,11.82,7.55,5.35,.34,.56);eave.rotation.z=-x*Math.atan(.56);box(f,lime,x*4.25,10.48,7.5,.9,.34,.62)}
     for(const x of [-5.05,5.05])sash(f,x,3.2,7.12,1.4,2.4,1,lime);
     // A balustrade along the flat roof over the arch.
-    box(f,lime,0,11.75,7.1,14.4,.16,.3);for(let i=-17;i<=17;i++)box(f,lime,i*.42,11.3,7.1,.16,.8,.16).castShadow=false;
-    for(const x of [-7,-2.4,2.4,7])box(f,lime,x,11.4,7.1,.5,1.1,.42);
+    for(const x of [-5.85,5.85])box(f,lime,x,11.75,7.1,2.7,.16,.3);for(let i=-17;i<=17;i++)if(abs(i)>10)box(f,lime,i*.42,11.3,7.1,.16,.8,.16).castShadow=false;
+    for(const x of [-7,-4.6,4.6,7])box(f,lime,x,11.4,7.1,.5,1.1,.42);
   }
+  const cross=form('faunceGable',()=>{const geo=new T.ExtrudeGeometry(new T.Shape([[-4.3,5.98],[4.3,5.98],[4.3,10.6],[0,13],[-4.3,10.6]].map(q=>new T.Vector2(...q))),{depth:14.9,bevelEnabled:false}),uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/4,uv.getY(i)/4);return geo});
+  mesh(link,cross,paintTexture(redTex),0,0,-7.45);for(const s of [-1,1])box(link,'#6b7076',s*2.32,11.98,0,5.4,.16,15.1).rotation.z=-s*Math.atan(.558);
   // Overhead, for heads, gliders and the camera.
   const over=block(link.position.x,link.position.z,half*2,deep*2,14);over.underside=spring+rise-.2;
   // The vault, brightest along its sides where the light comes from.
@@ -228,6 +246,27 @@ function faunceArch(link,lime){
   const door=group(w,2.45,0,D);markDoor(door,0,0);
   const solid=(u,v,W,D)=>block(link.position.x-half+v,link.position.z-u,D,W,3);solid(2.45,D/2,2.84,D);solid(4.02,.98,.2,.2);for(const [d,h] of [[1.3,.01],[1.75,-.28]]){const s=solid(3.65,d/2-.1,5,d);s.h=h;s.step=true}
 }
+// The terrace of Faunce towards the Main Green, paved with brick, with a broad flight between sloping blocks of granite in the
+// middle and a narrower one at each end. After photographs of 2021 and aerial photographs of 2026.
+function faunceTerrace(center,wood,lime){
+  const high=1.6,stone='#b7ae9f',brick='#a5604c',n=9,solid=(c,x0,x1,z0,z1,y0,y1)=>solidTurned(box(center,c,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,x1-x0,y1-y0,z1-z0));
+  for(const [x0,x1,z0,z1] of [[-9.8,10.3,6.7,10.75],[-6.1,6.75,10.75,13.05]]){solid(stone,x0,x1,z0,z1,-1.4,high-.03).step=true;solid(brick,x0+.3,x1-.3,z0,z1-.25,high-.2,high).step=true}
+  const flight=(x0,x1,z0,z1)=>{
+    const run=(z1-z0)/n,at=group(center,(x0+x1)/2,0,x0<0&&x1>0?9.7:7);markDoor(at,x1-x0,z1-at.position.z,high);
+    for(let i=1;i<n;i++)solid(i%2?'#c3bbab':'#b4ab9c',x0,x1,z0,z0+(n-i)*run,(i-1)*high/n,i*high/n).step=true;
+  };
+  flight(-4.9,5.6,13.05,16.9);flight(-9.5,-6.4,10.75,13.8);flight(6.95,9.9,10.75,13.8);
+  // Granite cheeks that slope down with the broad flight.
+  const cheek=form('faunceCheek',()=>new T.ExtrudeGeometry(new T.Shape([[0,-1.2],[4,-1.2],[4,.12],[0,1.68]].map(q=>new T.Vector2(...q))),{depth:.55,bevelEnabled:false}));
+  for(const x of [-5.45,5.6]){mesh(center,cheek,'#c0b8aa',x+.55,0,13.05).rotation.y=-PI/2;solid('#b7ae9f',x+.02,x+.53,13.06,15,-.5,.8)}
+  const rail=(list,low=true)=>{for(let i=0;i<list.length-1;i++){
+    const [a,b]=[list[i],list[i+1]],l=hypot(b[0]-a[0],b[2]-a[2]),m=max(1,round(l/1.3));for(const y of low?[.95,.5,.1]:[.9])rod(center,iron,[a[0],a[1]+y,a[2]],[b[0],b[1]+y,b[2]],.03).castShadow=false;
+    for(let j=0;j<=m;j++){const t=j/m;box(center,iron,lerp(a[0],b[0],t),lerp(a[1],b[1],t)+.47,lerp(a[2],b[2],t),.05,.95,.05)}
+  }};
+  rail([[-9.65,high,6.9],[-9.65,high,10.6]]);rail([[-6.25,high,10.75],[-5.95,high,12.9],[-5.2,high,12.9]]);rail([[6.6,high,10.75],[6.6,high,12.9],[5.9,high,12.9]]);rail([[10.15,high,6.9],[10.15,high,10.6]]);
+  const low=(x,z0,z1)=>rail([[x,high,z0],[x,.18,z1]],false);low(-3.6,13.2,16.6);low(4.3,13.2,16.6);for(const x of [-9.35,-6.55,7.1,9.75])low(x,10.9,13.6);
+  for(const k of [-1,1]){portal(group(center,k*8.9,0,6.7),high,{w:1.5,h:2.4,leaf:wood,frame:lime,head:'hood',light:.6});shieldRelief(center,k*6.05,6.6,9.63,.95)}
+}
 // Faunce, 1904: three storeys of brick on a granite basement, a gabled middle with a tall window over a balcony.
 function faunce(){
   // West: the student centre with its broad steps. An arched passage to Waterman Street divides it from the theatre.
@@ -240,18 +279,12 @@ function faunce(){
   for(const s of [-1,1]){
     const center=group(g,0,0,0,s===1?0:PI),a=group(center,0,0,7.9);
     // Shorter treads on the Waterman Street side keep the steps off the road.
-    const tread=s===1?.46:.24,wide=s===1?20.6:13.2;
+    const tread=.24,wide=13.2;
+    if(s===1){faunceTerrace(center,wood,lime);continue}
     markDoor(group(a,0,0,1.8),wide,1.39+8*tread,1.6);
     for(let j=0;j<9;j++){
       const depth=1.72+(8-j)*tread;
       blockMesh(box(a,j%2?'#c3bbab':'#b7ae9e',0,.089+j*.176,1.47+depth/2,wide,.179,depth)).step=true;
-    }
-    if(s===1)for(const k of [-1,1]){
-      // Landings in front of the doors to either side, level with the top step.
-      solidTurned(box(center,'#b7ae9e',k*8.6,.8,8.1,3.4,1.6,2.8)).step=true;
-      portal(group(center,k*8.9,0,6.7),1.6,{w:1.5,h:2.4,leaf:wood,frame:lime,head:'hood',light:.6});
-      shieldRelief(center,k*6.05,6.6,9.63,.95);
-      for(const x of [k*10.1,k*3.4]){rod(a,iron,[x,2.5,3.1],[x,1.1,3.1+8*tread],.04);for(const i of [0,4,8])box(a,iron,x,2.05-i*.176,3.1+i*tread,.06,.9,.06)}
     }
   }
   faunceArch(group(campus,31.2,0,-74.6),lime);

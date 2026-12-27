@@ -172,7 +172,7 @@ function sciencesTerrace(set,trim,T,X){
 // floor lies above Prospect Street and a storey above the moat around it: eleven steps up, and a ramp over the moat.
 function rockefellerLibrary(){
   const X=-161.2,Z=38.4,F=-3.5,low=-9.6,W=24.5,L=31.5,set=hallSurface(X,Z),trim=surface(chunkAt(-140,Z),'roof'),q=rect(X-W,X+W,Z-L,Z+L);
-  const quartz='#d6cfc0',pale='#cdc6b6',panel='#c6bfb0',aggregate='#b7af9f',glass='#2a3238',top=14.7,name='John D. Rockefeller Jr. Library',slits=kind=>({kind:'slit',trim:'#77756b',bay:2.6,w:.95,h:3,sill:.35,floor:3.6,tone:0,count:kind});
+  const quartz='#d0cdc6',pale='#c6c3bc',panel='#bfbcb5',aggregate='#aeaba4',glass='#2a3238',top=14.7,name='John D. Rockefeller Jr. Library',slits=kind=>({kind:'slit',trim:'#77756b',bay:2.6,w:.95,h:3,sill:.35,floor:3.6,tone:0,count:kind});
   // The entrance is cut 3.5 m into the front, wider at the front edge than at the glass.
   const front=axes(X+W,Z,0,-1),cut=[[12.2,0],[9.7,-3.5],[-9.7,-3.5],[-12.2,0]].map(([u,v])=>front(u,v)),plan=[q[0],q[1],...cut,q[2],q[3]];
   const wall=solidPoly(new Float32Array(plan.flat()),F+top-low,low);wall.name=name;footprints.push(wall);
@@ -267,8 +267,13 @@ function rockPlaza(set,trim,f,F){
   for(const [i,z] of [51.6,54.4,58.8,61.6].entries()){const it=furnish(i%2?'stand2':'stand',-125.7,z,PI/2,{y:level(z)-elevation(-125.7,z)});it.wall.base=level(z)-1;it.wall.h+=1}
   for(const [x,z] of [[-126.9,48.2],[-126.9,29.3]]){const y=level(z);lathe(trim,x,z,[[.3,y-.1],[.48,y+.5],[.54,y+.52],[.54,y+.62]],12,['#a8543b']);flatFace(trim,ringOf(x,z,.52,12),y+.58,'#4f3a2c');solidPart(ringOf(x,z,.54,8),y-1.3,1.9);planted(green,x,z,y+.55,()=>flowers(green,x,z,.62,'#c8312c',r))}
   // Shrubs down in the moat and on the bank to the north.
-  for(const [x,z,w,h] of [[-129,48.6,1,1.5],[-129.2,50.4,1.1,1.8],[-129,53,.9,1.1],[-131.8,65.8,1.1,1.4],[-130,66.4,.9,1],[-130.8,26,1,1.4],[-129,27,.9,1.1],[-133.4,20,1,1.2],[-126.6,24,.9,1],[-124.6,23.4,.8,.9]])if(!isBlocked(x,z,.5))bush(green,x,z,w,h,['#4d7038','#5d8240','#46683a'][floor(r()*3)],r);
-  drape(rect(-136.7,-128,13,south).flat(),'street','#b9b0a0',.03);kept.push([-124,38.4,6],[-131,38.4,8]);
+  for(const [x,z,w,h] of [[-129,48.6,1,1.5],[-129.2,50.4,1.1,1.8],[-129,53,.9,1.1],[-131.8,65.8,1.1,1.4],[-130,66.4,.9,1],[-133.4,20,1,1.2],
+    // The forsythia on both sides of the ramp, and low evergreens at its foot (photograph of April 2021, aerial of March 2026).
+    [-133.6,29,1.2,2],[-131.6,27.4,1.4,2.3],[-129.4,27,1.4,2.2],[-129,24.4,1.2,1.8],[-133.8,22.8,1.2,1.9],[-131.4,20.6,1.2,1.7],[-126.4,24.6,1,.8],[-124.4,24.8,1,.7],[-122.8,22.4,.9,.6],[-125.4,22,.9,.6]])if(!isBlocked(x,z,.5))bush(green,x,z,w,h,['#4d7038','#5d8240','#46683a'][floor(r()*3)],r);
+  drape(rect(-136.7,-128,13,south).flat(),'street','#b9b0a0',.03);
+  // The great beech north of the ramp stands in bare earth, not in a lawn.
+  drape([-128,2.6,-122.2,2.6,-121.5,8,-121.5,28.3,-128,28.3],'street','#75563f',.024);trees.push({x:-125.7,z:14.2,r:5.6});block(-125.7,14.2,1.02,1.02,7.5).trunk=true;forest.push({x:-125.7,z:14.2,size:1.25,color:4,kind:1,turn:1,tint:1});
+kept.push([-124,38.4,6],[-131,38.4,8]);
 }
 
 // ---------- The John Hay Library, 1910, by Shepley, Rutan and Coolidge
@@ -277,7 +282,7 @@ function rockPlaza(set,trim,f,F){
 function johnHay(){
   const g=building(-128,-32,39,31,15.7,PI/2),marble='#d3cfc5',edge='#ddd9cf',copper='#b3bdae';
   dress(g,{base:2.1,H:[6.9,4.5],w:'ashlar',c:marble,t:edge,wt:'#8f8f88',baseColor:'#c6c1b5',baseWall:'ashlar',baseBand:0,win:['factory','many'],pane:{factory:{w:2,h:4.3,sill:1.35},many:{w:1.8,h:2,sill:.95}},bay:5.5,
-    roof:'flat',par:1.7,parColor:marble,corDrop:1.75,cor:'mod',corDeep:1.05,ct:copper,cope:edge,rc:'#8f8a80',cellar:0,side:({nx})=>nx<-.8?{count:5}:{count:7},
+    roof:'flat',par:1.7,parColor:marble,corDrop:1.75,cor:'mod',corDeep:1.05,ct:copper,cope:edge,rc:'#dadad5',cellar:0,side:({nx})=>nx<-.8?{count:5}:{count:7},
     extra:h=>{
       const T=h.trimSet,F=h.floor,at=h.front,o=(a,b,c,e,lo,hi,col=edge)=>prism(T,oblong(at,a,b,c,e),F+lo,F+hi,col);
       moulding(T,h.q,F+.98,F+1.16,.12,edge);
@@ -301,7 +306,7 @@ function johnHay(){
       // Iron lanterns on either side.
       for(const s of [-1,1]){const [x,z]=at(s*2.75,.5);prism(T,oblong(axes(x,z),-.05,.05,-.05,.05),F+2.45,F+2.55,'#26312c');o(s*2.75-.05,s*2.75+.05,0,.5,2.5,2.58,'#26312c');lathe(T,x,z,[[.1,F+1.7],[.22,F+2.3]],6,['#e9d9a6','#cdbd8c']);lathe(T,x,z,[[.27,F+2.3],[.05,F+2.52]],6,['#26312c'])}
       const [x,z]=at(0,.35),sign=group(campus,x,0,z,PI/2);sign.userData.base=F;sheetPlane(sign,sheetFace(320,120,(c,w,H)=>{c.fillStyle='#ddd9cf';c.fillRect(0,0,w,H);c.fillStyle='#5b564c';c.textAlign='center';c.font='bold 46px Georgia,serif';c.fillText('JOHN HAY',w/2,52);c.fillText('LIBRARY',w/2,104)}),0,3.93,.01,2.1,.8);
-      roofBox(h,{v:-16,w:22,d:14,h:1.6,c:'#8b9a96',wall:'seam'});hayGrounds(h.set,T,F,urn);
+      roofBox(h,{at:[-144.5,-27.3],w:14.2,d:4.2,h:.5,cap:1.1,c:'#8f9794',wall:'seam',rc:'#66716e'});for(const [x,z] of [[-156,-24.6],[-149,-24],[-140,-24],[-134.5,-24.4],[-133,-43]])prism(T,ringOf(x,z,.55,6),h.top+1.4,h.top+2.7,'#8a8c8a');hayGrounds(h.set,T,F,urn);
     }});
   const back=group(g,0,0,0,PI),out=group(back,0,0,15.5);stoop(out,4,1.1,5);portal(out,1.1,{w:1.8,h:2.5,leaf:'#4b3a2c',frame:edge});
 }
@@ -374,20 +379,30 @@ function johnCarterBrown(){
   };
   // Hooded stone frames round the windows of the low corner rooms.
   const hood=(a,y)=>{prism(T,oblong(a,-1.15,1.15,0,.42),F+y,F+y+.2,pale);for(const s of [-1,1]){prism(T,oblong(a,s*.93-.12,s*.93+.12,0,.3),F+y-.55,F+y,pale);prism(T,oblong(a,s*.9-.13,s*.9+.13,0,.1),F+1.3,F+y,pale)}prism(T,oblong(a,-1.1,1.1,0,.2),F+1.2,F+1.38,pale)};
-  for(const s of [-1,1]){
-    const q=s<0?rect(39.5,46.2,Z-10.3,Z-6.2):rect(39.5,46.2,Z+6.2,Z+10.3);
-    mass(q,6.2,{[s<0?0:2]:1,3:1},[1.35,3,1.5]);capRoof(set,q,F+6.15,'#8f8a80');part(q,6.2);
-    hood(axes(39.5,Z+s*8.25,0,1),4.85);hood(axes(42.85,Z+s*10.3,s,0),4.85);
+  // Two halls that cross under tiles, and in the corners between them four low rooms with dark flat roofs, as the air shows them.
+  const S_=12.3,A=6,R=2.72;
+  for(const s of [-1,1])for(const [x,X] of [[40.4,46.6],[58.6,64.6]]){
+    const q=s<0?rect(x,X,Z-11.2,Z-A):rect(x,X,Z+A,Z+11.2),west=x<50;
+    mass(q,6.2,{[s<0?0:2]:1,[west?3:1]:west?1:0},[1.35,3,1.5]);capRoof(set,q,F+6.15,'#55575a');part(q,6.2);
+    if(west)hood(axes(x,Z+s*8.6,0,1),4.85);hood(axes((x+X)/2,Z+s*11.2,s,0),4.85);
   }
-  const body=rect(46,62.9,Z-10.3,Z+10.3);mass(body,E-F,{0:3,2:3},[1.9,4.6,1.5]);hippedRoof(set,45.6,63.3,Z-10.7,Z+10.7,E,3.7,tile);part(body,E-F+1.6);
+  const nave=rect(46.6,58.6,Z-S_,Z+S_),arm=rect(58.6,66.4,Z-A,Z+A);mass(nave,E-F,{0:1,2:1},[2.1,4.6,1.5]);mass(arm,E-F,{});part(nave,E-F+1.2);part(arm,E-F+1);
+  hippedRoof(set,46.2,59,Z-S_-.4,Z+S_+.4,E,R,tile);hippedRoof(set,47.4,66.8,Z-A-.4,Z+A+.4,E,R,tile);chimney(set,T,60.3,Z,0,1,E+1.6,E+3.7,1.7,1.2,'#c9c0ae',pale);
   for(const s of [-1,1]){
-    const side=axes(54.45,Z+s*10.3,s,0);
-    for(let k=-1;k<3;k++)for(const d of [-.45,.45]){const u=(k-.5)*5.63+d+(k<0?.5:k>1?-.5:0);prism(T,oblong(side,u-.32,u+.32,0,.16),F+.12,E-1.05,pale)}
-    for(let u=-8.4;u<8.6;u+=.62)palmette(T,side,u,.38,E,.42);
-    const front=axes(46,Z,0,1);for(let u=6.7;u<10.6;u+=.62)palmette(T,front,s*u,.38,E,.42);
+    const side=axes(52.6,Z+s*S_,s,0),front=axes(46.6,Z,0,1),rear=axes(58.6,Z,0,-1),flank=axes(62.6,Z+s*A,s,0),end=axes(66.4,Z,0,-1);
+    for(const u of [-5.6,-4.7,-3.2,-1.55,1.55,3.2,4.7,5.6])prism(T,oblong(side,u-.32,u+.32,0,.16),F+.12,E-1.05,pale);
+    for(const u of [-2.4,2.4])wallPanel(T,side(u+.42,0),side(u-.42,0),F+1.6,F+5.9,dark,.06);
+    for(let u=-5.6;u<5.9;u+=.62)palmette(T,side,u,.38,E,.42);for(let u=6.7;u<12.4;u+=.62){palmette(T,front,s*u,.38,E,.42);palmette(T,rear,s*u,.38,E,.42)}
+    for(let u=-3.4;u<3.8;u+=.62)palmette(T,flank,u*s,.38,E,.42);for(let u=.4;u<6;u+=.62)palmette(T,end,s*u,.38,E,.42);
   }
-  // The Caspersen Building, in the same limestone under the same tiles.
-  const back=rect(62.9,81,60.8,86.2);mass(back,7.8,{0:3,1:4,2:3},[1.5,3.4,1.6]);hippedRoof(set,62.5,81.4,60.4,86.6,F+7.8,3.4,tile);part(back,9);
+  // A low link, then the Caspersen Building in the same limestone under the same tiles. Its end on George Street is a blank wall with words.
+  const link=rect(66.4,71.2,Z-4.8,Z+4.8);mass(link,5.4,{0:1,2:1},[1.3,2.6,1.3]);capRoof(set,link,F+5.35,'#b9b4a8');part(link,5.4);
+  const back=rect(71.2,81,60.4,85.8),C=9.2;mass(back,C,{0:2,1:4},[1.5,3.4,1.6]);hippedRoof(set,70.8,81.4,60,86.2,F+C,2.5,tile);part(back,C+1.2);
+  for(const [a,n] of [[axes(76.1,85.8,1,0),4.6],[axes(76.1,60.4,-1,0),4.6],[axes(81,73.1,0,-1),12.4],[axes(71.2,73.1,0,1),12.4]])for(let u=-n;u<=n+.1;u+=.62)palmette(T,a,u,.38,F+C,.42);
+  const south=axes(76.1,85.8,1,0),panel=(u,U,y,Y,v,c)=>wallPanel(T,south(U,0),south(u,0),F+y,F+Y,c,v);
+  for(const s of [-1,1])for(const u of [3.5,4.5])prism(T,oblong(south,s*u-.36,s*u+.36,0,.16),F+.12,F+C-1.05,pale);
+  panel(-2.3,2.3,1.9,6.9,.1,shade);panel(-2.15,2.15,2.05,6.75,.14,pale);panel(-1.7,1.7,2.5,6.3,.17,shade);panel(-3.4,-1.9,-2.4,-.4,.1,pale);panel(-3.2,-2.1,-2.4,-.6,.14,dark);
+  const words=group(campus,76.1,0,85.98,0);words.userData.base=F;sheetPlane(words,sheetFace(420,470,(c,w,h)=>{c.fillStyle='#ddd4c1';c.fillRect(0,0,w,h);c.fillStyle='#81786a';c.textAlign='center';c.font='46px Georgia,serif';['SPEAK','TO THE PAST','AND IT','SHALL TEACH','THEE'].forEach((t,i)=>c.fillText(t,w/2,108+i*72))}),0,4.4,0,3.3,3.7);
   const east=axes(81,73.4,0,-1);tread(T,oblong(east,-1.7,1.7,0,1.3),low,-1.9,pale);flight(T,east,-1.7,1.7,1.3,-1.9,elevation(83,73.4),{colors:['#beb6a6','#cfc7b6']});
   for(const [w,h,v,c] of [[1.25,3.5,.12,pale],[.92,3.05,.18,'#3d3029']])wallPanel(T,east(w,0),east(-w,0),-1.9,-1.9+h,c,v);wallPanel(T,east(.04,0),east(-.04,0),-1.9,.4,'#1f1a17',.2);wallPanel(T,east(.8,0),east(-.8,0),.5,1,'#33454f',.2);
   // ---------- The porch: a square pier on either side, and two fluted Ionic columns between them
@@ -414,7 +429,8 @@ function johnCarterBrown(){
     const a=s*6.2,q=(v,k)=>[a,v,k];skyTint.set(pale);
     const lo=E,face=p=>roofFace(T,s<0?p:[...p].reverse(),skyTint);
     face([P(a,2.45,lo),P(0,2.45,lo+2.2),P(0,2.45,lo+2.72),P(a,2.45,lo+.42)]);face([P(a,2,lo),P(0,2,lo+2.2),P(0,2.45,lo+2.2),P(a,2.45,lo)]);
-    slopeFace(set,s<0?[P(a,2.45,lo+.42),P(0,2.45,lo+2.72),P(0,-9,lo+2.72),P(a,-9,lo+.42)]:[P(a,-9,lo+.42),P(0,-9,lo+2.72),P(0,2.45,lo+2.72),P(a,2.45,lo+.42)],'#8d978f',wallKinds.seam);
+    slopeFace(set,s<0?[P(a,2.45,lo+.42),P(0,2.45,lo+2.72),P(0,.2,lo+2.72),P(a,.2,lo+.42)]:[P(a,.2,lo+.42),P(0,.2,lo+2.72),P(0,2.45,lo+2.72),P(a,2.45,lo+.42)],'#8d978f',wallKinds.seam);
+    slopeFace(set,s<0?[P(a,.2,lo+.42),P(0,.2,lo+2.72),P(0,-9,lo+2.72),P(a,-9,lo+.42)]:[P(a,-9,lo+.42),P(0,-9,lo+2.72),P(0,.2,lo+2.72),P(a,.2,lo+.42)],tile,wallKinds.roman);
     palmette(T,f,s*5.75,2.2,E+.5,.95,'#ddd4c1',true);for(const u of [6.35,6.75])palmette(T,f,s*u,2.1,E,.4);
     // Carved scrolls on either side of the shield.
     for(let k=0;k<4;k++){const r=.36-.06*k,c=s*(1+k*.72),y=E+.45+(3-k)*.09;for(const [m,v,col] of [[1,2.08,pale],[.62,2.1,'#a99f8b'],[.34,2.12,pale]])flatShape(T,f,Array.from({length:10},(_,i)=>[c+r*m*cos(i*TAU/10),y+r*m*sin(i*TAU/10)]),v,col)}

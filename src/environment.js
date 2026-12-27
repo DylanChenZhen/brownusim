@@ -277,7 +277,7 @@ function airMotion(){
   catchGame.tick();kickabout.tick();
   moveSky(t);
   if(!prefs.motion)return;
-  const sheltered=passageCells({l:player.x,r:player.x,n:player.z,s:player.z},24).length||nearEngn({l:player.x,r:player.x,n:player.z,s:player.z},24);
+  const sheltered=passageCells({l:player.x,r:player.x,n:player.z,s:player.z},24).length||nearEngn({l:player.x,r:player.x,n:player.z,s:player.z},24)||nearLindemann({l:player.x,r:player.x,n:player.z,s:player.z},24);
   for(const {mesh,list} of fallers){
     let n=0;
     for(const {x,y,z,rate,size} of list){

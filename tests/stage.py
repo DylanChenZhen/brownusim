@@ -42,7 +42,21 @@ def run(page, errors):
     assert js("sim.state.activity.room.mode===2&&sim.state.activity.room.stage.children.length===1")
     key('Escape')
     assert js("sim.state.near.id==='lindemann'&&!sim.state.activity")
-    js("sim.prefs.motion=false;sim.teleport(100.6,-193.4,0);sim.updateLocation()")
+    js("sim.prefs.motion=false;sim.teleport(134.4,-207.5,1.2);sim.updateLocation()")
+    # The way in faces the Walk, under the lobby: no door on Angell Street or on the ground behind the stair.
+    assert 'Enter' not in page.inner_text('#inspect')
+    js("sim.teleport(100.6,-193.4,0);sim.updateLocation()")
+    assert not js("sim.state.doorway")
+    js("sim.teleport(123.4,-228.9,0);sim.updateLocation()")
+    assert not js("sim.state.doorway")
+    # On foot from the Walk to the stair, up to its landing, and to the doors below.
+    for end,way in ((5.5,[(128.85,-212.8),(128.85,-226.2),(124,-226.3)]),(1.9,[(127,-207),(122.4,-206.5)])):
+        high=js("""way=>{const {player:p,state,keys}=sim;sim.teleport(134.4,-207.5,1.2);
+            for(const [x,z] of way){keys.add('KeyW');for(let i=0;i<600&&Math.hypot(p.x-x,p.z-z)>.4;i++){state.yaw=Math.atan2(p.x-x,p.z-z);sim.step(1/60)}keys.clear();if(Math.hypot(p.x-x,p.z-z)>.5)return null}
+            sim.step(.2);sim.updateLocation();return sim.elevation(p.x,p.z)+p.y}""",[list(q) for q in way])
+        assert high is not None and abs(high-end)<.2,(end,high)
+        assert 'Enter' in page.inner_text('#inspect')
+    js("sim.teleport(122.4,-206.5,0);sim.updateLocation()")
     assert 'Enter' in page.inner_text('#inspect')
     key('f')
     key('f')

@@ -20,7 +20,7 @@ const photoWalk=[
    bear:[-109,-3.8,east],eye:[-119.8,2.4,-3.8],look:[-101.9,3.9,-3.8],fov:47,light:4},
   {id:'lindemann',date:2023,when:'Opened',detail:'The silver façade',
    story:'The whole room can change around the performers. The main hall has five layouts, from a 530-seat concert hall to an immersive media cube.',
-   bear:[100.6,-191.6,0],eye:[111.5,2.66,-170.5],look:[100.6,9.2,-199.1],subject:[100.6,13,-197.6],fov:64,light:5}
+   bear:[134.4,-207.6,west],eye:[148.4,2.9,-202.4],look:[122.6,9.4,-212.4],subject:[120.8,13,-212.4],fov:64,light:5}
 ];
 const albumLights=[
   ['Fall',14],['Winter',13.4],['Spring',15.3],['Winter',19.6],['Summer',15.2],['Fall',17.45]

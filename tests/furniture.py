@@ -15,7 +15,7 @@ REAL = dict(
     lamp=4.5,         # measured against the bench beside it in a photograph of the Main Green, March 2025
     phone=2.9,        # tower phone, 9 to 9.5 ft
     bins=1.3,         # Bigbelly HC5, 49.8 in and its hopper's lid
-    basket=.95, hydrant=.78, mailbox=1.27, bollard=.97, stop=2.95, busstop=2.72, meter=1.47, signal=3.6, newsbox=1.2, notices=2.1, stand0=.88)
+    basket=.95, hydrant=.78, mailbox=1.27, bollard=.97, flexpost=.914, stop=2.95, busstop=2.72, meter=1.47, signal=3.6, newsbox=1.2, notices=2.1, stand0=.88)
 
 def run(page, errors):
     js = page.evaluate
@@ -38,7 +38,7 @@ def run(page, errors):
         onWay:loose.filter(i=>sim.onWay(i.x,i.z,.45)).map(i=>[i.k.name,i.x,i.z]),
         blocked:loose.filter(own).map(i=>[i.k.name,i.x,i.z]),
         // Poles and boxes at the kerb of a street belong on its pavement.
-        ways:f.items.filter(i=>i.k.wall&&!['lamp','bench','bollard','parasol','irontable','ironchair','busstop','stop','signal','meter','newsbox','planter','mailbox'].includes(i.k.name)&&sim.onWay(i.x,i.z,-.05)).map(i=>[i.k.name,i.x,i.z]),
+        ways:f.items.filter(i=>i.k.wall&&!['lamp','bench','bollard','parasol','irontable','ironchair','busstop','stop','signal','meter','newsbox','planter','mailbox','flexpost'].includes(i.k.name)&&sim.onWay(i.x,i.z,-.05)).map(i=>[i.k.name,i.x,i.z]),
         trunks:loose.filter(i=>forest.some(t=>d(t,i)<1.1)).length,
         ring:f.items.filter(i=>i.k.wall&&rings.some(([x,z,r])=>Math.hypot(i.x-x,i.z-z)<r)).map(i=>[i.k.name,i.x,i.z]),
         doors:f.items.filter(i=>!['lamp','bench','manhole'].includes(i.k.name)&&sim.doors.some(e=>d(e,i)<1)).map(i=>[i.k.name,i.x,i.z]),

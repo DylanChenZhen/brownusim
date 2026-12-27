@@ -31,10 +31,6 @@ function lowWing(hall,{q,h,c,wall,win='curtain',bay=2.4,t,rc,lid,cone,base,n=1})
 }
 const roundTower=(hall,o)=>cornerTower(hall,o),squareTower=(hall,o)=>cornerTower(hall,{n:4,...o});
 const fluePipes=(hall,list,h)=>{for(const [x,z] of list)lathe(hall.trimSet,x,z,[[.55,hall.reach-.4],[.55,hall.reach+h],[.42,hall.reach+h+.1]],7,['#bfc4c1'])};
-function smokestack(hall,[x,z],r,high){
-  const y=elevation(x,z);eachEdge(ringOf(x,z,r,10),(a,b)=>hallWall(hall.set,a,b,y,y+high*.5,'#94503b',1));taper(hall.trimSet,ringOf(x,z,r,10),y+high*.5,y+high,.78,'#8c4a37');
-  lathe(hall.trimSet,x,z,[[r*.9,y+high-1.4],[r*.95,y+high],[r*.6,y+high]],10,['#b9ab95']);skyWall(ringOf(x,z,r,8),hall.wall.base,y+high,hall.name);
-}
 // A gable that climbs in steps, with stone on every step, and the roof behind it.
 function steppedGable(hall,u,w,rise,color,stone,n=5){
   const {set,trimSet,front,top}=hall,o=(a,b)=>front(u+b,-a),box=(l,r,a,b,y,Y,c,kind)=>{const q=[front(u+l,-a),front(u+l,-b),front(u+r,-b),front(u+r,-a)].reverse();if(kind===undefined)prism(trimSet,q,y,Y,c);else eachEdge(q,(m,k)=>hallWall(set,m,k,y,Y,c,kind))};
@@ -126,12 +122,16 @@ function nelsonCenter(hall){
     prism(trimSet,[o(.3,u-1.5),o(.3,u+6.5),o(-9.6,u+6.5),o(-9.6,u-1.5)],reach+3.2,reach+3.55,'#c9cbc6');
   }
   skyWall([o(-.6,1),o(-.6,L-1),o(-9,L-1),o(-9,1)],wall.base,reach+3.5,hall.name);
+  // The side on Angell Street: a tall bay beside a dark panel, a slot of glass, and narrow windows in the stair tower.
+  const n=faceOf([240.7,-246.6],[249.4,-246.7]).at,dark={c:'#59616a',wall:'plain'},glass={win:'curtain',c:'#40565c',wall:'plain',t:'#3d4446',tone:4};
+  wallPatch(hall,n,1.4,4.7,low,high,{...glass,n:2,rows:2,v:.1});wallPatch(hall,n,4.7,6.1,low,high,{...dark,v:.1});wallPatch(hall,faceOf([249.4,-245.8],[250.7,-245.8]).at,.05,1.25,levels[0],top-.3,{...glass,n:1,rows:4});
+  const stair=faceOf([250.7,-246.7],[254.2,-246.8]).at;for(let i=0;i<3;i++)wallPatch(hall,stair,1.5,2.05,levels[i]+.9,levels[i+1]-.5,{...glass,win:'one',n:1});
   const g=group(campus,...[x-.12],0,(z0+z1)/2,-PI/2);g.userData.base=0;sheetPlane(g,sheetFace(900,56,letter('NELSON CENTER FOR ENTREPRENEURSHIP','#2f3335','#cbbfa6','Georgia,serif',40)),0,levels[3]-.7,.02,14,.9);
 }
 // Steep brick gables along every street front of a building, one in every other bay or so.
-function gableRow(hall,{gap=9,w=6.4,pitch=1.05,win='pair',least=9}={}){
+function gableRow(hall,{gap=9,w=6.4,pitch=1.05,win='pair',least=9,not}={}){
   eachEdge(hall.q,(a,b)=>{
-    const l=hypot(b[0]-a[0],b[1]-a[1]);if(l<least)return;const ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,n=max(1,round(l/gap));
+    const l=hypot(b[0]-a[0],b[1]-a[1]);if(l<least||not?.((b[1]-a[1])/l))return;const ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,n=max(1,round(l/gap));
     for(let k=0;k<n;k++){const m=(k+.5)*l/n,x=a[0]+ux*m,z=a[1]+uz*m;frontGable(hall,(u,v)=>[x+ux*u+uz*v,z+uz*u-ux*v],{w,pitch,deep:3,win,ww:1.8,wh:1.7,sill:.5})}
   });
 }
@@ -141,7 +141,7 @@ function hopkinsRoof(hall){
   capRoof(set,hall.q,top,'#6d675f');wingRoof(set,back,[-4.85,4.85,-.05,6.8],top,.85,o);wingRoof(set,(u,v)=>front(-1.3+v,-u),[4,12,-3.55,3.55],top,.8,o);
   for(const [u,w] of [[-.4,1.9],[3.9,1.1]]){const [x,z]=back(u,3.4);chimney(set,trimSet,x,z,spot.ux,spot.uz,top,top+4.1,w,.9,'#8d4f41')}
 }
-// The east half of the Graduate Center's terrace stands a storey above Thayer Street, with a stair up to it and a
+// The east half of the Graduate Center's terrace stands a storey above Thayer Street, with a round stair up to it and a
 // bridge to the doors of the tower on either hand. (The west half is level with the lawn: see tools/passages.py.)
 function gradTerrace(hall){
   const {set,trimSet,color}=hall,y=elevation(152,330)+.05,stone='#bdb4a5',at=axes(0,0),L=194.2,R=215.7,N=324.7,S=336.2,q=oblong(at,L,R,N,S),foot=min(...q.map(p=>elevation(...p)))-.5;
@@ -155,13 +155,66 @@ function gradTerrace(hall){
   const rail=(x,z,X,Z)=>{railings(trimSet,[[x,z],[X,Z]],y,.95,'#54504b',.5,3);const k=.09;solidPart(oblong(at,min(x,X)-k,max(x,X)+k,min(z,Z)-k,max(z,Z)+k),y,.95).underside=.01};
   for(const [n,s] of [[308.6,N],[S,349.2]])for(const x of [207.95,210.45])rail(x,n,x,s);
   const E=R-.15,T=N+.15,B=S-.15;
-  rail(L+.5,T,202.9,T);rail(205.3,T,207.95,T);rail(210.45,T,E,T);rail(E,T,E,B);rail(L+.5,B,207.95,B);rail(210.45,B,E,B);
-  // One flight along the north side.
-  const low=elevation(197,323.6),n=Math.ceil((y-low)/.178),run=.3,top=203;
-  for(let i=1;i<n;i++){const x=top-(n-i)*run;tread(trimSet,oblong(at,x,x+run,N-1.9,N),low-.4,low+(y-low)*i/n,stone)}
-  tread(trimSet,oblong(at,top,205.2,N-1.9,N),low-.4,y,stone);
-  rail(205.2,N-1.9,205.2,N);rail(top,N-1.8,205.2,N-1.8);
-  handrail(trimSet,(u,v)=>[top-v,N-1.8+u],0,.1,y,(n-1)*run,low+(y-low)/n);kept.push([top-n*run-.6,N-1,1.3]);
+  rail(L+.5,T,200.75,T);rail(203.65,T,207.95,T);rail(210.45,T,E,T);rail(E,T,E,B);rail(L+.5,B,207.95,B);rail(210.45,B,E,B);
+  // A round stair stands before the north side: 21 steps about a post, from the lawn on its west side up to a landing.
+  const cx=202.2,cz=321.9,low=max(elevation(200,322),elevation(202,320)),n=21,rise=(y-low)/n,R1=.42,R2=1.95,turn=PI/15,on=(r,t)=>[cx+r*cos(t),cz-r*sin(t)],tall=k=>y-k*rise;
+  for(let k=1;k<n;k++){const t=-PI/4+k*turn;tread(trimSet,[on(R2,t),on(R2,t-turn),on(R1,t-turn),on(R1,t)],tall(k)-.34,tall(k),k%2?'#b3aa9b':stone)}
+  const pad=[[cx,cz],[cx+1.38,cz+1.38],[cx+1.38,N+.05],[cx-1.38,N+.05],[cx-1.38,cz+1.38]],post=ringOf(cx,cz,R1+.04,10);
+  capStone(trimSet,pad,y-.35,y,stone);solidPart(pad,y-1,1).underside=.65;prism(trimSet,post,low-.4,y+.02,'#a89f90');partWall(post,low-.4,y);
+  for(let k=0;k<n-1;k+=2){const [p,q]=[k,k+2].map(i=>on(R2-.05,-PI/4+i*turn)),l=hypot(q[0]-p[0],q[1]-p[1]),f=axes(...p,-(q[1]-p[1])/l,(q[0]-p[0])/l);handrail(trimSet,f,0,0,tall(k+.5),l,tall(k+2.5));for(let i=1;i<6;i++){const h=tall(k+.5+i/3);prism(trimSet.fine??trimSet,oblong(f,-.012,.012,l*i/6-.012,l*i/6+.012),h-.1,h+.84,'#2b2a2e',false)}}
+  rail(cx+1.38,cz+1.45,cx+1.38,N);rail(cx-1.38,cz+1.38,cx-1.38,N);railings(trimSet,[[cx-.35,cz+.35],[cx-1.38,cz+1.38]],y,.95,'#54504b',.5,3);
+  drape([199.3,318.2,201.4,318.2,204.4,320.6,204.4,324.6,199.3,324.6],'street',slabTone,.034);kept.push([cx,cz,2.6],[199.6,322.4,1.4],[199.6,319.8,1.4]);
+  // Three square skylights of the rooms below.
+  for(const z of [327.4,329.3,331.2]){const o=oblong(at,196,197.1,z-.55,z+.55);prism(trimSet,o,y,y+.75,'#c9c8c2',false);prism(trimSet,oblong(at,196.06,197.04,z-.49,z+.49),y+.7,y+.86,'#eceeea');solidPart(o,y,.86)}
+  // Three round tables and four armchairs, where they stood in March 2026.
+  const up=(k,x,z,yaw,dye)=>{furnish(k,x,z,yaw,{dye,y:y-elevation(x,z)}).wall.base=y};
+  up('ringtable',200.1,330.6,.3);up('ringtable',214.1,327.1,.5);up('ringtable',212.3,329.6,.1);
+  up('deckchair',214.4,333.1,-1.7,'#a9c832');up('deckchair',214.4,334.5,-1.4,'#d8456e');
+  // On the west terrace, three dark picnic tables and three square boxes of dry grass.
+  for(const [x,z] of [[150,326.6],[152.6,326.6],[152.7,334.4]])furnish('steeltable',x,z);
+  for(const [x,z] of [[145.8,326.4],[164,326.4],[140.4,334.9]]){const o=oblong(at,x-.65,x+.65,z-.6,z+.6),g=elevation(x,z),r=penRandom(x);prism(trimSet,o,g-.2,g+.62,'#7a6452');solidPart(o,g-.2,.82);for(const u of [-.3,0,.3])tussock(surface(chunkAt(x,z),'door'),x+u,z+(r()-.5)*.5,1.4,'#a89a63',r)}
+  gradYard(hall,stone);gradCourt(set,trimSet);
+}
+// The sunken court behind the hub: a floor and a ledge of concrete, a planted tier above them, low walls round each, and
+// steps in the middle of the south side. Its heights are in `pits`.
+function gradCourt(set,trimSet){
+  const {hole:[L,N,R,S],floors}=pits[0],stone='#bdb4a5',at=axes(0,0),r=penRandom(348),bed=surface(chunkAt(182,352),'door'),l=180.2,e=185;
+  hallWall(set,[R,N+.02],[L,N+.02],floors[2][4]-.3,max(elevation(L-.1,N),elevation(R+.1,N))+.1,southBrick,1);
+  // The floors in slabs, each a ring round the next.
+  floors.forEach(([w,n,E,s,y],i)=>{
+    const inner=floors[i+1],put=(a,b,c,d,color)=>{for(let x=a;x<c-.01;){const X=min(c,x+2.35);for(let z=b;z<d-.01;){const Z=min(d,z+2);skyTint.set(color??['#b9b1a3','#b2aa9c'][round(x+z)&1]);roofFace(trimSet,[[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],skyTint);z=Z}x=X}},c=i?undefined:'#6d7048';
+    if(!inner)return put(w,n,E,s);put(w,n,inner[0],s,c);put(inner[2],n,E,s,c);put(inner[0],inner[3],inner[2],s,c);
+  });
+  const wall=(p,top)=>seatWall(p,top,{w:.3,color:stone,skin:wallKinds.concrete,cap:'#d2cabb',step:2.4}),round_=([w,n,E,s],top)=>{wall([w,n+.1,w,s,l-.25,s],top);wall([e+.25,s,E,s,E,n+.1],top)};
+  round_(floors[0],g=>g+.3);round_(floors[1],floors[0][4]+.02);round_(floors[2],floors[1][4]+.02);
+  raiseStair([(l+e)/2,S-4.2,(l+e)/2,S+.25],(l-e)/2+.02,(e-l)/2-.02,{rails:false,most:20,broad:.2});
+  // Low green on the planted tier, as far as the steps.
+  for(let i=0;i<34;i++){const t=r(),side=i%3,x=side===0?L+.6+r()*1.6:side===1?R-.6-r()*1.6:L+1+t*(R-L-2),z=side===2?S-.6-r()*1.5:N+1+t*(S-N-2);if(side===2&&x>l-.9&&x<e+.9)continue;bush(bed,x,z,.34+r()*.2,.3+r()*.25,['#5d7a3c','#6f8a45','#4e6a38'][i%3],r,3)}
+  kept.push([182.6,357.6,2]);
+}
+// What stands about the terraces of the Graduate Center, after photographs from the air of 2024 to 2026 and one from the west
+// terrace of August 2026: low concrete walls, the brick house of the cooling tower, and the gravel court by Thayer Street.
+function gradYard({set,trimSet},stone){
+  const at=axes(0,0),wall=(a,b)=>{gardenWall(a,b,.95,.17,trimSet,wallStuff.pale);const q=oblong(at,a[0],b[0],a[1]-.17,a[1]+.17),low=min(elevation(...a),elevation(...b));solidPart(q,low-.3,1.25+max(elevation(...a),elevation(...b))-low)};
+  for(const [z,list] of [[325.25,[[138,142],[142,147.5],[147.5,152.9],[156.6,161],[161,165.5],[165.5,169.8]]],[336.3,[[138,142],[142,145.8],[151.8,152.9],[156.4,161],[161,165.5],[165.5,169.8]]]])for(const [l,r] of list)wall([l,z],[r,z]);
+  for(let x=140.5;x<169;x+=4)groundLine([x,325.5],[x,336.1],.03,'#aaa69d',.055);groundLine([136,330.8],[170,330.8],.03,'#aaa69d',.055);
+  // Glass between piers of brick, a beam of concrete, and a screen of hollow tiles before the fan.
+  const q=oblong(at,146.1,151.6,333.3,339.1),g=min(...q.map(p=>elevation(...p))),low=max(...q.map(p=>elevation(...p))),mid=low+2.75,high=low+5.4;
+  eachEdge(q,(a,b)=>{
+    const f=edgeFrame(a,b);hallWall(set,a,b,g-.5,low+.02,southBrick,1,null);
+    hallWall(set,f.at(.6,-.12),f.at(f.l-.6,-.12),low,mid,'#3a3836',0,{kind:'curtain',trim:'#2f2d2e',bay:(f.l-1.2)/3,count:3,w:99,h:2.75,sill:0,floor:2.75,tone:0});
+    hallWall(set,f.at(.6,-.06),f.at(f.l-.6,-.06),mid,mid+.65,'#aba497',8,null);
+    hallWall(set,f.at(.6,-.12),f.at(f.l-.6,-.12),mid+.65,high-.15,'#a5503a',0,{kind:'factory',trim:'#b2573f',bay:(f.l-1.2)/3,count:3,w:99,h:high-mid-.8,sill:0,floor:high-mid-.8,tone:3});
+    for(const [u,U] of [[0,.6],[f.l-.6,f.l]]){hallWall(set,f.at(u,0),f.at(U,0),low,high,southBrick,1,null);for(const w of [u,U])if(w>.1&&w<f.l-.1)hallWall(set,...(w===U?[f.at(w,0),f.at(w,-.3)]:[f.at(w,-.3),f.at(w,0)]),low,high,southBrick,1,null)}
+    prism(trimSet,oblong(f.at,0,f.l,-.5,.04).reverse(),high-.15,high+.05,'#c4bdaf');
+  });
+  prism(trimSet,oblong(at,146.6,151.1,333.8,338.6),mid+.5,high-1,'#77736c');prism(trimSet,ringOf(148.8,336.7,1.35,12),high-1,high-.5,'#d3d2cc');prism(trimSet,ringOf(148.8,336.7,1.15,12),high-.52,high-.48,'#3b3d40');
+  for(let i=0;i<6;i++){const t=i*PI/3,P=(r,a)=>{const [x,z]=[148.8+r*cos(a),336.7+r*sin(a)];return [x,high-.44,z]};skyTint.set('#dfe0dc');roofFace(trimSet,[P(.15,t+.4),P(1.1,t+.34),P(1.1,t),P(.15,t)],skyTint)}
+  partWall(q,g-.3,high,'Graduate Center E');kept.push([148.8,336.2,4.4]);
+  // Gravel instead of a lawn between the walls, and three light wells along the street.
+  drape([216,323.3,224.4,323.1,224.4,337.4,216,337.6],'street','#aca595',.034);
+  for(const z of [325.8,329.5,333.2]){const o=oblong(at,223,224.4,z-.7,z+.7),y=max(...o.map(p=>elevation(...p)));prism(trimSet,o,y-.4,y+.45,'#c3bbac');prism(trimSet,oblong(at,223.2,224.2,z-.5,z+.5),y+.44,y+.47,'#2f3134');solidPart(o,y-.4,.85)}
+  kept.push([220,330.4,5]);
 }
 // Wayland's way through to Wriston Quad, with its gable, clock and white cupola.
 function clockGate(hall){
@@ -200,6 +253,11 @@ function granoffCenter(hall){
   for(const [o,high] of [[north,16.9],[south,14.5]]){
     eachEdge(o,(a,b)=>hallWall(set,a,b,F+12.28,F+high,zinc,3));capRoof(set,o,F+high-.1,'#77736f');moulding(trimSet,o,F+high-.12,F+high+.1,.1,pale);skyWall(o,wall.base,F+high,name);
   }
+  // Sedum on both roofs, a strip of windows between them, and a taller plain box of zinc over the lift.
+  for(const o of [[[157.6,-216.6],[157.2,-230.2],[178.2,-230.9],[178.3,-217.2]],[[158.3,-201.1],[157.9,-213.2],[178.2,-213.9],[178.6,-201.8]]]){const y=F+(o[0][1]<-210?16.95:14.55);skyTint.set('#8d9a45');roofFace(trimSet,o.map(([x,z])=>[x,y,z]).reverse(),skyTint)}
+  const step=faceOf(E[0]>M[0]?E:M,E[0]>M[0]?M:E);wallPatch(hall,step.at,step.l-23.5,step.l-.4,F+14.6,F+16.8,{c:'#cfd3d2',wall:'plain',v:.05});wallPatch(hall,step.at,step.l-23,step.l-1,F+15,F+16.3,{win:'ribbon',n:9,c:'#cfd3d2',wall:'plain',t:'#9fa8aa',v:.08});
+  const lift=[[180.2,-224.1],[189,-224.4],[189.4,-211],[180.4,-210.6]];eachEdge(lift,(a,b)=>hallWall(set,a,b,F+12.3,F+17.9,'#666b72',6,null));capRoof(set,lift,F+17.9,'#c4c6c4');moulding(trimSet,lift,F+17.8,F+18,.08,pale);skyWall(lift,wall.base,F+17.9,name);
+  wallPatch(hall,faceOf([189.4,-211],[180.4,-210.6]).at,1.4,7.6,F+15.1,F+17.2,{win:'louvre',n:5,c:'#5c6168',wall:'plain',t:'#666b72'});
   // ---------- The half by Olive Street
   glass(.3,mid,.06,-.4,4.1,11,deep,1);
   for(const [i,low] of [[2,1.6],[5,.2],[6,2]])panel(W,.35+i*1.509,.25+(i+1)*1.509,low,3.9,'#c4b184',.1); // Lit rooms behind.
@@ -226,7 +284,7 @@ function granoffCenter(hall){
   // ---------- Folded zinc on the street sides: thin blades above, plain sheets with joints between, blades again below
   for(const [k,T_,crown,split] of [[N,N.l,16.9,0],[S,S.l,14.5,-2.1]]){
     slab(k,-.05,T_,-.05,.55,4.1+split,8.45+split,'#5b5f65');for(const y of [5.2,6.3,7.4])panel(k,0,T_,y+split,y+split+.05,dark,.57);for(let t=3.1;t<T_;t+=3.1)panel(k,t,t+.05,4.15+split,8.4+split,dark,.57);
-    for(let y=9+split;y<crown-1.1;y+=.62)slab(k,1.6,T_+.05,0,.13+.17*abs(sin(y*2.7)),y,y+.2,'#6a6e74');
+    for(let y=9+split;y<crown-1.1;y+=.62)slab(k,k===S?7.5:1.6,T_+.05,0,.13+.17*abs(sin(y*2.7)),y,y+.2,k===S?'#a3a8ac':'#6a6e74');
     for(let y=.5+split;y<4+split;y+=.55)if(F+y>-1.7)slab(k,.6,T_,0,.12+.12*abs(sin(y*3.3)),y,y+.18,'#62666c');
     slab(k,-.4,T_+.1,-.2,.5,crown-.75,crown+.12,zinc);
   }
@@ -239,12 +297,6 @@ function granoffCenter(hall){
   // Up high it can be landed on, and it lets walkers pass below.
   const lip=(t,T_,o,low,high)=>{const [a,b]=ends(W,t,T_,o),[d,e]=ends(W,t,T_,0);solidPart([a,b,e,d],F-2,high+2).underside=low+2};
   lip(-.5,mid,1.2,4.1,8.5);
-}
-// Low white vaults side by side.
-function barrelRoof(hall){
-  const {trimSet,reach,name,wall}=hall,q=hall.q,a=q[0],b=q[1],l=hypot(b[0]-a[0],b[1]-a[1]),at=(u,v)=>[a[0]+(b[0]-a[0])/l*u-(b[1]-a[1])/l*v,a[1]+(b[1]-a[1])/l*u+(b[0]-a[0])/l*v],n=7,w=(l-2)/n,deep=40;
-  for(let i=0;i<n;i++){const u=1+i*w,arc=k=>[u+w*k/6,reach-.1+sin(k*PI/6)*1.9];for(let k=0;k<6;k++){const [p,y]=arc(k),[P,Y]=arc(k+1);skyTint.set(k%2?'#f4f2ec':'#e9e7e0');const c=(m,v,h)=>{const [x,z]=at(m,v);return [x,h,z]};roofFace(trimSet,[c(p,1.2,y),c(P,1.2,Y),c(P,deep,Y),c(p,deep,y)],skyTint);for(const v of [1.2,deep])roofFace(trimSet,[c(p,v,reach-.2),c(P,v,reach-.2),c(P,v,Y),c(p,v,y)],skyTint)}}
-  skyWall(oblong(at,1,l-1,1.2,deep),wall.base,reach+1.1,name);
 }
 
 // The Barus Building: one wide gable of rough granite with a row of five brownstone arches in it, over green doors.
@@ -454,7 +506,7 @@ function partridgeGarden(stone,r){
   for(const [x,Z] of [[-2.9,-121.8],[-1.4,-119.1]]){furnish('parasol',x,Z,r()*TAU,{dye:'#c23a30'});for(let i=0;i<3;i++){const a=i*TAU/3+r();furnish('ironchair',x+sin(a)*1.15,Z+cos(a)*1.15,a+PI)}}
 }
 // The street trees about it are young: the photographs show the house over and between them.
-const youngTree=(x,z)=>x>-8&&x<24&&z>-122&&z<-100?.63:x>342&&x<422&&z>-12&&z<46?.66:1; // And those round the Engineering Research Center.
+const youngTree=(x,z)=>x>-8&&x<24&&z>-122&&z<-100?.63:x>342&&x<422&&z>-12&&z<46?.66:x>131&&x<137&&z>-87&&z<-70?.63:x>142&&x<153&&z>-50&&z<-49?.62:x>136&&x<145&&z>-34&&z<-23?.63:x>236&&x<286&&z>266&&z<271||x>304&&x<332&&z>355&&z<375||x>333&&x<352&&z>282&&z<362?.65:inDistrictPark(x,z)||plazaTree(x,z)?.63:1; // And those round the Engineering Research Center, 85 Waterman Street, the Watson Institute and Chen Family and Danoff Halls.
 // The arms of Brown on a sheet: the sun over a shield with a red cross and four open books.
 function brownShield(c,x,y,s){
   c.fillStyle='#fbf4e4';c.beginPath();c.arc(x,y-s*.95,s*.5,PI,TAU);c.fill();c.fillRect(x-s*.62,y-s*.92,s*1.24,s*.12);
@@ -537,6 +589,10 @@ function watsonCenter(hall){
   const L=-3.2,W=-5.8,R=14.4,deck=(l,w,r,n)=>[S(l,w),S(l,n),S(r,n),S(r,w)].reverse(),stone='#cbbfa9',rail='#7d978c',low=-10.2;
   for(let i=5;i--;)tread(trimSet,deck(L-i*.38,W-i*.38,i?4:R,i?0:.1),low,F-.02-i*.16,i%2?'#bdb09a':stone);
   tread(trimSet,[S(L,.1),S(L,cube),S(.1,cube),S(.1,.1)],low,F-.02,stone);
+  // Paving between the terrace and the walks along it and to the park, where only slivers of lawn would be left.
+  for(const q of [[[-5.6,-6.9],[2.6,-6.9],[2.6,-10.6],[-5.6,-10.6]],[[-4.6,.3],[-3,.3],[-3,cube],[-5.3,cube]]])drape(q.flatMap(([u,v])=>S(u,v)),'street','#c9bda6',.03);
+  // The same paving under the cube, right up to the doors.
+  tread(trimSet,[S(.1,cutAway+.2),S(cutAway+.2,.1),S(.1,.1)],low,F-.02,stone);
   skyTint.set('#b4715a');for(const [a,b,c,d] of [[L+.5,W+.5,R-.5,W+.75],[L+.5,W+.5,L+.75,cube]])roofFace(trimSet,deck(a,b,c,d).map(([x,z])=>[x,F-.005,z]),skyTint);
   const fence=line=>{for(let i=0;i<line.length-1;i++){
     const [a,b]=[S(...line[i]),S(...line[i+1])],l=hypot(b[0]-a[0],b[1]-a[1]),at=axes(a[0],a[1],(b[0]-a[0])/l,(b[1]-a[1])/l),n=round(l/1.9);
@@ -577,11 +633,22 @@ function churchTower(hall,{off=0,out=0,r,up,c,wall='brick',belfry='lancet',clock
   else{capRoof(set,q,t,slate);battlements(trimSet,q,t,c,r*.42);if(cap==='pinnacles')for(const [px,pz] of oblong(f,-r+.3,r-.3,-r+.3,r-.3)){prism(trimSet,ringOf(px,pz,.36,4,PI/4),t,t+1.5,c);taper(trimSet,ringOf(px,pz,.42,4,PI/4),t+1.5,t+3.6,.04,trim)}}
   skyWall(q,hall.wall.base,t+(cap==='spire'?peak*.3:.6),name);return {x:X,z:Z,top:t};
 }
-// The Old State House's tower, over the stair hall that stands out to the west.
+// The Old State House's tower, over the stair hall that stands out to the west: brick a little above the eaves, then two stages
+// of wood, cream boards with the clock and an open belfry. Broad brown steps go up to its door.
 function stateHouseTower(hall){
-  const p=hall.q.slice(7,11),x=p.reduce((s,a)=>s+a[0],0)/4,z=p.reduce((s,a)=>s+a[1],0)/4,{set,trimSet,wall,name}=hall,c='#d8c4a4';
-  const t=churchTower(hall,{x,z,r:2.45,up:5,c:hall.color,belfry:'arch',cap:'flat'});
-  cupola(set,trimSet,x,z,t.top,{r:1.75,h:3.6,base:.7,n:4,cap:'hip',color:c,roof:'#77757a',win:'arch',spike:3.4,ux:hall.spot.ux,uz:hall.spot.uz});skyWall(ringOf(x,z,1.9,4,PI/4),wall.base,t.top+4.6,name);
+  const {set,trimSet,wall,name,floor,top,levels,color,spot}=hall,f=northFace(...hall.front(-spot.mid,0),spot.nx,spot.nz),k=northKit(hall),brown='#6b4a42',cream='#e8dcc0',box=r=>k.area(f,-r,r,-2.5-r,-2.5+r);
+  const stage=(r,y,Y,c,kind)=>{const q=box(r);eachEdge(q,(a,b)=>hallWall(set,a,b,y,Y,c,kind));return q},cap=(q,y,Y,o,c=brown)=>{moulding(trimSet,q,y,Y,o,c);flatFace(trimSet,q,Y-.02,c)},body=top+2.2,clock=body+3.1,bell=clock+4.9;
+  const b=stage(2.52,top-1,body,color,1);quoins(trimSet,b,floor+.2,body-.5,'#7c5146');cap(b,body-.35,body+.25,.65);brackets(trimSet,b,body-.35,.6,.18,.25,.45,brown);
+  k.pane(f,0,levels[1]+.75,1.55,3.6,'arch',{t:'#e6dcc2',v:.08,c:color});
+  const c=stage(1.98,body,clock,cream,2);quoins(trimSet,c,body+.3,clock-.3,brown,.36);cap(c,clock-.25,clock+.25,.3);
+  const d=stage(1.86,clock,bell,cream,2);cap(d,bell-.5,bell+.15,.55);eachEdge(widen(d,.5)||d,(a,b)=>slopeFace(set,[[a[0],bell+.13,a[1]],[b[0],bell+.13,b[1]],[...f(0,-2.5)].toSpliced(1,0,bell+.7)],'#7fa392'));
+  eachEdge(c,(a,b)=>{const e=wallAxis(a,b),m=e.l/2,y=body+1.65;for(let i=0;i<12;i++){const t=i*PI/6,r=i%2?.98:.84,p=(R,A)=>{const [x,z]=e(m+R*cos(A),.09);return [x,y+R*sin(A),z]};skyTint.set(brown);roofFace(trimSet,[p(.5,t-.24),p(r,t-.2),p(r,t+.2),p(.5,t+.24)],skyTint)}
+    skyTint.set('#8ba7b4');roofFace(trimSet,Array.from({length:12},(_,i)=>{const [x,z]=e(m+.58*cos(i*PI/6),.12);return [x,y+.58*sin(i*PI/6),z]}),skyTint)});
+  eachEdge(d,(a,b)=>{const e=wallAxis(a,b),m=e.l/2;for(const [u,w] of [[.2,.2],[.72,.16],[e.l-.72,.16],[e.l-.2,.2]])plate(trimSet,e,u-w,u+w,clock+.25,bell-.4,brown,.08);archPanel(trimSet,e,m,.1,1,clock+.5,bell-.75,brown);archPanel(trimSet,e,m,.13,.76,clock+.5,bell-1,'#3a2c26')});
+  for(const [r,h] of [[2.52,body+.25],[1.98,bell]])skyWall(box(r),wall.base,h,name);
+  // The doorway between two brown columns under a cornice, then the steps.
+  for(const s of [-1,1]){k.box(f,s*1.45-.24,s*1.45+.24,0,.5,floor,floor+3.7,brown)}k.box(f,-1.95,1.95,0,.75,floor+3.7,floor+4.25,brown);k.poly(f,[[-1.2,.05,floor],[1.2,.05,floor],[1.2,.05,floor+3.7],[-1.2,.05,floor+3.7]],brown);
+  k.step(k.area(f,-2.05,2.05,-.05,.95),wall.base-1,floor,'#7a4c40');k.flight(f,-2.05,2.05,.95,floor,{c:'#7a4c40',rise:.21});
 }
 // Two eight-sided towers with battlements, and the great pointed door between them.
 function arsenalTowers(hall){
@@ -600,13 +667,6 @@ function congregationalCrown(hall){
   brick(8.2,top-.4,5.4+3,color,'arch');lathe(trimSet,x,z,[[8.6,top+7.8],[8.6,top+8.5],[7.8,top+8.5]],16,[trim]);
   lathe(trimSet,x,z,domeOf(7.8,top+8.5,4.9,5,.94),16,['#74b09c','#69a592']);lathe(trimSet,x,z,[[1.4,top+13],[1.4,top+15.2],[1.7,top+15.2],[.9,top+16.6],[.1,top+17.2],[.06,top+18.6]],8,['#83b8a5']);
   skyWall(ringOf(x,z,8.2,12),wall.base,top+8.5,name);skyWall(ringOf(x,z,5.8,10),wall.base,top+11,name);skyWall(ringOf(x,z,2.6,8),wall.base,top+13.2,name);
-}
-// Two Doric columns between the walls of a deep porch.
-function athenaeumPorch(hall){
-  const {trimSet,front,floor,spot,trim}=hall,u=-spot.mid,panel=(l,r,y,Y,v,c)=>wallPanel(trimSet,front(u+l,0),front(u+r,0),y,Y,c,v);
-  panel(-3.6,3.6,floor-.1,floor+6.2,.05,'#3b3836');panel(-1.05,1.05,floor,floor+3.7,.08,trim);
-  const f=(a,b)=>front(u+a,b);columns(trimSet,[f(-1.75,.62),f(1.75,.62)],floor,floor+6.2,.42,trim);for(const [x,z] of [f(-1.75,.62),f(1.75,.62)])solidPart(ringOf(x,z,.5,4,PI/4),floor-.8,7);
-  prism(trimSet,oblong(f,-3.9,3.9,-.05,1.15).reverse(),floor+6.2,floor+7,trim);
 }
 // Six granite columns before a deep porch and a pediment on each street; the south front hides its gable behind steps.
 function arcadeFronts(hall){

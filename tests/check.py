@@ -378,16 +378,20 @@ def landing(page,js,step):
     assert y==0 and ground and z<b['n']-.51,('walks off and lands',top(),b)
     start=z;page.keyboard.down('w');step(.3);page.keyboard.up('w')
     assert top()[2]<start-.5,'not stuck after landing'
-    # Walking climbs the amphitheater's low tiers to the top and steps back down without a jump or a landing.
-    # The tiers curve round a point on Simmons Quad; the first starts 11.3 m from it.
-    climb="m=>{const t=2.6;sim.teleport(144.8+Math.cos(t)*9.4,3.2+Math.sin(t)*9.4,Math.atan2(-Math.cos(t),-Math.sin(t)),m)}"
-    out=lambda:js("Math.hypot(sim.player.x-144.8,sim.player.z-3.2)")
-    js(climb,0);page.keyboard.down('w');step(1.05);page.keyboard.up('w')
-    assert .95<top()[0]<1.2 and top()[1] and 14.8<out()<16.1,(top(),out())
-    landAt=top()[3];page.keyboard.down('s');step(1.4);page.keyboard.up('s')
-    assert top()[:2]==[0,True] and out()<10.8 and top()[3]==landAt,(top(),out())
-    js(climb,1);page.keyboard.down('w');step(1.5);page.keyboard.up('w')
-    assert top()[0]==0 and 10.4<out()<10.8,('bikes stop at the first tier',top(),out())
+    # Walking climbs the amphitheater's rows of granite and grass to the top and steps back down without a jump or a
+    # landing. The rows curve round the stage on Simmons Quad; on this line the lowest starts at x 132.3 and the walk above
+    # them at 128.6. Heights are in the world: the lawn slopes. The aisle's steps are a way up for those who keep to walks.
+    at=lambda:js("[sim.player.x,sim.player.y+sim.elevation(sim.player.x,sim.player.z),sim.player.y,sim.player.ground]")
+    def climb(z,mode=0):js("([z,m])=>{sim.teleport(134.6,z,Math.PI/2,m)}",[z,mode])
+    climb(7.4);low=at()[1];page.keyboard.down('w');step(.85);page.keyboard.up('w');step(.3)
+    x,high,y,ground=at();assert 128.9<x<130.4 and 1.1<high-low<1.4 and y>.4 and ground,('top row',at(),low)
+    landAt=top()[3];page.keyboard.down('s');step(1);page.keyboard.up('s')
+    x,down,y,ground=at();assert x>133 and y==0 and ground and abs(down-low)<.3 and top()[3]==landAt,('back down',at(),low)
+    # The aisle runs up through the rows in the north-west, along (134.9, -1.4) to (128.9, 1.75).
+    js("sim.teleport(135.6,-1.77,Math.atan2(6,-3.15),0)");page.keyboard.down('w');step(1.5);page.keyboard.up('w')
+    x,up,y,ground=at();assert x<128.6 and y==0 and ground and up-low>.6,('the aisle',at(),low)
+    climb(7.4,1);page.keyboard.down('w');step(1.5);page.keyboard.up('w')
+    assert top()[0]==0 and 132.6<at()[0]<133.2,('bikes stop at the first row',at())
     # Starting and stopping ease over a few frames.
     js("sim.teleport(4.6,0,Math.PI/2)");page.keyboard.down('w');step(1/60)
     v=js("Math.hypot(sim.player.vx,sim.player.vz)");step(.6);page.keyboard.up('w')

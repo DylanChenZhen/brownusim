@@ -132,8 +132,15 @@ function gradDoors(hall,x,z,nz){
   const y=gradDeck(),o={kind:'glass',w:2.1,h:2.6,color:southIron,d:1};raisePorch(hall.set,hall.trimSet,{...southSpot(x,z,0,nz),y,floor:y},o);
   const s=southSpot(x,z,0,nz);s.y=s.floor=max(elevation(x,z+nz*.1),elevation(x,z+nz));raisePorch(hall.set,hall.trimSet,s,{...o,canopy:false});hall.porch=s;kept.push([x,z+nz*2,2]);
 }
-const gradHalls={a:gradHouse(southSpot(154.45,351.1,0,-1)),b:gradHouse(southSpot(154.85,310.4,0,1)),
-  c:gradHouse(southSpot(209.55,350.3,0,-1),{extra:h=>gradDoors(h,209.2,350.3,-1)}),d:gradHouse(southSpot(209.55,307.9,0,1),{extra:h=>{gradDoors(h,209.2,307.9,1);southDoor(h,[205,293.9],[207.6,293.9],1.3)}})};
+// The lower doors of the towers, in a recess at the end of a walk from the street, at the top of a few steps of concrete.
+function gradStreetDoor(hall,x,z,nz,walk){
+  const s=southSpot(x,z,0,nz,2.6),low=max(elevation(x,z+nz*.3),elevation(x,z+nz*2.4)),n=3,rise=.18;s.y=s.floor=low+n*rise;
+  raisePorch(hall.set,hall.trimSet,s,{kind:'glass',w:2.1,h:2.6,color:southIron,d:1.1,canopy:false});
+  for(let k=0;k<n;k++){const [a,b]=k?[1.05+(k-1)*.34,1.05+k*.34]:[-.1,1.05];tread(hall.trimSet,oblong(axes(x,z,nz,0),-1.2,1.2,a,b),low-.5,s.floor-k*rise,k%2?'#aea799':'#bdb6a8')}kept.push([x,z+nz*3,1.6]);
+  if(walk)drape([x-.75,min(z+nz*1.8,walk),x+.75,min(z+nz*1.8,walk),x+.75,max(z+nz*1.8,walk),x-.75,max(z+nz*1.8,walk)],'street',slabTone,.045);
+}
+const gradHalls={a:gradHouse(southSpot(154.45,351.1,0,-1),{extra:h=>gradStreetDoor(h,158,365,1,374.4)}),b:gradHouse(southSpot(154.85,310.4,0,1)),
+  c:gradHouse(southSpot(209.55,350.3,0,-1),{extra:h=>{gradDoors(h,209.2,350.3,-1);gradStreetDoor(h,206.4,364.25,1,373.6)}}),d:gradHouse(southSpot(209.55,307.9,0,1),{extra:h=>{gradDoors(h,209.2,307.9,1);gradStreetDoor(h,206.3,293.9,-1)}})};
 // The house in the middle: a deep entrance on either side under a band of concrete, slits in brick over it.
 const hubPlan=[170.1,310.6,193.8,310.8,193.9,322,191,322,191,339,194.1,339,194.2,348.7,170.1,348.7,170.1,339,173.1,339,173.1,322,170.1,322];
 const gradHubLook=()=>({plan:hubPlan,f:3,H:[gradDeck()+12.86,3.35,4.75],base:.1,floorAt:-12.86,c:southBrick,t:southIron,win:['curtain','none','slit'],pane:{slit:{w:.78,h:3.35,sill:1.25}},bay:1.9,cs:[southBrick,'#b3a48c'],ws:['brick','panel','brick'],
@@ -207,9 +214,9 @@ passageLooks['Chen Family Hall'].plan=chenPlan;
 const chenLook=brookHall({plan:chenPlan,floorAt:-14,c:'#a57565',spot:southSpot(328.9,300.4,1,0,15),extra:chenHall,
   side:({a,l,nx})=>same(a,331.2,290.2)?{win:null}:same(a,328.9,295.6)?{win:null}:l<2.4?{win:null}:{win:nx>0?tallRow:tallTurn}});
 function chenHall(hall){
-  const A=[331.2,290.2],B=[328.9,295.6],E=[328.9,310.5],F=[331.25,310.5],back=[B,[328.9,338.5]],{levels,floor,set,color,look}=hall,Y=levels[1]-.12;
+  const A=[331.2,290.2],B=[328.9,295.6],E=[328.9,310.5],F=[331.25,310.5],back=[B,[328.9,338.5]],{levels,floor,set,trimSet,color,look}=hall,Y=levels[1]-.12;
   southOver(hall,[A,F,E,B],[0,1],1,tallRow,2.75);
-  brookEntrance(hall,[A,B],back,{door:4.8,pane:[[6.4,9.2],[1.1,3.5]],name:'CHEN FAMILY HALL',number:'250',sign:3,paving:[331.2,290.2,334.2,290.2,334.2,306.8,328.9,306.8,328.9,295.6]});
+  brookEntrance(hall,[A,B],back,{door:4.8,pane:[[6.4,9.2],[1.1,3.5]],name:'CHEN FAMILY HALL',number:'250',sign:3,paving:[331.2,290.2,334.2,290.2,334.2,313.8,328.9,313.8,328.9,295.6]});
   // The wall in the shade goes on beyond the passage as the front.
   const f=edgeFrame(...back),n=9,u0=14.9;levels.slice(0,-1).forEach((y,i)=>hallWall(set,f.at(u0,.05),f.at(f.l,.05),i?y:y-1.9,levels[i+1],color,1,{...paneOf(tallRow[i],3.2,(f.l-u0)/n,look.wt,look),count:n},y));
   southPane(hall,back,18.4,22.6,floor-.9,Y-.3,'sheet',southIron,{n:2,v:.1});
@@ -218,7 +225,52 @@ function chenHall(hall){
   southFold(hall,[331.2,284],F,2.3,.6);southFold(hall,[323.4,284],[331.2,284],1.5,2.3);southFold(hall,E,[328.9,325],1.5,.7);southFold(hall,[328.9,325],[328.9,338.5],.9,.15);
   lowEnd(hall,[[314.1,338.5],[329,338.5],[329,348.5],[314.1,348.6]]);
   for(const [x,z,w,d] of [[320,292,8,15],[321,320,7,22]])roofBox(hall,{at:[x,z],w,d,h:2.3,c:'#9a9fa1',wall:'seam',rc:'#c9cbc8'});
-  southDoor(hall,[313.3,334.2],[313.3,323],1);southDoor(hall,[329,348.5],[314.1,348.6],9.6);
+  southDoor(hall,[313.3,334.2],[313.3,323],1);
+  // The café looks into the garden through four tall bays, one round the corner.
+  const cafe=[[329,348.5],[314.1,348.6]],side=[[329,338.5],[329,348.5]],high=levels[1]+.75;
+  for(const [u,U] of [[.12,1.95],[3.3,5],[5.9,7.6],[8.5,10.2]]){southPane(hall,cafe,u,U,floor-1.6,high,'sheet',southIron,{v:.05,n:1});wallPanel(trimSet,edgeFrame(...cafe).at(u-.08,0),edgeFrame(...cafe).at(U+.08,0),high-.8,high+.05,southIron,.09)}
+  southPane(hall,side,8.05,9.88,floor-1.6,high,'sheet',southIron);wallPanel(trimSet,edgeFrame(...side).at(7.97,0),edgeFrame(...side).at(9.96,0),high-.8,high+.05,southIron,.09);
+  {const g=edgeFrame(...cafe),y=elevation(...g.at(9.35,1));raisePorch(set,trimSet,{...southSpot(...g.at(9.35,.02),g.nx,g.nz,g.l),y,floor:y},{kind:'glass',w:1.3,h:2.35,color:southIron,canopy:false});kept.push([...g.at(9.35,2),1.8])}
+  southPane(hall,cafe,1.3,4,levels[1]+.95,levels[1]+3.05,'sheet',southIron,{v:.07});southPane(hall,cafe,3,5.7,levels[2]+.6,levels[2]+2.8,'sheet',southIron,{v:.07});
+  // The lounge beside the passage, seen from the court, and wide windows over the way through.
+  const court=[[316.3,311],[316.3,297.2]];southPane(hall,court,4.6,10.4,floor+.75,Y,'sheet',southIron,{n:2});for(const i of [2,4])southPane(hall,court,1.5,3.8,levels[i]+.45,levels[i]+2.8,'sheet',southIron,{v:.07});
+}
+
+// Low walls of the same brick with seats of wood on them, along Brook Street and in the courts: [line, height of the top over its
+// highest ground, the stretches with a seat]. Those of the map there are left to these.
+const brookWalls=[
+  [[348.2,282.1,348.2,290.4,348.3,297],.5,[[9.6,12.6]]],[[349.1,295.2,349.2,299.6,351.6,299.6],.5,[]],[[348.3,298.9,348.3,300.8,351.6,300.8],.5,[[.2,1.7]]],
+  [[307.7,285.4,307.7,281.1,311.4,281.2],.75,[]],[[369.4,298.9,369.3,300.8,373.5,301,373.6,299.1],.9,[]]];
+const byBrookWall=p=>[[347.5,352,281,301.5],[307,312,280.5,286],[369,374,298,301.5]].some(([l,r,n,S])=>p.every((v,i)=>i&1?v>n&&v<S:v>l&&v<r));
+// A wall `w` thick along a line, its top level from piece to piece; `wood` gives it slats to sit on.
+function seatWall(line,top,{w=.36,color='#8f5f51',skin=1,cap='#7d5347',wood=[],step=99}={}){
+  for(let i=0,far=0;i<line.length-2;i+=2){
+    const a=[line[i],line[i+1]],b=[line[i+2],line[i+3]],f=edgeFrame(a,b),n=max(1,Math.ceil(f.l/step));
+    for(let k=0;k<n;k++){
+      const u=k*f.l/n-(i&&!k?w/2:0),U=(k+1)*f.l/n,q=oblong((x,z)=>f.at(x,-z),u,U,-w/2,w/2),g=q.map(p=>elevation(...p)),low=min(...g)-.35,Y=typeof top==='function'?top(max(...g)):top,set=hallSurface(...f.at(u,0)),trim=surface(chunkAt(...f.at(u,0)),'roof');
+      eachEdge(sunwise(q),(c,d)=>hallWall(set,c,d,low,Y,color,skin,null));prism(trim,sunwise(q),Y-.02,Y+.05,cap);solidPart(q,low,Y+.05-low);
+    }
+    for(const [c,d] of wood){const u=max(c-far,.05),U=min(d-far,f.l-.05);if(U-u<.4)continue;const trim=surface(chunkAt(...f.at(u,0)),'roof'),Y=typeof top==='function'?top(elevation(...f.at((u+U)/2,0))):top;for(let x=u;x<U-.05;x+=.16)prism(trim,oblong((x,z)=>f.at(x,-z),x,x+.11,-w/2-.05,w/2+.05),Y+.05,Y+.13,'#a9683f')}
+    far+=f.l;
+  }
+}
+// The garden at the south end of Chen Family Hall: an oval lawn in concrete paving with a curved seat, and the court on its west side.
+const chenLawn=[319.3,355.8,325,358.7,330.3,364.2,330.5,367.8,328.5,371.1,324.6,371.6,317.2,370.5,314.9,369.1,312.7,366.5,311.8,363.4,313,358.3,313.9,357.1,316.3,355.8];
+function brookGrounds(){
+  const pave=(p,holes,c='#cbc8bf',lift=.052)=>triangles(new Float32Array(p),holes.map(h=>new Float32Array(h)),t=>drape(t.flat(),'street',c,lift)),stone='#d3d0c8';
+  pave([308.2,352.6,310.4,350.9,314.2,348.7,334.5,348.7,334.5,365.4,336.9,370,336.6,372.9,312.7,372.9,309.4,367.7,308.7,365.6,308.1,354.9],[chenLawn,[333.1,353.7,333.1,359,332.2,360,322.2,354.3]]);
+  seatWall([311.9,363.4,312.8,366.4,315,369,317.3,370.4,321.6,371.05],g=>g+.42,{w:.42,color:stone,skin:0,cap:'#dedbd3',step:2});
+  seatWall([321.6,371.05,324.6,371.5,328.4,371],g=>g+.42,{w:.42,color:stone,skin:0,cap:'#dedbd3',step:2,wood:[[.3,6.5]]});
+  seatWall([314.6,365.6,314.8,363,316,360.8,318,359.4,320.6,358.8],g=>g+.34,{w:.36,color:stone,skin:0,cap:'#dedbd3',step:2});
+  for(const [x,z,size,color] of [[314.6,359.4,.47,6],[324.2,360.4,.46,2],[326.8,367.8,.47,6]]){trees.push({x,z,r:size*4});block(x,z,size*.62,size*.62,6*size).trunk=true;forest.push({x,z,size,color,kind:2,turn:x*7%TAU,tint:1})}
+  kept.push([325,372,1.6]);
+  for(const [q,up,wood] of brookWalls){let y=-Infinity;for(let i=0;i<q.length;i+=2)y=max(y,elevation(q[i],q[i+1]));seatWall(q,y+up,{wood})}
+  // Before Chen Family Hall two walls run beside a narrow ramp, bent where it turns to the doors (photograph of January 2024, aerial of 2026).
+  // They go on to 313.6, but the way through the building needs its opening to the street here.
+  for(const [q,up,wood] of [[[333.2,293.3,333.2,307],.4,[[8,11.2]]],[[332.95,291,332.05,299.9,332.05,304.4],.5,[[9.4,12.4]]],[[333,305,332.2,305.7,332.2,307],.5,[]]])seatWall(q,g=>g+up,{wood,step:2.6});
+  // The court: concrete, a deck of boards and a long bench before the lounge.
+  pave([307,297.6,316,297.6,316,311.3,307,311.3],[]);for(let x=310;x<315.2;x+=.42)drape([x,299,x+.37,299,x+.37,305.6,x,305.6],'street',floor(x*7)%2?'#a08a74':'#93806d',.07);
+  seatWall([315.4,300.4,315.4,306],g=>g+.42,{w:.5,wood:[[.1,5.5]]});
 }
 
 // ---------- Dyer House, with its porch across the front
@@ -307,13 +359,109 @@ function gouldLab(hall){
 
 // ---------- Perkins Hall, 1960. Three storeys; the way in is on the side of the parking lot, between the narrow windows of
 // the stairs, with a relief of a sower near the corner by Power Street
-const perkinsLook={f:3,H:3.05,base:.9,c:'#974e3c',t:'#c9c0b0',win:'pair',bay:3.4,roof:'flat',par:.7,cope:'#c9cdcb',cor:'',baseBand:0,cellar:0,belt:[],
+const perkinsLook={f:3,H:3.05,base:.9,c:'#974e3c',t:'#c9c0b0',win:'pair',bay:3.4,roof:'flat',par:.7,cope:'#c9cdcb',rc:'#eceeea',cor:'',baseBand:0,cellar:0,belt:[],
   spot:{x:564.62,z:352.05,ux:.077,uz:.997,nx:.997,nz:-.077,l:19.56,mid:.62},side:({front,l})=>front&&l>19.5?{win:null}:null,extra:perkinsHall,door:{kind:'surround',top:'flat',w:3,h:2.75,pair:true,color:'#d5d6d1',leaf:'#3b3d40'}};
 function perkinsHall(hall){
   const {q,trimSet,floor,levels,top,spot}=hall,F=[[563.9,342.9],[565.4,362.4]],m=9.16,strip=(f,u)=>prism(trimSet,oblong(f.at,u-.1,u+.1,-.02,.16),min(floor,elevation(...f.at(u,.3)))-.7,top+.55,'#c9cdcb');
   eachEdge(q,(a,b)=>{const f=edgeFrame(a,b);if(f.l<5)return;const own=same(a,...F[0]);for(const u of own?[.12,m-4.6,m+4.6,f.l-4.8,f.l-.12]:Array.from({length:4},(_,i)=>clamp(i*f.l/3,.12,f.l-.12)))strip(f,u)});
+  // Seen from the air: the head of the stairs and a brick stack on a white roof.
+  roofBox(hall,{at:[554,318.2],w:3.2,d:6.6,h:2.2,c:'#8d5243',rc:'#dcdcd6',lid:'#c9cdcb'});roofBox(hall,{at:[556.1,355.2],w:3,d:1.9,h:2.6,c:'#8d5243',rc:'#8f8a83',lid:'#8d5243'});
   // The narrow windows on either side of the door and the wide ones over it.
   for(let i=0;i<3;i++){for(const s of [-1,1])southPane(hall,F,m+s*3.1-.75,m+s*3.1+.75,levels[i],levels[i+1],'one','#c9c0b0',{h:1.2,sill:1.05,w:1.15});if(i)southPane(hall,F,m-1.6,m+1.6,levels[i],levels[i+1],'punched','#c9c0b0',{h:1.9,sill:.75,w:2.7})}
   perkinsFront(hall);
   for(const [a,b,u] of [[[559.5,329],[560.4,343.1],7],[[547.9,343.6],[546.8,329.3],7.6],[[545.6,363.7],[544.5,344.1],5.9],[[542.6,310.2],[562,309],9.9]])southDoor(hall,a,b,u);
+}
+
+// ---------- King House, photographed in 2020 and, close by, in August 2026
+// Gables that swing up to a round head under a white coping, a bay of tall windows on the south, and a door towards Benevolent Street.
+function kingHouse(hall){
+  const {set,trimSet,top,floor,color,trim,q,wall,name}=hall,g=hall.wings[0],H=g.y+g.rise-top+.35,bell=[[1,0],[.955,.12],[.9,.27],[.84,.43],[.75,.6],[.62,.75],[.45,.88],[.23,.97],[0,1]],arc=[...bell,...bell.slice(0,-1).reverse().map(([u,v])=>[-u,v])];
+  for(const [a,b,south] of [[q[2],q[3],1],[q[0],q[1],0]]){
+    const f=edgeFrame(a,b),h=f.l/2,P=([u,v],o)=>{const [x,z]=f.at(h-u*(h+.05),o);return [x,top-.05+v*H,z]};
+    for(const o of [.14,-.2]){const p=[[...P([0,0],o),h,0],...arc.map(c=>[...P(c,o),h-c[0]*h,c[1]*H])];hallFace(set,o>0?p:[p[0],...p.slice(1).reverse()],color,1)}
+    skyTint.set(trim);for(let i=0;i<arc.length-1;i++){const [c,d]=[arc[i],arc[i+1]],up=(p,k)=>[p[0],p[1]+k,p[2]];
+      roofFace(trimSet,[up(P(c,.22),.1),up(P(d,.22),.1),up(P(d,-.28),.1),up(P(c,-.28),.1)],skyTint);roofFace(trimSet,[up(P(c,.22),-.2),up(P(d,.22),-.2),up(P(d,.22),.1),up(P(c,.22),.1)],skyTint)}
+    for(const u of [-1.45,1.45])hallWall(set,f.at(h+u-.8,.17),f.at(h+u+.8,.17),top+.55,top+2.95,color,1,{kind:'sash',trim,bay:1.6,count:1,w:1.05,h:1.8,sill:.3,floor:2.4,tone:0});
+    // A cross of stone round a little window.
+    if(south){const y=top+H*.72;wallPanel(trimSet,f.at(h-.16,.15),f.at(h+.16,.15),y-.6,y+.6,trim,.04);wallPanel(trimSet,f.at(h-.55,.15),f.at(h+.55,.15),y-.16,y+.16,trim,.04);wallPanel(trimSet,f.at(h-.09,.16),f.at(h+.09,.16),y-.09,y+.09,'#33404a',.05)}
+  }
+  lowWing(hall,{q:[[459.4,195.8],[464.6,195.7],[463.5,197.6],[460.5,197.6]],h:3.15,c:trim,wall:'plain',base:color,win:'many',bay:1.7,t:trim,cone:1.15,rc:'#8f979c',lid:trim});
+  const [a,b]=[q[0],q[1]],f=edgeFrame(a,b),u=2.85,y=max(elevation(...f.at(u,.1)),elevation(...f.at(u,1.2)));
+  raisePorch(set,trimSet,{...southSpot(...f.at(u,0),f.nx,f.nz,f.l),y,floor:y+.12},{kind:'hood',w:1.05,leaf:'#26302e',color:trim});kept.push([...f.at(u,1.6),1.8]);
+}
+
+// ---------- 59 Charlesfield Street, photographed in 2020 and in August 2026; its outline without the porch, the bay and the low part on the west
+const clacsPlan=[298.2,241.3,298.3,248.2,301.3,248.1,301.4,256.8,294.4,256.8,294.4,259.8,288.5,259.8,288.4,248.7,289.1,248.7,289.1,241.4];
+function clacsHouse(hall){
+  const {set,trimSet,trim,floor,look}=hall;
+  bayWindow(hall,{w:4.9,d:1.3,win:'two',c:trim,roof:'#e4e4de',side:()=>(u,v)=>[291.4-u,259.8+v]});
+  lowWing(hall,{q:[[286.1,248.7],[288.4,248.7],[288.4,254.9],[286.2,254.9]],h:2.7,c:trim,wall:'plain',win:null,rc:'#77787a',lid:trim});
+  // The door in the corner on the east: a broad flight of painted wood with a balustrade on its open side.
+  const at=(u,v)=>[298.25+v,247.05-u],y=elevation(299,247.05);
+  raisePorch(set,trimSet,{...southSpot(298.25,247.05,1,0),y,floor},{kind:'stoop',w:1.9,leaf:'#2b3238',tall:2.1,color:trim,step:'#b7b1a2'});kept.push([302.4,247.3,2]);
+  // A round window near it.
+  const ring=(r,o,color)=>{skyTint.set(color);roofFace(trimSet,Array.from({length:12},(_,i)=>{const a=-i*PI/6;return [301.33+o,floor+2.2+r*1.25*sin(a),248.95+r*cos(a)]}),skyTint)};
+  ring(.42,.06,trim);ring(.27,.09,'#33404a');
+}
+
+// ---------- Hirschfeld House, photographed in 2020: a white bay on brackets in its end towards Brook Street and a pair of windows in the gable
+function hirschfeldHouse(hall){
+  const {set,trimSet,trim,floor,top,color,look}=hall,at=(u,v)=>[331+v,106.6+u],low=floor+.45,high=floor+2.95,pts=[at(-1.2,0),at(-.8,.75),at(.8,.75),at(1.2,0)];
+  for(let i=0;i<3;i++)hallWall(set,pts[i],pts[i+1],low,high,trim,0,{kind:'many',trim,bay:i===1?.8:.85,count:i===1?2:1,w:i===1?.62:.5,h:1.6,sill:.5,floor:2.5,tone:0});
+  const P=([x,z],y)=>[x,y,z],flat=(q,c)=>{skyTint.set(c);roofFace(trimSet,q,skyTint)};
+  moulding(trimSet,pts,high-.05,high+.12,.08,trim);flat([P(pts[0],high+.12),P(pts[1],high+.12),P(pts[2],high+.12),P(pts[3],high+.12),P(pts[3],high+.4),P(pts[0],high+.4)],look.rc);flat([...pts].reverse().map(p=>P(p,low)),trim);
+  for(const u of [-.55,.55])prism(trimSet,oblong(at,u-.09,u+.09,0,.55),low-.3,low,trim);
+  solidPart(pts,low,high-low);
+  const f=edgeFrame([331,104],[331,112.8]);
+  for(const u of [3.2,5.6]){const w=wallPanel;hallWall(set,f.at(u-.75,.06),f.at(u+.75,.06),top+.5,top+2.6,color,1,{kind:'sash',trim,bay:1.5,count:1,w:.95,h:1.5,sill:.3,floor:2.1,tone:0});for(const s of [-1,1])w(trimSet,f.at(u+s*.72-.2,.08),f.at(u+s*.72+.2,.08),top+.75,top+2.35,look.shut,.04)}
+}
+
+// ---------- The Young Orchard Apartments
+// `at`: the middle of the white roof over the stairs.
+const orchardStairs=(color,at,w,d)=>hall=>{accent(hall,color);roofBox(hall,{at,w,d,h:1.5,c:hall.color,rc:'#eceeea',lid:'#dfe1dc'})};
+
+// ---------- The garage on Power Street, seen from the street in August 2026 and from the air in 2024 and 2026
+// Its upper level is a lot of pale concrete a metre above the sidewalk and slopes with the street, behind a wall of dark brick
+// with a concrete cap, foot and piers. One drives in from Power Street and walks down to Brook Street by a stair. Along both
+// sides the lower level gets its light from a pit behind a low wall.
+const powerLevel=x=>-12.9-.0305*(x-245),powerRamp=[252,387.4,259.8,387.4,259.8,395,252,395];
+const powerLot=[242.8,389.7,252,389.7,252,395,259.8,395,259.8,389.3,330,389.3,330,394.5,333.4,394.5,333.4,432.4,330.95,432.4,330.95,434.2,333.4,434.2,333.4,437.2,330.7,437.2,330.7,440.2,243.4,440.2,243.4,436.4,239.9,436.4,239.9,394.5,242.8,394.5];
+const powerDeck={l:239.7,r:333.6,n:387.3,s:440.4,at:(x,z)=>x>252&&x<259.8&&z<395?lerp(elevation(x,387.2),powerLevel(x),clamp((z-387.3)/7.7,0,1)):(x>331&&z>432.5&&z<434.1?false:x>239.8&&x<333.5&&z>394.4&&z<437.3||x>242.7&&x<330.8&&z>389.2)?powerLevel(x):-99};
+function powerGarage(){
+  const stuff={brick:'#7c483c',cap:'#aaa79e',foot:'#8f8c84'},lids=surface(chunkAt(287,414),'roof').trim,street=(x,z)=>min(elevation(x,z),powerLevel(x)-.1);
+  // A piece of the wall from a to b: `n` is the way out, `high` its top over the roof, or over the ground if it is a `low` one.
+  const piece=(a,b,[nx,nz],high,low,free)=>{
+    const l=hypot(b[0]-a[0],b[1]-a[1]),set=hallSurface(...a),P=(p,v,y)=>[p[0]+nx*v,y,p[1]+nz*v],out=(p,q)=>street(p[0]+(q[0]-p[0])/l*.7+nx*.5,p[1]+(q[1]-p[1])/l*.7+nz*.5),ga=out(a,b),gb=out(b,a),ya=(low?ga:powerLevel(a[0]))+high,yb=(low?gb:powerLevel(b[0]))+high,h=.17;
+    const face=(v,p,q,lo,Lo,hi,Hi,c,kind)=>{const [x,y,z]=P(p,v,lo),[X,Y,Z]=P(q,v,Lo);hallFace(set,[[X,Y,Z,l,Lo-ga],[x,y,z,0,lo-ga],[...P(p,v,hi),0,hi-ga],[...P(q,v,Hi),l,Hi-ga]],c,kind)};
+    const turned=(b[0]-a[0])*nz-(b[1]-a[1])*nx>0,[p,q,gp,gq,yp,yq]=turned?[a,b,ga,gb,ya,yb]:[b,a,gb,ga,yb,ya];
+    face(h,p,q,gp-.5,gq-.5,yp-.1,yq-.1,stuff.brick,wallKinds.brick);face(-h,q,p,gq-.5,gp-.5,yq-.1,yp-.1,stuff.brick,wallKinds.brick);
+    for(const [e,y,g,on] of [[a,ya,ga,free===0],[b,yb,gb,free===1]])if(on)for(const s of [-h,h])hallFace(set,[[...P(e,s,g-.5),0,0],[...P(e,-s,g-.5),h*2,0],[...P(e,-s,y-.1),h*2,y-g],[...P(e,s,y-.1),0,y-g]],stuff.brick,wallKinds.brick);
+    if(!low)face(h+.04,p,q,gp-.5,gq-.5,gp+.3,gq+.3,stuff.foot,wallKinds.concrete);
+    const w=h+.07;quadTint.set(stuff.cap);roofFace(lids,[P(a,-w,ya),P(b,-w,yb),P(b,w,yb),P(a,w,ya)],quadTint);
+    for(const s of [-w,w])roofFace(lids,[P(a,s,ya-.16),P(b,s,yb-.16),P(b,s,yb),P(a,s,ya)],quadTint);
+    const foot=min(ga,gb)-.4;solidPart([P(a,-h,0),P(b,-h,0),P(b,h,0),P(a,h,0)].map(([x,,z])=>[x,z]),foot,max(ya,yb)-foot);
+  };
+  const run=(a,b,n,{high=1.1,low=false,piers=true,free}={})=>{
+    // Each reaches round its corners.
+    const L=hypot(b[0]-a[0],b[1]-a[1]),o=.17/L,l=L+.34,k=max(1,round(l/9.4)),at=t=>[lerp(a[0],b[0],t*(1+2*o)-o),lerp(a[1],b[1],t*(1+2*o)-o)];
+    for(let i=0;i<k;i++)piece(at(i/k),at((i+1)/k),n,high,low,free);
+    if(piers)for(let i=0;i<=k;i++){const [x,z]=at(i/k);prism(lids,oblong(axes(x,z),-.25,.25,-.25,.25),street(x+n[0]*.5,z+n[1]*.5)-.5,powerLevel(x)+high+.03,stuff.cap)}
+  };
+  const N=[0,-1],E=[1,0],S=[0,1],W=[-1,0];
+  run([242.8,389.7],[252,389.7],N);run([242.8,394.5],[242.8,389.7],W,{piers:false});run([239.9,394.5],[242.8,394.5],N,{piers:false});
+  run([252,389.7],[252,395],E,{piers:false,free:1});run([259.8,395],[259.8,389.3],W,{piers:false,free:0});run([259.8,389.3],[330,389.3],N);run([330,389.3],[330,394.5],E,{piers:false});run([330,394.5],[333.4,394.5],N,{piers:false});
+  run([333.4,394.5],[333.4,432.5],E);run([331,432.5],[333.4,432.5],S,{piers:false,free:0});run([333.4,434.1],[331,434.1],N,{piers:false,free:1});run([333.4,434.1],[333.4,437.2],E,{piers:false});
+  run([333.4,437.2],[330.7,437.2],S,{piers:false});run([330.7,437.2],[330.7,440.2],E,{piers:false});run([330.7,440.2],[243.4,440.2],S);run([243.4,440.2],[243.4,436.4],W,{piers:false});run([243.4,436.4],[239.9,436.4],S,{piers:false});run([239.9,436.4],[239.9,394.5],W);
+  // The sidewalks reach to the walls.
+  for(const q of [[239.6,386.9,252,386.9,252,389.2,242.7,389.2,242.7,394.4,239.6,394.4],[259.8,386.9,336.2,386.9,336.2,389.2,259.8,389.2],[336.1,393,338.4,393,340.1,423.4,337.6,423.4],[333.5,423.4,339.1,423.4,339.4,431.4,339.2,431.4,339.4,437.5,333.5,437.5]])drape(q,'street','#d4c5ac',.085);
+  // The pits. The one on the east widens towards the south, as the sidewalk of Brook Street bends away.
+  for(const [o,O,i,z,Z,n] of [[335.95,337.45,333.6,394.3,423.2,E],[238,238,239.7,394.6,436.2,W]]){
+    drape([i,z,o,z,O,Z,i,Z],'street','#4b4844',.03);const plain={high:.95,low:true,piers:false};
+    run([o,z],[O,Z],n,plain);run([i,z],[o,z],N,plain);run([i,Z],[O,Z],S,plain);
+    solidPart([[i,z],[o,z],[O,Z],[i,Z]],elevation((i+O)/2,Z)-1,1.9);
+  }
+  // Lamps on square posts.
+  for(const [x,z] of [[287.6,389.8],[325.4,389.8],[252.4,423],[287,424],[298,401.2]]){
+    const y=elevation(x,z+.6),at=axes(x,z);prism(lids,oblong(at,-.1,.1,-.1,.1),y-.2,y+7.2,'#3c332e');prism(lids,oblong(at,-.22,.22,-.2,1),y+7.05,y+7.25,'#3c332e');solidPart(oblong(at,-.14,.14,-.14,.14),y,7.2);
+  }
 }

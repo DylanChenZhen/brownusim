@@ -22,6 +22,8 @@ FEET = """()=>{
   for(const b of sim.barriers){
     if(b.name||b.map||b.step||b.w>12||b.d>12||b.underside||b.base===undefined)continue;
     const g=[[b.l,b.n],[b.r,b.n],[b.r,b.s],[b.l,b.s]].map(([x,z])=>sim.elevation(x,z)),low=Math.min(...g),high=Math.max(...g);
+    // What stands on a deck, a terrace or a lower step has its feet on that.
+    if(b.base>low+.75&&sim.wallsAt(b.x,b.z).some(w=>w!==b&&Math.abs(w.base+w.h-b.base)<.06&&sim.touching(w,b.x,b.z,.05)))continue;
     if(b.base>low+.75||b.base+b.h<high-.2)out.push([b.x,b.z,b.w,b.d,b.h,b.base-low].map(v=>+v.toFixed(2)));
   }
   return out;
@@ -83,7 +85,8 @@ CROSSED = """()=>{
 # less half its width. Stripes lie on the roadway (a slanting one
 # may reach the verge with a corner) and kerbs beside it.
 PAINT = """()=>{
-  const near=(x,z)=>{let m=9;for(const w of sim.roads){if(w.k==='v')continue;for(let i=0;i<w.p.length-2;i+=2){
+  // The apron of the bus tunnel opens wider onto Thayer Street than its roadway, and the crossing spans all of it.
+  const near=(x,z)=>{if(x>221&&x<225&&z>-147&&z<-135)return 0;let m=9;for(const w of sim.roads){if(w.k==='v')continue;for(let i=0;i<w.p.length-2;i+=2){
       const [a,b,c,d]=w.p.slice(i,i+4);if(x<Math.min(a,c)-9||x>Math.max(a,c)+9||z<Math.min(b,d)-9||z>Math.max(b,d)+9)continue;
       const k=Math.max(0,Math.min(1,((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2||1)));m=Math.min(m,Math.hypot(a+(c-a)*k-x,b+(d-b)*k-z)-w.w/2)}}return m};
   const count=(name,tones,every,test)=>{
@@ -128,7 +131,7 @@ def run(page, errors):
     assert ways['n'] > 80000 and not trunks and len(ways['bad']) <= 70, ways['bad']
     feet = js(FEET)
     print('Small solid things off the ground or below it', len(feet))
-    assert len(feet) <= 143, feet  # Hand-made flights, whose upper steps rest on the lower ones, and roofs.
+    assert len(feet) <= 102, feet  # Older hand-made parts on slopes, posts, and roofs.
     trees = js(TREES)
     print('Trees', trees)
     assert trees['n'] > 3000 and not trees['wet'] and not trees['road'] and not trees['house'], trees

@@ -29,8 +29,8 @@ def slopes(page,errors):
       const land=cityParts.get('land').mesh.geometry,pos=land.attributes.position;let off=0;
       const [w,n,e,s]=sim.campusData.bounds;
       for(let i=0;i<pos.count;i+=7)if(pos.getX(i)>w&&pos.getX(i)<e&&pos.getZ(i)>n&&pos.getZ(i)<s){
-        // Under the outdoor stairs and terraces the land lies below what people walk on.
-        const x=pos.getX(i),z=pos.getZ(i),d=elevation(x,z)-pos.getY(i),under=sim.stairs.some(s=>x>s.l&&x<s.r&&z>s.n&&z<s.s&&sim.stairAlong(s,x,z)>=0)||sim.terraces.some(t=>x>t.l&&x<t.r&&z>t.n&&z<t.s);
+        // Under the outdoor stairs and terraces, the lawn of Prospect Terrace on its wall and the roof of the garage on Power Street, the land lies below what people walk on.
+        const x=pos.getX(i),z=pos.getZ(i),d=elevation(x,z)-pos.getY(i),under=sim.stairs.some(s=>x>s.l&&x<s.r&&z>s.n&&z<s.s&&sim.stairAlong(s,x,z)>=0)||sim.terraces.some(t=>x>t.l&&x<t.r&&z>t.n&&z<t.s)||[sim.prospectPark,sim.powerDeck].some(t=>x>t.l&&x<t.r&&z>t.n&&z<t.s);
         off=Math.max(off,under?-d:Math.abs(d));
       }
       let trials=0,drop=0,tilt=0;

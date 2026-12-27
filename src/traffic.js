@@ -278,8 +278,8 @@ function parkLot(a){
   // Rows back to back with an aisle after every second one.
   for(let v=n+2.7,row=0;v<s-2.3;v+=row++%2?5.1:11.3)for(let u=l+1.9;u<r-1.7;u+=2.75){
     if(odds()>busy)continue;
-    const x=u*cx-v*cz,z=u*cz+v*cx,way=odds()<.8?1:-1,dx=-cz*way,dz=cx*way;
-    if([[2.3,1],[2.3,-1],[-2.3,1],[-2.3,-1]].every(([i,j])=>insidePolygon(a.p,x+dx*i-dz*j,z+dz*i+dx*j)))parkCar(odds()<.55?CAR:WAGON,x,z,dx,dz,.8);
+    const x=u*cx-v*cz,z=u*cz+v*cx;if(wayGap(x,z,k=>k==='f'||k==='w'||k==='s')<.9)continue;const way=odds()<.8?1:-1,dx=-cz*way,dz=cx*way;
+    if([[0,0],[2.3,1],[2.3,-1],[-2.3,1],[-2.3,-1]].every(([i,j])=>insidePolygon(a.p,x+dx*i-dz*j,z+dz*i+dx*j)))parkCar(odds()<.55?CAR:WAGON,x,z,dx,dz,.8);
   }
 }
 // How far ahead they show. Behind the camera a few are enough: they are packed again whenever the view turns.

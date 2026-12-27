@@ -7,10 +7,12 @@ PUBLISHED={'Industrial National Bank Building':(130,4),'One Financial Plaza':(12
 MADE=['University Hall','Faunce','Slater Hall','Hope College','Rhode Island Hall','Salomon Center for Teaching','John D. Rockefeller Jr. Library','John Hay Library']
 # Where a bear swings straight at the building from eight sides.
 # Outside stairs on the north side of the campus (northSide.js): from the walk at x, z straight up to the door.
-CLIMBED=[['Robinson Hall',-84.3,-102.5,-84.3,-109],['Peter Green House',31,-208.5,36,-208.5],['Peter Green House',41.22,-191.5,41.22,-197],['Machado House',-72.85,-460,-72.85,-453.6],
+# To Robinson Hall it goes up the end of the terrace first, to Carr House along the wall behind a parapet, to Edward Dexter House round the end of its fence: a pair of numbers more for each turn on the way.
+CLIMBED=[['Robinson Hall',-91,-102.7,-84.3,-102.7,-84.3,-109],['Peter Green House',31,-208.5,36,-208.5],['Peter Green House',41.22,-191.5,41.22,-197],['Machado House',-72.85,-460,-72.85,-453.6],
     ['Norwood House',89.74,-103.4,89.74,-108.4],['Sharpe House',29.8,-230.5,33.8,-230.5],['Sharpe House',29.8,-227.8,33.8,-227.8],['Swearer Center',471.6,-332.5,470.96,-338],
     ['Caswell Hall',200.6,17.56,206.3,17.56],['Caswell Hall',203.4,35.33,206.3,35.33],['Littlefield Hall',85.6,69.15,89.2,69.15],['Wellness Center & Residence Hall',328,-336.4,324.7,-336.4],
-    ['Lindemann Performing Arts Center',131.8,-213.2,131.8,-224.6]]
+    ['Lindemann Performing Arts Center',128.85,-212.4,128.85,-226.2],['Edward Dexter House',-30.4,-99.5,-30.4,-101.7,-22.95,-101.7,-22.95,-106],
+    ['Carr House',-347.75,-141.95,-352.07,-141.13,-352.6,-141]]
 SWUNG=['Barus & Holley','Sidney Frank Hall','GeoChem Building','Pembroke Hall','Robinson Hall','Friedman Hall','Lyman Hall','Perry and Marty Granoff Center for the Creative Arts','Hegeman Hall','Nelson Fitness Center','Old State House','The Providence Athenaeum']
 # Where the doors of westSide.js are, and its flights: from where, towards where, and how far under the floor each ends.
 WEST_DOORS=[('Annmary Brown Memorial',41.8,215.4),('Andrews House',38.7,249.4),('Macfarlane House',-249.3,-20.9),('Nicholson House',-22.2,109.5),('Horace Mann House',-97.6,101.8),('Maddock Alumni Center',13.6,125.5),
@@ -20,9 +22,9 @@ WEST_FLIGHTS=[('Annmary Brown Memorial',42.2,206.5,41,213.5,0),('Andrews House',
 
 def run(page,errors):
     js=page.evaluate
-    # Nothing with a name is left with the plain look of its neighbours.
+    # Nothing with a name is left with the plain look of its neighbours. One parks on the roof of the Power Street garage: powerGarage().
     r=js("""()=>{const names=[...new Set(sim.campusData.buildings.map(b=>b[3]).filter(Boolean))];
-        return {names:names.length,plans:sim.hallPlans.size,plain:names.filter(n=>!sim.hallPlans.has(n)&&!sim.skylineLooks.has(n)&&!sim.surveyedHalls.has(n)),
+        return {names:names.length,plans:sim.hallPlans.size,plain:names.filter(n=>!sim.hallPlans.has(n)&&!sim.skylineLooks.has(n)&&!sim.surveyedHalls.has(n)&&n!=='Power Street Parking Structure'),
         unknown:[...sim.hallLooks.keys(),...sim.guessedLooks,...sim.describedLooks].filter(n=>!names.includes(n))}}""")
     assert not r['plain'] and not r['unknown'],r
     # Neighbours differ: no two buildings side by side share walls, colour, storeys and roof, but for the quads.
@@ -57,19 +59,19 @@ def run(page,errors):
     assert all(sides==4 and eaves>=8 for _,sides,eaves in made),made
     # A bear walking up to any door in the playable map ends on its top step.
     doors=js("""()=>{const {player,state,keys,step,isBlocked,elevation,world}=sim,out=[],called=h=>h.name||Math.round(h.wall.x)+','+Math.round(h.wall.z);let count=0;
-        for(const h of sim.hallPlans.values()){const s=h.porch;if(!s||h.door.kind==='glass')continue;
+        for(const h of sim.hallPlans.values()){const s=h.porch;if(!s||!h.door||h.door.kind==='glass')continue; // Without a door of the usual kinds: see CLIMBED.
             const at=[4.2,5,5.8,6.5,7.5,9].map(d=>[s.x+s.nx*d,s.z+s.nz*d]);if(at.some(([x,z])=>x<world.minX||x>world.maxX||z<world.minZ||z>world.maxZ))continue;
             count++;const from=at.find(p=>!isBlocked(p[0],p[1],.51));if(!from){out.push([called(h),'no room']);continue}
             state.mode=0;Object.assign(player,{x:from[0],z:from[1],y:0,vY:0,vx:0,vz:0,ground:true,fall:null});state.yaw=Math.atan2(s.nx,s.nz);keys.clear();keys.add('KeyW');step(2.6);keys.clear();step(.3);
             const near=(player.x-s.x)*s.nx+(player.z-s.z)*s.nz,up=elevation(player.x,player.z)+player.y-s.floor;
             if(near>3||Math.abs(up)>.25)out.push([called(h),near,up])}
         return {count,out}}""")
-    # A garden wall, a sculpture and a wing stand straight ahead of these; the walks go round them.
-    doors['out']=[d for d in doors['out'] if d[0] not in ('Harkness House','Miller Hall')]
+    # A garden wall, a sculpture, a wing, a fence and a terrace stand straight ahead of these; the walks go round them.
+    doors['out']=[d for d in doors['out'] if d[0] not in ('Harkness House','Miller Hall','Edward Dexter House','Robinson Hall')]
     # Bruno climbs each of these stairs on foot, without a jump.
-    climbed=js("""list=>list.map(([n,x,z,X,Z])=>{
-        const p=sim.player,yaw=Math.atan2(x-X,z-Z),h=sim.hallPlans.get(n),floor=h?h.floor:sim.barriers.find(b=>b.name===n).base+5.2;sim.teleport(x,z,yaw,0);sim.keys.clear();Object.assign(p,{x,z,y:0,vx:0,vz:0,vY:0,ground:true,fall:null});sim.keys.add('KeyW');
-        for(let i=0;i<420&&Math.hypot(p.x-X,p.z-Z)>.5;i++){sim.state.yaw=Math.atan2(p.x-X,p.z-Z);sim.step(1/60)}
+    climbed=js("""list=>list.map(([n,x,z,...way])=>{
+        let [X,Z]=way;const p=sim.player,yaw=Math.atan2(x-X,z-Z),h=sim.hallPlans.get(n),floor=h?h.floor:sim.barriers.find(b=>b.name===n).base+3.6;sim.teleport(x,z,yaw,0);sim.keys.clear();Object.assign(p,{x,z,y:0,vx:0,vz:0,vY:0,ground:true,fall:null});sim.keys.add('KeyW');
+        for(let k=0;k<way.length;k+=2){[X,Z]=way.slice(k);for(let i=0;i<420&&Math.hypot(p.x-X,p.z-Z)>.5;i++){sim.state.yaw=Math.atan2(p.x-X,p.z-Z);sim.step(1/60)}}
         sim.keys.clear();return [n,+Math.hypot(p.x-X,p.z-Z).toFixed(2),+(p.y+sim.elevation(p.x,p.z)-floor).toFixed(2)]})""",CLIMBED)
     print('Climbed',climbed)
     assert all(gap<=.9 and abs(up)<.2 for _,gap,up in climbed),climbed
@@ -80,10 +82,10 @@ def run(page,errors):
         for(const l of sim.locations)if(sim.hallSolids.some(b=>!b.step&&b.h>.5&&sim.touching(b,l.x,l.z,.5)))out.add('place '+l.id);return [...out]}""")
     print('Doors',doors['count'],'blocked',doors['out'],'and ways',ways)
     assert doors['count']>200 and not doors['out'] and not ways,(doors,ways)
-    # On the south side: along the terrace of the Graduate Center into the shade, in under Danoff and Chen Halls, up the steps
+    # On the south side: along the terrace of the Graduate Center, past its skylights, into the shade, in under Danoff and Chen Halls (behind the walls along its ramp), up the steps
     # at both ends of the porch of Dyer House, and across the forecourt of Gould Laboratory.
     south=js("""()=>{const {player,state,keys,step,elevation}=sim,out=[];
-        for(const [name,x,z,X,Z,y,above] of [['terrace',206,330.5,191.6,330.5,-10.17,0],['bridge north',209.2,322,209.2,308.6,-10.17,0],['bridge south',209.2,337,209.2,349.6,-10.17,0],['Danoff',349.9,294.8,353.6,296,null,1],['Chen',334,300.4,329.6,300.4,null,1],['Dyer west',519,365.6,529.5,365.4,-10.3,0],['Dyer east',540.4,364.9,530.5,365.4,-10.3,0],['Gould',239,128.4,247,130.5,null,0]]){
+        for(const [name,x,z,X,Z,y,above] of [['terrace',206,325.9,191.6,325.9,-10.17,0],['bridge north',209.2,322,209.2,308.6,-10.17,0],['bridge south',209.2,337,209.2,349.6,-10.17,0],['Danoff',349.9,294.8,353.6,296,null,1],['Chen',332.3,288.6,329.6,300.4,null,1],['Dyer west',519,365.6,529.5,365.4,-10.3,0],['Dyer east',540.4,364.9,530.5,365.4,-10.3,0],['Gould',239,128.4,247,130.5,null,0]]){
             keys.clear();sim.setMode(0);Object.assign(player,{x,z,y:above||y===null||name.startsWith('Dyer')?0:y-elevation(x,z)+.05,vx:0,vz:0,vY:0,ground:true,fall:null});
             for(let i=0;i<360&&Math.hypot(X-player.x,Z-player.z)>.5;i++){state.yaw=Math.atan2(player.x-X,player.z-Z);keys.add('KeyW');step(1/60)}
             keys.clear();step(.2);const far=Math.hypot(X-player.x,Z-player.z),up=elevation(player.x,player.z)+player.y;

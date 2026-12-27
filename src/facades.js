@@ -3,7 +3,7 @@
 // shader lays its bricks or boards in metres and sets a window in the middle of every bay, so none is cut by a corner.
 // Red of the window art is trim, green is glass (it lights up at night), blue is how much of the wall is covered.
 const windowKinds=['sash','two','one','many','arch','segment','pair','triple','tudor','lancet','punched','ribbon','curtain','slit','factory','office',
-  'shop','round','blind','louvre','door','doors','garage','chicago','palladian','pediment','deep','lunette','attic','open','grille','balcony','blindarch','stacked','barred','plate'];
+  'shop','round','blind','louvre','door','doors','garage','chicago','palladian','pediment','deep','lunette','attic','open','grille','balcony','blindarch','stacked','barred','plate','hopper'];
 const windowCell=Object.fromEntries(windowKinds.map((k,i)=>[k,i]));
 const wallKinds={plain:0,brick:1,clap:2,shingle:3,ashlar:4,rubble:5,panel:6,seam:7,concrete:8,slate:9,roman:10,deck:11};
 const windowArt=texture(1024,1024,(c,W)=>{
@@ -53,7 +53,9 @@ const windowArt=texture(1024,1024,(c,W)=>{
     stacked(){T(0,0,100,100,.3);for(const x of [2,54]){G(x+3,4,38,56);T(x+3,31,38,3,.34);T(x+1,64,42,34,.5)}T(46,0,8,100,.97)},
     barred(){sash(3,2);for(let x=15;x<88;x+=11.6)dark(x,9,2.6,86);for(const y of [20,83])dark(7,y,86,2.8)},
     // One sheet of glass in a thin frame.
-    plate(){T(0,0,100,100);G(3,3,94,94);G(3,3,94,20,.8)}
+    plate(){T(0,0,100,100);G(3,3,94,94);G(3,3,94,20,.8)},
+    // A big pane over a low one that tilts, in a slim metal frame.
+    hopper(){T(0,0,100,100);G(5,4,90,66);G(5,4,90,12,.8);T(0,70,100,5);G(6,75,88,18,.9);T(0,94,100,6)}
   };
   windowKinds.forEach((k,i)=>{c.save();c.setTransform(1.28,0,0,1.28,i%8*128,(7-floor(i/8))*128);c.beginPath();c.rect(0,0,100,100);c.clip();art[k]();c.restore()});
 });
@@ -294,7 +296,7 @@ function wingRoof(set,at,[u0,u1,v0,v1],y,pitch,{kind='hip',color,slate=9,gable,g
     hallFace(set,q.map(f),gable,gableKind,win);
   }
   // Something to land on that knows its slope. It reaches down to the ground, so it is tall enough to swing from.
-  const under=withinPlan(oblong(at,u0,u1,v0,v1),plan),low=min(foot===null?lowestAt(under):foot??y,y-5),b=skyWall(under,low,y+rise*.5),[ax,az]=at(0,0),[bx,bz]=at(1,0),[cx,cz]=at((u0+u1)/2,mid);
+  const under=withinPlan(oblong(at,u0,u1,v0,v1),plan),low=min(foot===null?lowestAt(under):foot??y,y-5),b=partWall(under,low,y+rise*.5,''),[ax,az]=at(0,0),[bx,bz]=at(1,0),[cx,cz]=at((u0+u1)/2,mid);
   b.roof={x:cx-b.x,z:cz-b.z,ux:bx-ax,uz:bz-az,half,span:(u1-u0)/2,hipped:kind==='hip'?run:0,h:y-low,rise};b.placed=true;b.map=false;
   return {at,u0,u1,mid,half,rise,y,pitch,kind,run};
 }
@@ -372,9 +374,9 @@ const porchParts={
     if(top==='rail')railings(o.trimSet,[o.f(-half+.1,.1),o.f(-half+.1,d-.05),o.f(half-.1,d-.05),o.f(half-.1,.1)],o.floor+h+.56,.75,color);
   },
   // A house porch: posts, a rail either side of the steps and a low roof.
-  porch(o,{w=6,d=2.1,h=2.7,n=4,color,roof='#5c5a5c',rail=true,off=0}){
+  porch(o,{w=6,d=2.1,h=2.7,n=4,color,roof='#5c5a5c',rail=true,off=0,go=off}){ // `go`: where the steps are, if not in the middle.
     const half=w/2,row=[];for(let i=0;i<n;i++)if(n<3||i*2!==n-1)row.push(midway(lerp(-half+.15,half-.15,i/(n-1))+off));
-    o.steps(half,d,off,1.1);for(const u of row){const [x,z]=o.f(u,d-.2);prism(o.trimSet,ringOf(x,z,.14,4,PI/4),o.floor,o.floor+h,color,false);solidPart(ringOf(x,z,.2,4,PI/4),o.floor-.5,h+.5)}
+    o.steps(half,d,off,1.1,go);for(const u of row){const [x,z]=o.f(u,d-.2);prism(o.trimSet,ringOf(x,z,.14,4,PI/4),o.floor,o.floor+h,color,false);solidPart(ringOf(x,z,.2,4,PI/4),o.floor-.5,h+.5)}
     prism(o.trimSet,oblong(o.at,off-half,off+half,d-.32,d-.06),o.floor+h-.3,o.floor+h,color);
     if(rail)for(let i=0;i<n-1;i++)if(row[i]>1||row[i+1]<-1)railings(o.trimSet.fine,[o.f(row[i],d-.2),o.f(row[i+1],d-.2)],o.floor+.1,.75,color,.3,99);
     const P=(u,v,y)=>{const [x,z]=o.f(u,v);return [x,y,z]},a=o.floor+h,e=.3;skyTint.set(roof);
@@ -450,17 +452,17 @@ function raisePorch(set,trimSet,spot,o){
   const {x,z,ux,uz,nx,nz}=spot,f=(u,v)=>[x+ux*u+nx*v,z+uz*u+nz*v],at=f,y=spot.y,floor=spot.floor;
   // From inside the building a front runs right to left, so what `oblong` makes of `f` is turned over: put it right.
   const flip=(u,v)=>f(u,v),tool={set,trimSet,f,at:flip,y,floor,
-    steps(half,d,off=0,open=half){
+    steps(half,d,off=0,open=half,go=off){
       // The landing, then steps down to the ground, wherever it lies at their foot.
       if(o.flat)return;if(o.wide)half=open=o.wide/2; // A flight broader than the doorway.
-      let room=onWayTools(x,z,nx,nz,ux,uz,half,d)?d:min(d,.9),stone=o.step||'#b9ad9c',lie=(u,v)=>elevation(...f(off+u,v)),deep=min(y,lie(-half,room),lie(half,room))-.3;
-      const plan=doorFlight(v=>lie(0,v),v=>f(off,v),floor,room,d<=1.2),{n,rise,run}=plan;room=plan.room;
+      let room=onWayTools(x,z,nx,nz,ux,uz,half,d)?d:min(d,.9),stone=o.step||'#b9ad9c',lie=(u,v)=>elevation(...f(go+u,v)),deep=min(y,lie(-half,room),lie(half,room))-.3;
+      const plan=doorFlight(v=>lie(0,v),v=>f(go,v),floor,room,d<=1.2),{n,rise,run}=plan;room=plan.room;
       tread(trimSet,oblong(f,off-half,off+half,-.1,room),deep,floor,stone);skyTint.set(stone).multiplyScalar(.93);const shade='#'+skyTint.getHexString();
       for(let i=1;i<=n;i++){
         const a=room+(i-1)*run,b=a+run,t=floor-i*rise,low=min(lie(-open,b),lie(open,b),lie(0,b),t);
-        tread(trimSet,oblong(f,off-open-.1,off+open+.1,a,b),low-.3,t,i%2?shade:stone);
+        tread(trimSet,oblong(f,go-open-.1,go+open+.1,a,b),low-.3,t,i%2?shade:stone);
       }
-      if(n*rise>.4&&o.rails!==0)for(const s of o.wide?[0]:[-1,1])handrail(trimSet,f,off+s*(open-.02),room-.06,floor,room+n*run-.12,floor-n*rise);
+      if(n*rise>.4&&o.rails!==0)for(const s of o.wide?[0]:[-1,1])handrail(trimSet,f,go+s*(open-.02),room-.06,floor,room+n*run-.12,floor-n*rise);
     },
     pediment(half,d,low,h,color,roof){
       const P=(u,v,k)=>{const [a,b]=f(u,v);return [a,k,b]};skyTint.set(roof??color);roofFace(trimSet,[P(-half-.08,d+.08,low),P(-half-.08,-.05,low),P(0,-.05,low+h),P(0,d+.08,low+h)],skyTint);roofFace(trimSet,[P(half+.08,-.05,low),P(half+.08,d+.08,low),P(0,d+.08,low+h),P(0,-.05,low+h)],skyTint);

@@ -3,7 +3,7 @@ const white='#fff3db', stone='#dcc9af', iron='#252b31', roof='#48434a', red='#a3
 const glassMat=persistent(glass,{emissive:'#0d1016'});
 const brickTex=brickwork('#8f594a','#ae8372',10,20,.14);
 const redTex=brickwork('#875347','#a47a6c',9,18,.14);
-const ashlar=brickwork('#c7c0ae','#a79d8a',6,10,.26);
+const ashlar=brickwork('#c2a78c','#a5826e',6,10,.26);
 const pavers=brickwork('#c18061','#8c604e',8,16,.18);
 const turf=texture(512,512,(c,w,h)=>{
   c.fillStyle='#f3f3ea';c.fillRect(0,0,w,h);
@@ -36,7 +36,7 @@ function crossings(x,z,vertical=false){
   for(let i=-5;i<=5;i++)plane(g,'#f6e9d3',i*.8,.014,0,.44,3.6,true);
 }
 function facade(g,w,h,d,mat=brickTex,y=0){
-  box(g,mat===ashlar?'#c7c0ae':'#89574a',0,h/2+y,0,w,h,d);
+  box(g,mat===ashlar?'#c3a18c':'#89574a',0,h/2+y,0,w,h,d);
   for(let i=0;i<4;i++){
     const f=group(g,0,0,0,i*PI/2);
     patterned(f,paintTexture(mat),0,h/2+y,(i%2?w:d)/2+.012,i%2?d:w,h,4,false);
@@ -263,28 +263,28 @@ function layout(){
   site('University Hall',university);site('Sayles Hall',sayles,[42.7,2.75]);site('Manning Hall',manningHall,[-45.35,-35.5]);site('Slater Hall',slaterHall);
   site('Faunce',faunce,[-1.9,-71.1]);site('Carrie Tower',carrie);
   site('Hope College',hopeCollege);site('Rhode Island Hall',rhodeIslandHall,[-63.5,72.3]);
-  site('Salomon Center for Teaching',salomonCenter,[53.7,-31.3]);
+  site('Salomon Center for Teaching',salomonCenter,[50.75,-31.7]);
   site('John Hay Library',johnHay,[-142,-35.4]);
-  site('Lindemann Performing Arts Center',lindemannCenter,[100.6,-212.3]);lindemannStair();
+  lindemannCenter();
   engineeringResearchCenter();
-  site('Sharpe Refectory',sharpeRefectory,[171.5,137.1]);site('Soldiers Memorial Gate',archway,[223.8,-3.45]);
+  site('Sharpe Refectory',sharpeRefectory,[188.5,137]);site('Soldiers Memorial Gate',archway,[223.8,-3.45]);
   site('First Baptist Church in America',meetingHouse,[-401.5,-179.7]);site('Ladd Observatory',observatory,[laddX,laddZ]);
   raiseLandmarks();sciencesLibrary();rockefellerLibrary();johnCarterBrown();raiseFences();
   groundWalls();
-  buildLand();buildShore();layStreets();layWater();
+  buildLand();buildShore();digRamp();markUplands();layStreets();layWater();
   pavedSpots();layFields();layQuays();layKerbs();markBays();markCourts();
-  markKerbs();layTerraces();campusData.buildings.forEach((b,i)=>monumentOutline(b)||raiseBlock(b,i));openTerraces();dressEngineering();raiseSkyline();
-  let known=barriers.length;raiseLines();layStairs();layPark();for(;known<barriers.length;known++)barriers[known].placed=true;
+  markKerbs();layTerraces();pembrokeLawns();campusData.buildings.forEach((b,i)=>monumentOutline(b)||raiseBlock(b,i));openTerraces();dressEngineering();dressLindemann();raiseSkyline();
+  let known=barriers.length;raiseLines();layStairs();layPark();brookGrounds();for(;known<barriers.length;known++)barriers[known].placed=true;
   quadDetails();addBears();groundWalls();
-  signposts();hallDoors();bookstore();shopfronts();mural();brownShuttle(228.4,-168,0);stadiumStop();athleticCenter();cafes();risdGrounds();groundWalls();
+  signposts();hallDoors();bookstore();shopfronts();lot279();brownShuttle(228.4,-168,0);stadiumStop();cafes();risdGrounds();groundWalls();
   // Trees, lamps and benches of the map, where nothing built stands in their place.
   const each=(k,f)=>{const p=unpack(campusData.points[k]);for(let i=0;i<p.length;i+=2)f(p[i],p[i+1],i/2)};
   const open=(x,z,r)=>!keptFree(x,z,r)&&![...wallsAt(x,z)].some(b=>touching(b,x,z,r)&&(b.placed||b.map));
   // A tree with no room uses up its chances all the same, so that a new door somewhere doesn't change the trees everywhere else.
   const grow=(room,x,z,size,thin)=>{if(room)tree(x,z,size,undefined,thin);else for(let i=thin?3:4;i--;)rnd()};
-  each('t',(x,z)=>{const size=rnd(.72,1.02)*min(holly(x,z)*youngTree(x,z),frontTree(x,z)),thin=rnd()<.25;grow(open(x,z,.8),x,z,size,thin)});
+  each('t',(x,z)=>{const size=rnd(.72,1.02)*min(holly(x,z)*youngTree(x,z),frontTree(x,z)),thin=rnd()<.25;grow(open(x,z,.8)&&!onBareLawn(x,z)&&!felledTree(x,z)&&!downtownFelled(x,z),x,z,size,thin)});
   // These trees are guesses from the map's lawns and woods, so they can give way to a view.
-  each('y',(x,z)=>{const size=rnd(.5,.85),thin=rnd()<.4;grow(open(x,z,.8)&&!inArrivalView(x,z),x,z,size,thin)});
+  each('y',(x,z)=>{const size=rnd(.5,.85)*(z>355&&youngTree(x,z)<1?.9:1),thin=rnd()<.4;grow(open(x,z,.8)&&!onBareLawn(x,z)&&!inArrivalView(x,z)&&!felledTree(x,z)&&!guessedAway(x,z),x,z,size,thin)});
   each('l',(x,z)=>{
     // A lamp that the map has in the roadway stands at its kerb.
     if(gapTo(x,z,streetsNear(x,z,24))<.35){const k=atKerb(x,z,.5);if(!k||hypot(k.x-x,k.z-z)>5||gapTo(k.x,k.z,streetsNear(k.x,k.z,24))<.3)return;x=k.x;z=k.z}
@@ -293,7 +293,7 @@ function layout(){
     if(open(x,z,.3)&&ringFree(x,z,.2))lamp(x,z);
   });
   each('b',(x,z)=>{if(open(x,z,.7)&&ringFree(x,z,.8))mapBench(x,z)});
-  groundWalls();campusLamps();groundWalls();streetSigns();dressThayer();groundWalls();plantBeds();quarterYards();groundWalls();labGarden();plantInfill();plantEast(open);mulchTrees();moorBoats();groundWalls();
+  groundWalls();campusLamps();groundWalls();streetSigns();dressThayer();busTunnel();groundWalls();plantBeds();quarterYards();groundWalls();labGarden();plantInfill();plantEast(open);plantDowntown(open);mulchTrees();moorBoats();groundWalls();
   dressRiver();raiseOutskirts();finishChunks();dressGreens();populate();furnishCampus();seatStudents();
   // Set everything down on the ground.
   for(const root of [campus,scenery])for(const g of root.children)g.position.y+=g.userData.base??elevation(g.position.x,g.position.z);
@@ -323,37 +323,103 @@ function mapBench(x,z){
 }
 // Flat pieces that must be laid before the ground is finished.
 function pavedSpots(){
-  const disc=(x,z,r,n=24)=>{const p=[];for(let i=0;i<n;i++)p.push(x+r*sin(-i*TAU/n),z+r*cos(-i*TAU/n));return p};
-  drape(disc(amphi.x,amphi.z,4.4),'street','#cdb99c',.05);
-  drape([25.3,-81,29.9,-81,29.9,-60,25.3,-60],'walk',null,.05);          // under the Faunce arch
+  layStage();
+  drape([25.3,-81,29.9,-81,29.9,-60,25.3,-60],'street',slabTone,.05);     // under the Faunce arch
   drape([23.8,-78.4,30.8,-78.4,30.8,-63.8,23.8,-63.8],'street','#a39c91',.07); // and from wall to wall
   drape([278.6,316,284.4,316,284.4,346.4,278.6,346.4],'street','#cdb99c',.04); // Jo's terrace
-  drape([-23.5,-63.6,-12.4,-63.6,-12.4,-55.4,-23.5,-55.4],'street','#cdb99c',.04);
+  drape([-16.6,-64.6,-11.6,-64.6,-11.6,-55.2,-16.6,-55.2],'street','#aaa59c',.04); // cobbles beside the terrace of Faunce
 }
-// The Stephen Sondheim Amphitheater: four curved terraces look over the lawn of Simmons Quad.
-const amphi={x:144.8,z:3.2,first:11.3,run:1.18,from:1.62,to:3.4};
-function amphitheater(){
-  const {x,z,first,run,from,to}=amphi,g=group(campus,x,0,z);g.userData.base=0;
-  // The terraces follow the slope of the lawn along their foot, so each is one easy step up anywhere.
-  const foot=t=>elevation(x+cos(t)*(first-.6),z+sin(t)*(first-.6));
-  const ringPart=(r,R,a,b,h,y)=>{
-    const s=new T.Shape();s.absarc(0,0,R,-b,-a,false);s.absarc(0,0,r,-a,-b,true);s.closePath();
-    const geo=new T.ExtrudeGeometry(s,{depth:h,bevelEnabled:false,curveSegments:28});geo.rotateX(-PI/2);
-    const p=geo.attributes.position;
-    for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+y+foot((atan2(p.getZ(i),p.getX(i))+TAU)%TAU));
-    geo.computeVertexNormals();return geo;
-  };
-  for(let i=0;i<4;i++){
-    // The upper terraces stop short of the walk.
-    const r=first+i*run,R=r+run,a=from+i*.075,b=to,h=.22+i*.34;
-    mesh(g,ringPart(r,R,a,b,h+1.4,-1.4),stone,0,0,0);mesh(g,ringPart(r+.09,R,a+.006,b-.006,.13,h),'#967053',0,0,0);
-    const n=12;
-    for(let j=0;j<n;j++){
-      const p=[],u=lerp(a,b,j/n),v=lerp(a,b,(j+1)/n);
-      for(const [q,t] of [[r,u],[R,u],[R,v],[r,v]])p.push(x+cos(t)*q,z+sin(t)*q);
-      solidPoly(new Float32Array(p),h+.13,foot((u+v)/2));
-    }
+// The Stephen Sondheim Amphitheater on Simmons Quad, by Stoss with Consigli, opened in October 2025: rows of pale granite
+// with grass between them curve round a stage of granite slabs, open to the lawn on the east. The lines of the seats are
+// those of OpenStreetMap; how high they stand and the pattern of the slabs are guesses from photographs of the opening.
+const simmons={
+  // Flat [x, z, …] lines of the seats' front edges, from the north round the west to the south, lowest row first.
+  rows:[
+    {k:1,deep:1,line:[151.9,-11.2,148.4,-10.1,142.7,-7.4,137.4,-3.9,134,-.6,132.5,2.8,132.2,4.9,132.3,7.7,133.4,10.4,135.3,12,138,13.1,140.6,13.9,145.1,14.6,154.6,15.1]},
+    {k:2,deep:.8,line:[140.2,-7.5,138.4,-6.35,135.6,-4.4,132.5,-1.1,131.3,2.2,130.8,5.6,131,8.2,132,11.2,133.9,13.7,135.6,14.8]},
+    {k:3,deep:.25,line:[132.5,-3.2,131.4,-1.7,130.1,1.9,129.8,4.4,129.8,7,129.95,8.4]},
+    // The highest row stands only in the south-west, against the walk behind it.
+    {k:3.4,deep:0,line:[128.4,5.3,128.55,7.8,129.05,10,129.9,12,130.75,13.7]}],
+  middle:[141,3.4],aisle:[134.9,-1.4,128.9,1.75],half:1.15,riser:.34,wide:.5};
+// Smooth curves through a line of points, with a point every `step` metres or so.
+function curveThrough(line,step=.8){
+  const n=line.length/2,at=i=>[line[clamp(i,0,n-1)*2],line[clamp(i,0,n-1)*2+1]],out=[];
+  for(let i=0;i<n-1;i++){
+    const [a,b,c,d]=[at(i-1),at(i),at(i+1),at(i+2)],m=max(1,round(hypot(c[0]-b[0],c[1]-b[1])/step));
+    for(let j=0;j<m;j++){const t=j/m;out.push([0,1].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t)))}
   }
+  out.push(at(n-1));return out;
+}
+function amphitheater(){
+  const {rows,middle:[mx,mz],aisle,half,riser,wide}=simmons,stone=surface(chunkAt(132,4),'roof'),granite='#cdc9c1',edge='#dedbd3',inner=curveThrough(rows[0].line);
+  const face=(q,c,k=1)=>{quadTint.set(c).multiplyScalar(k);roofFace(stone,q,quadTint)};
+  const [ax,az,bx,bz]=aisle,long=hypot(bx-ax,bz-az),across=(x,z)=>((x-ax)*(bz-az)-(z-az)*(bx-ax))/long;
+  // Every row stands a fixed height above the foot of the lowest one, so each is one easy step up from the row before it.
+  const feet=inner.map(([x,z])=>{const l=hypot(mx-x,mz-z);return elevation(x+(mx-x)/l*.6,z+(mz-z)/l*.6)});
+  const foot=(x,z)=>{let d=Infinity,y=0;inner.forEach(([X,Z],i)=>{const q=hypot(X-x,Z-z);if(q<d){d=q;y=feet[i]}});return y};
+  // Turf that stands above the ground, in the season's colour of the ground.
+  const turfQuad=q=>{
+    const set=surface(chunkAt(q[0][0],q[0][2]),'bank'),n=set.pos.length/3;
+    for(const [x,y,z] of q){landCorner(set,x,z);set.pos[set.pos.length-2]=y}
+    const [a,b,c]=q,up=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])>0;
+    set.index.push(...(up?[n,n+1,n+2,n,n+2,n+3]:[n,n+2,n+1,n,n+3,n+2]));
+  };
+  for(const {k,deep,line} of rows){
+    // The aisle cuts through the rows in the north-west.
+    const p=curveThrough(line).flatMap(([x,z],i,all)=>{
+      if(!i||x>136)return [[x,z]];const [X,Z]=all[i-1];return [...[-half,half].map(c=>[across(X,Z)-c,across(x,z)-c]).filter(([a,b])=>a*b<0).map(([a,b])=>[lerp(X,x,a/(a-b)),lerp(Z,z,a/(a-b))]),[x,z]];
+    }),within=(a,b)=>a[0]<136&&abs(across((a[0]+b[0])/2,(a[1]+b[1])/2))<half;
+    const N=p.map((_,i)=>{const a=p[max(0,i-1)],b=p[min(p.length-1,i+1)],l=hypot(b[0]-a[0],b[1]-a[1]);return [(b[1]-a[1])/l,-(b[0]-a[0])/l]});
+    // Outwards is away from the stage.
+    p.forEach(([x,z],i)=>{const [a,b]=N[i];if(a*(x-mx)+b*(z-mz)<0)N[i]=[-a,-b]});
+    const top=p.map(([x,z])=>foot(x,z)+k*riser),out=(i,d)=>[p[i][0]+N[i][0]*d,p[i][1]+N[i][1]*d],P=([x,z],y)=>[x,y,z];
+    // The grass behind a row ends where a walk begins.
+    const lawn=p.map((_,i)=>{let d=wide;while(d<wide+deep+(k>=3?.6:1.1)&&wayGap(...out(i,d+.05))>.1)d+=.05;return d}),back=lawn.map(d=>min(d,wide+deep));
+    for(let i=0;i<p.length-1;i++){
+      const j=i+1;if(within(p[i],p[j]))continue;
+      const q=[out(i,0),out(j,0),out(j,wide),out(i,wide)],a=top[i],b=top[j],low=c=>elevation(...c)-.3;
+      face([P(q[0],low(q[0])),P(q[1],low(q[1])),P(q[1],b-.05),P(q[0],a-.05)],granite,i%3?1:.95);
+      face([P(out(i,-.03),a-.05),P(out(j,-.03),b-.05),P(out(j,-.03),b),P(out(i,-.03),a)],edge);
+      face([P(out(i,-.03),a),P(out(j,-.03),b),P(q[2],b),P(q[3],a)],edge,i%3?1.02:.98);
+      face([P(q[2],b-.5),P(q[3],a-.5),P(q[3],a),P(q[2],b)],granite,.95);
+      // The ends of a block, seen at the aisle and where a row runs out.
+      for(const [e,open] of [[i,!i||within(p[i-1],p[i])],[j,j===p.length-1||within(p[j],p[j+1])]])if(open){const y=e===i?a:b,c=out(e,back[e]),d=out(e,lawn[e]);face([P(c,low(c)),P(d,low(d)),P(d,min(y,elevation(...d))),P(c,y)],granite,.9);face([P(out(e,0),low(out(e,0))),P(c,low(c)),P(c,y),P(out(e,0),y)],granite,.92)}
+      // Grass from the back of the seat to the next row, and a bank down to the lawn where there is none.
+      const A=out(i,back[i]),B=out(j,back[j]);if(back[i]+back[j]>wide*2+.1)turfQuad([P(q[3],a-.05),P(q[2],b-.05),P(B,b-.05),P(A,a-.05)]);
+      const [u,v]=[out(j,lawn[j]),out(i,lawn[i])],banked=lawn[i]+lawn[j]>back[i]+back[j]+.1;if(banked)turfQuad([P(A,a-.05),P(B,b-.05),P(u,min(b-.05,elevation(...u)-.03)),P(v,min(a-.05,elevation(...v)-.03))]);
+      const y=(a+b)/2;solidPart([out(i,-.02),out(j,-.02),B,A],y-1,1).step=true;
+      const y2=(y+elevation(...v))/2;if(banked&&y2<y-.08)solidPart([A,B,u,v],y2-1,1).step=true;
+    }
+    for(let i=0;i<p.length;i+=3)kept.push([...out(i,.6),1.5]);
+  }
+  // Up the aisle go steps of the same stone, each flight with one black rail.
+  raiseStair(aisle,-half+.26,half-.26,{colors:['#d3cfc7','#c9c5bd'],cheek:'#cdc9c1',rails:false,middle:-.55,iron:'#26272a'});
+  kept.push([136.6,-2.4,2.2],[127.9,2.3,1.6],[138.4,5.6,5],[146,3,4],[113,2.4,6.5],[122,3,3]);
+  drape([128.05,.7,129.3,1.1,128.95,2.9,127.75,2.6],'street',slabTone,.04);
+  // Beside Lyman Hall: a court of setts with a row of hoops along either side, a walk to the hall's east door, and trees in bark.
+  drape([138.2,-35.6,145.6,-35.6,145.6,-31,144.4,-29.6,144.4,-17.8,142.8,-17.8,142.8,-22.3,138.2,-22.3],'street',barkTone,.03);
+  for(const [x,z] of [[139,-20.9],[142.1,-20.2]])furnish('hoopline',x,z,PI/2);kept.push([137.6,-24,1.4],[137.6,-19.4,1.4]);
+  // Grasses with blue and violet flowers along the back of the rows, and two young trees on the slope above.
+  const r=penRandom(2025),beds=surface(chunkAt(140,4),'door');
+  for(const [line,n] of [[[143.4,-9.05,151.4,-12.05+.35],15],[[136.6,15.1,141,15.95,153.6,16.05],22]]){
+    const l=pathLength(line);for(let i=0;i<n;i++){const [x,z]=alongLine(line,(i+.5)*l/n),X=x+(r()-.5)*.5,Z=z+(r()-.5)*.35;if(wayGap(X,Z)<.12)continue;if(r()<.58)tussock(beds,X,Z,.62+r()*.25,'#8b9d5a',r);else flowers(beds,X,Z,.5,r()<.6?'#6d7fc4':'#9a86c9',r)}
+  }
+  // Mulch and low plants fill the wedge between the two walks in the north.
+  drape([136.2,-13.8,151.6,-13.6,145.6,-12.1,140.6,-10.2,136.2,-8.2],'street','#7b5244',.03);
+  for(let i=0;i<34;i++){const x=136.8+r()*12,z=lerp(-13.2,-8.6-(x-136.8)*.33,r());if(wayGap(x,z)>.3)tussock(beds,x,z,.3+r()*.2,['#7d5a48','#7f8f55','#93684e'][i%3],r)}
+  drape([160.8,18.9,187.3,17.2,187.1,18.4,160.8,20.2],'street','#7b5244',.034);for(let i=0;i<13;i++){const x=164+i*1.7+r()*.5,z=19.6-(x-160.8)*.063;if(wayGap(x,z)>.12)bush(beds,x,z,.62,.5+r()*.15,'#55703c',r)}
+  // Slender young trees along the edges of the lawns, and the old spreading one by Lyman Hall (see felledTree).
+  for(const [x,z,size,color] of [[117.4,-5.2,.48,5],[121.4,11.2,.46,2],[163.6,-11.8,.5,2],[169.8,-11.6,.52,5],[175.6,-11.6,.48,1],[155.8,-11.4,.46,2],[162.2,13.4,.48,2],[124,-10.6,1.14,6]]){trees.push({x,z,r:size*4.5});block(x,z,size*.7,size*.7,6*size).trunk=true;forest.push({x,z,size,color,kind:size>1?0:2,turn:r()*TAU,tint:1})}
+}
+// Trees of the map that the new lawn of 2025 has no more.
+const felledTree=(x,z)=>[[50.2,232],[64,236.4],[165.7,-10.3],[183.3,-8.8],[183,11],[154.1,-10.5],[140.1,-10.6],[193.1,-7.1],[161.8,13.6],[124,-10.9]].some(([a,b])=>hypot(a-x,b-z)<.6);
+// The stage: slabs of granite, level with the grass around it, and the walk that comes to it along the lowest row.
+function layStage(){
+  // Five rows across, each a little to one side of the row before it: the outline is that of an aerial photograph of March 2026.
+  const at=(u,v)=>[135.2+u*.95+v*.32,2-u*.32+v*.95],slabs=[[0,1.9],[.28,1.5],[.12,2.1],[.42,1.7],[.2,2]].flatMap(([d,m],i)=>[[d,d+m],[d+m,d+3.55]].map(([a,b])=>[at(a,i*1.8),at(b,i*1.8),at(b,i*1.8+1.8),at(a,i*1.8+1.8)]));
+  slabs.forEach((q,n)=>drape(q.flat(),'street',['#c9c4ba','#bfbab1','#d2cdc3','#c4beb3'][n%4],.05));
+  for(const q of slabs)q.forEach((a,i)=>groundLine(a,q[(i+1)%q.length],.06,'#8d8980',.062));
+  drape([135.2,2,136.9,7,135.4,8.4,133.9,7.2,133.5,4.6,134.1,2.9],'street',slabTone,.044);
 }
 function flagpole(x,z,h){
   const g=group(campus,x,0,z);block(x,z,.5,.5,h);
@@ -365,7 +431,7 @@ function flagpole(x,z,h){
   });
   plane(g,flag,1.32,h-.85,0,2.5,1.32);
 }
-function quadDetails(){amphitheater();flagpole(-1.8,71.5,12);raiseArt()}
+function quadDetails(){amphitheater();plantQuadHedges();flagpole(-1.8,71.5,12);raiseArt()}
 
 // Freestanding wayfinding, cafe terraces and banners give the outlying
 // courtyards recognizable street-level details, including on foot.
@@ -404,7 +470,7 @@ function signposts(){
   for(const q of [
     [-32.4,6.2,PI/2,'University Hall','The College Green'],[31.5,-9.2,-PI/2,'Sayles Hall','Department of Music'],[-31.7,-38.5,PI/2,'Manning Hall','Welcome Center'],
     [-121.4,-46.6,PI/2,'John Hay Library','Special Collections'],[118,15,0,'Simmons Quad','Sondheim Amphitheater'],[43.9,-22.2,-PI/2,'Salomon Center','Main Green'],
-    [33.6,79,-PI/2,'John Carter Brown','Library'],[504.5,248,0,'Orwig Music','Building'],[157.4,125,-PI/2,'Sharpe Refectory','The Ratty'],[99,142,-PI/2,'Wriston Quad','Residence halls'],
+    [33.6,79,-PI/2,'John Carter Brown','Library'],[504.5,248,0,'Orwig Music','Building'],[154.9,129.2,-PI/2,'Sharpe Refectory','The Ratty'],[99,142,-PI/2,'Wriston Quad','Residence halls'],
     [280.6,346.4,-PI/2,'Josiah’s','Gregorian Quad'],[97,-345.4,0,'Pembroke Campus','Pembroke Green'],[427.4,-418.2,.4,'Ittleson Quad','Brown Athletics'],
     [-424.4,-189,-PI/2,'First Baptist','Meeting House'],[laddX+5.4,laddZ+17,-.18,'Ladd Observatory','Public observing nights']
   ]){placard(...q);kept.push([q[0]+sin(q[2])*1.4,q[1]+cos(q[2])*1.4,2.4])}
@@ -414,7 +480,7 @@ function cafes(){
   for(const [i,z] of [319.5,326,332.5].entries())table(281.5,z,i%2?maroon:'#e3ae57');
   // By the door of Jo's: planters, bins and bike stands.
   for(const z of [340.5,345.2])furnish('planter',283.55,z,PI/2);furnish('bins',283.45,350.9,-PI/2);for(const z of [312.6,314.2,315.8])furnish('stand',282.6,z,0);
-  table(-20.6,-59.4,maroon);table(-15.6,-59.4,'#e3ae57');
+  for(const [i,z] of [-62.4,-59.6,-56.8].entries())furnish(['stand0','stand','stand0'][i],-14.2,z,PI/2);
 }
 // Lamps with banners along the walks of the Greens, and lamps on the busiest streets.
 function campusLamps(){

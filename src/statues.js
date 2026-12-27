@@ -616,9 +616,9 @@ function raiseArt(){
     danteBust(group(g,0,1.5,0));
   },2.2);
   champlinSculpture();
-  artwork('pembroke','Pembroke College Tribute',91.6,-329.2,-PI/2,1.2,[[0,0,1.3,1.3,.83]],pembrokeTribute,2);
-  const roger=artwork('roger','Roger Williams',-300.6,-435.5,-PI/2,2.5,[],g=>rogerFigure(group(g,0,.68,0)),4);
-  roger.userData.base=elevation(-297.6,-435.5);
+  artwork('pembroke','Pembroke College Tribute',89.9,-328,-PI/2,1.2,[[0,0,1.3,1.3,.83]],pembrokeTribute,2);
+  const roger=artwork('roger','Roger Williams',-303.4,-435.5,-PI/2,2.5,[],g=>rogerFigure(g),4);
+  roger.userData.base=elevation(-298,-435.5)+1.7; // On the pedestal before the portal, see rogerWilliams() in skyline.js.
 }
 // The map draws the arch on Prospect Terrace as a house.
 const monumentOutline=b=>{const p=unpack(b[2]);return hypot(p[0]+298.5,p[1]+431.7)<.3};

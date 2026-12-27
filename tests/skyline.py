@@ -2,8 +2,8 @@
 from sim import browser, sync_playwright, test_page
 
 # Height above the street it is measured from, in metres, and where that street is. Published heights only.
-PUBLISHED = dict(court=(65.8,-321.6,48.6,-352,58,14), unitarian=(57.9,-167,185.6,-179.4,186.3,8), stephen=(28.35,171.2,82.2,171.2,89,5),
-                 war=(45.72,-388.3,76,-388.3,76,7), roger=(8.33,-301.5,-435,-298.5,-435,6))
+PUBLISHED = dict(court=(65.8,-314.3,44.1,-352,58,14), unitarian=(57.9,-167,185.6,-179.4,186.3,8), stephen=(28.35,171.2,82.2,171.2,89,5),
+                 war=(45.72,-388.3,76,-388.3,76,7), roger=(8.33+1.7,-301.5,-435,-298,-435.5,6)) # The arch stands on a base of 1.7 m, as in the city's photographs of 2025.
 
 def run(page,errors):
     js=page.evaluate
@@ -28,7 +28,7 @@ def run(page,errors):
         return out}""")
     assert not inside,inside
     # A glider meets the tower at its height and passes above it.
-    air=js("""()=>[[-321.6,48.6],[-167,185.6],[-93.4,-338.1],[-388.3,76]].map(([x,z])=>{const g=sim.elevation(x,z),t=Math.max(...sim.wallsAt(x,z).filter(b=>sim.touching(b,x,z,.1)).map(b=>b.base+b.h))-g;return [sim.isBlocked(x,z,1,t-2),sim.isBlocked(x,z,1,t+2)]})""")
+    air=js("""()=>[[-314.3,44.1],[-167,185.6],[-93.4,-338.1],[-388.3,76]].map(([x,z])=>{const g=sim.elevation(x,z),t=Math.max(...sim.wallsAt(x,z).filter(b=>sim.touching(b,x,z,.1)).map(b=>b.base+b.h))-g;return [sim.isBlocked(x,z,1,t-2),sim.isBlocked(x,z,1,t+2)]})""")
     assert air==[[True,False]]*4,air
     # Swinging straight at a landmark from any side ends above its roof: no ledge or porch holds the bear down.
     low=js("""()=>{

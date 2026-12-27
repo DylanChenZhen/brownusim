@@ -58,5 +58,12 @@ function sidneyFrank(hall){
   const east=face([157.7,-300],[159.1,-271.2]);base(east,3,27.3,.6,sill-.2);
   for(let i=0;i<4;i++){const t=3.1+i*6.05;bay(east,t+.3,t+5.75,sill,head,i+3);if(i)column(east,t,sill,head+.3)}
   // Plant behind louvres.
-  for(const [x,z,w,d,y] of [[149,-279,11,22,high],[100,-291.5,34,8,top+.4],[185,-262,26,11,top+.4]])roofBox(hall,{at:[x,z],w,d,h:3.6,c:'#a3abae',wall:'seam',y});
+  for(const [x,z,w,d,y] of [[149,-279,11,22,high],[100,-291.5,34,8,top+.4]])roofBox(hall,{at:[x,z],w,d,h:3.6,c:'#a3abae',wall:'seam',y});
+  const plant=roofBox(hall,{at:[177,-261],w:33.5,d:13,h:5,c:'#8b9297',wall:'seam',y:top+.4});
+  // On the south side six wide windows stand over each other, then a slot of steel and glass and a blank wall. White louvres hide the plant.
+  const south=face([205.1,-249.7],[153,-248.1]),pane=(n,h)=>({kind:'curtain',trim:steel,bay:2,count:n,w:2,h,sill:0,floor:h,tone:0});
+  for(let i=0;i<6;i++){const t=14.4+i*5.75;for(let j=0;j<4;j++)hallWall(set,south.P(t,.06),south.P(t+4,.06),F+j*4.2+.9,F+j*4.2+3.75,steel,0,pane(2,2.85))}
+  hallWall(set,south.P(8.7,.05),south.P(13.1,.05),F+.2,top-.1,steel,0,pane(2,4.15));
+  const screen=face(plant.q[2],plant.q[3]);for(let i=0;i<6;i++)for(const [y,Y] of [[.9,3.1],[3.3,3.9],[4.1,4.7]])wallPanel(trimSet,screen.P(1.6+i*5.45),screen.P(4.9+i*5.45),top+y,top+Y,'#eceeec',.1);
+  wideStacks(hall,[167,173,179,185].flatMap(x=>[[x,-259],[x+1.9,-259]]),top+5.3,{r:.95,h:1.1});
 }

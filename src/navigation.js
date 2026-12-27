@@ -146,6 +146,23 @@ function roomNear(x,z,pad,reach=16,tight=0){
   }
   return null;
 }
+// Whether only steps lie between two places, whatever stands over the first of them.
+function overSteps(x,z,X,Z){
+  const here=[...wallsAt(x,z)].filter(b=>touching(b,x,z,.3)),n=Math.ceil(hypot(X-x,Z-z)/.4);
+  for(let k=1;k<=n;k++){const a=lerp(x,X,k/n),c=lerp(z,Z,k/n);for(const b of wallsAt(a,c))if(!b.step&&!here.includes(b)&&touching(b,a,c,.3))return false}
+  return true;
+}
+// From the head of some steps the nearest open ground may lie behind the traveller, on the far side of them. These are the
+// spots nearly as near, one on each side, that only steps lead down to.
+function waysDown(p,near,pad){
+  const r=distance(p,near),sides=Array(12).fill(null);
+  if(r<.01||![...wallsAt(p.x,p.z)].some(b=>b.step&&touching(b,p.x,p.z,.3))||!overSteps(p.x,p.z,near.x,near.z))return [near];
+  for(let d=r;d<=r+3;d+=.5)for(let k=0;k<48;k++){
+    const i=k>>2,q={x:p.x+sin(k/48*TAU)*d,z:p.z+cos(k/48*TAU)*d};
+    if(!sides[i]&&clearSpot(q.x,q.z,pad)&&overSteps(p.x,p.z,q.x,q.z))sides[i]=q;
+  }
+  return [near,...sides.filter(Boolean)];
+}
 // What each width of traveller finds: nodes moved clear of a lamp or a railing, and which edges are open. Checked when
 // a route first looks at them and remembered.
 function netFor(pad){
@@ -262,7 +279,9 @@ function findWay(from,to,radius){
   // The way out of a tight spot, then the route, then the way into one.
   const whole=mid=>[...(distance(A,from)>.01?[direct[0]]:[]),...mid,...(distance(B,to)>.01?[direct[1]]:[])];
   if(d<70&&clearWay(A.x,A.z,B.x,B.z,radius)&&(d<14||!crossesStreet(A.x,A.z,B.x,B.z)))return whole([A,B]);
-  const starts=joinNet(w,A),goals=joinNet(w,B);
+  // Every way down from some steps is tried, at either end, and the shortest route decides.
+  const joins=(p,near)=>waysDown(p,near,radius).flatMap(spot=>joinNet(w,spot).map(q=>({...q,spot,cost:q.cost+(distance(p,spot)-distance(p,near))*1.25})));
+  const starts=joins(from,A),goals=joins(to,B);
   if(!starts.length)return tight?findWay(from,to,tight):radius===1.11?findWay(from,to,.78):direct;
   const {cost,prev,seen,done,len,costs,first,at,a:EA,b:EB}=net,run=++net.run,W=w.wheels,ids=[],keys=[],ends=new Map();
   let best=Infinity,last=-1,start=null,goal=null,near=Infinity,nearest=-1;
@@ -311,6 +330,7 @@ function findWay(from,to,radius){
     n=EA[e]===n?EB[e]:EA[e];
   }
   const point=p=>({x:p.x,z:p.z});
+  A=start?.spot??A;B=goal?.spot??B;
   const route=tidy([A,...start.via,point(start),...middle.reverse(),...(goal?[point(goal),...goal.via.slice().reverse(),B]:[])].filter((p,i,l)=>!i||distance(p,l[i-1])>.02),radius);
   if(goal)return whole(route);
   // No way through at this margin. Perhaps there is a tighter one, or a way on foot into a courtyard too narrow for the

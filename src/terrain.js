@@ -6,9 +6,15 @@ const heights=new Float32Array(groundX*groundZ);
 campusData.ground.reduce((h,d,i)=>{h+=d;heights[i]=h/10;return h},0);
 // The survey is smoothed over 10 m. Between the halls of Pembroke the walk to Andrews Commons lies in a hollow: [x, z, height].
 for(const [x,z,y] of [[100,-450,4.9],[110,-450,4.9],[120,-450,5.9],[90,-440,7],[100,-440,5.1],[110,-440,5.1],[120,-440,6.8],[90,-430,7.1],[100,-430,5.5],[110,-430,5.4],[120,-430,6.7],[100,-420,5.7],[110,-420,5.4],[120,-420,6.1],[120,-410,5],
+  // By Alumnae Hall a wall of slate parts the lawns by Meeting Street from the higher ones behind (see pembrokeLawn).
+  [100,-340,4.9],[110,-340,4.55],[120,-340,3.7],[90,-350,5.95],[100,-350,5.9],[110,-350,5.85],
   // Before the Engineering Research Center the lawn climbs from the court on Brook Street to the plaza of the Commons.
   [360,-10,-8.6],[370,-10,-8],[380,-10,-7.2],[390,-10,-6.2],[400,-10,-6.2],[410,-10,-6.2],[400,-20,-6.2],[410,-20,-6.2],[390,-20,-6.4],[370,0,-8.4],[380,0,-7.6],[390,0,-6.2],[400,0,-6.2],[410,0,-6.2],
-  [370,10,-8.7],[380,10,-8.2],[390,10,-6.2],[400,10,-6.2],[410,10,-6.2],[360,20,-9],[370,20,-9],[380,20,-9],[390,20,-6.2],[400,20,-6.2],[410,20,-6.2],[360,30,-9],[370,30,-9],[380,30,-9]])
+  [370,10,-8.7],[380,10,-8.2],[390,10,-6.2],[400,10,-6.2],[410,10,-6.2],[360,20,-9],[370,20,-9],[380,20,-9],[390,20,-6.2],[400,20,-6.2],[410,20,-6.2],[360,30,-9],[370,30,-9],[380,30,-9],
+  // The slope behind the seats of the amphitheater on Simmons Quad.
+  [120,0,-4.4],[120,10,-4.4],[130,0,-5.1],[130,10,-5.1],[140,0,-6.45],[140,10,-6.45],
+  // Starr Plaza stands above the court of Stephen Robert Hall.
+  [290,230,-11.75],[290,240,-11.8],[300,220,-12.2],[300,230,-13.2],[300,240,-13.25],[310,220,-12.6],[310,230,-13.25],[310,240,-13.3],[300,250,-13.15],[310,250,-13.35],[320,250,-13.5]])
   heights[(z-mapNorth)/groundCell*groundX+(x-mapWest)/groundCell]=y;
 // Points as a flat [x,z,x,z,…] array in metres.
 function unpack(list){
@@ -52,6 +58,12 @@ function clearStreet(anchor,arm){
 const riverOutline=unpack(campusData.areas.find(a=>a[3]==='Providence River')[1]);
 // Straight decks from (x,z) to (X,Z). `left` and `right` are how far they reach to each side.
 const decks=campusData.decks.map(([left,right,p])=>{const [x,z,X,Z]=unpack(p),l=hypot(X-x,Z-z);return {x,z,X,Z,l,ux:(X-x)/l,uz:(Z-z)/l,left:left/10,right:right/10}});
+// Beside the bridge of College Street lie two footbridges of brick, with open water between them and the roadway (aerial photograph
+// of March 2026). The map has the northern one as part of the road's deck.
+decks[0].left=-7.1;decks.push({...decks[0],left:-16.6,right:-11});Object.assign(decks[10],{left:-2.6});
+{const d=decks[12];d.l=8.7;d.X=d.x+d.ux*8.7;d.Z=d.z+d.uz*8.7}
+for(const i of [10,12,15])decks[i].brick=true;
+decks.splice(13,1); // It lay across the southern one.
 // Each square of the ground: 0 land, 1 open water, 2 the river's edge.
 const wetCells=new Uint8Array(groundX*groundZ);
 {
@@ -69,6 +81,12 @@ const wetCells=new Uint8Array(groundX*groundZ);
     was=wetCells[k];
   }
 }
+// Courts dug into the ground: [west, north, east, south] of the hole, and its floors from the outside in, each [west, north, east, south,
+// height]. ground.js cuts the hole out of the land like the river. Behind the hub of the Graduate Center three steps of concrete
+// go down round a floor, seen from the air in 2024, 2025 and 2026 (see gradCourt).
+const pits=[{hole:[173.1,348.7,191.9,356.4],floors:[[173.1,348.7,191.9,356.4,-13.9],[175.7,348.7,189.4,353.8,-14.6],[176.9,348.7,188.1,352.6,-15]]}];
+for(const {hole:[l,n,r,s]} of pits)for(let i=floor((l-mapWest)/groundCell);i<=floor((r-mapWest)/groundCell);i++)for(let j=floor((n-mapNorth)/groundCell);j<=floor((s-mapNorth)/groundCell);j++){wetCells[j*groundX+i]=2;stairCells[j*groundX+i]=1}
+const pitHoles=pits.map(({hole:[l,n,r,s]})=>[l,n,r,n,r,s,l,s]);
 function wetCell(x,z){
   const u=floor((x-mapWest)/groundCell),v=floor((z-mapNorth)/groundCell);
   return u<0||v<0||u>=groundX-1||v>=groundZ-1?0:wetCells[v*groundX+u];

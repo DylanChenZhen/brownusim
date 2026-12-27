@@ -123,17 +123,24 @@ function andrewsTerrace(hall){
   wallPatch(hall,(u,v=0)=>[wide[1]-u,z+v],0,wide[1]-wide[0],hall.floor,hall.top-.6,{win:'arch',n,w:2.7,h:3.45,sill:.12});
   standRoof(hall,q,terraceY);
   raisePorch(set,trimSet,{...hall.spot,x:wide[0]+bay/2,mid:0},{...look.door});
-  // Bluestone, a rail along the edge, and the door of the hall.
-  for(let i=0;i<8;i++)for(let k=0;k<4;k++)flatFace(trimSet,rect(89.6+i*3.8,93.4+i*3.8,-473.6+k*3.85,-469.75+k*3.85),terraceY,['#a9adab','#b3b5b0','#a2a7a8'][(i*2+k)%3]);
+  // Brick in a net of pale bands (aerial photographs of 2025 and 2026), a rail along the edge, and the door of the hall.
+  const brick='#b88d79',pale='#d6cbb9',xs=[92.2,95.85,99.5,103.1,106.7,110.3,113.9,117.5],zs=[-471.3,-467.7,-464.1,-460.8];
+  flatFace(trimSet,rect(89.6,120,-473.6,z),terraceY,brick);for(const x of xs)flatFace(trimSet,rect(x-.2,x+.2,zs[0],zs[3]),terraceY+.012,pale);
+  for(const v of zs)flatFace(trimSet,rect(xs[0]-.2,xs[7]+.2,v-.2,v+.2),terraceY+.012,pale);flatFace(trimSet,rect(92.4,116.9,-459.1,z),terraceY+.012,pale);
   const rail=z+.12,m=8;for(let i=0;i<m;i++)ironRail([lerp(wide[0],wide[1],i/m),rail],[lerp(wide[0],wide[1],(i+1)/m),rail],terraceY,terraceY,1).underside=.01;
   prism(trimSet,oblong(axes(wide[1],rail),-.04,.04,-.04,.04),terraceY,terraceY+1.08,dormIron);
   raisePorch(set,trimSet,{x:104.8,z:-473.1,ux:-1,uz:0,nx:0,nz:1,l:10.8,mid:0,y:terraceY,floor:terraceY},{kind:'surround',w:2,h:2.75,color:trim,leaf:'#26282b',roof:trim,flat:true});
   for(const x of [90.05,119.55])solidPart(rect(x-.45,x+.45,-465.3,-461.7),terraceY,2.6).underside=.01;
   andrewsStair(hall,117.1,119,-1);andrewsStair(hall,90.3,92.2,1);
-  // A fire bowl with tables about it. Their places are guesses.
-  lathe(trimSet,104.8,-465.4,[[.75,terraceY],[.75,terraceY+.42],[.6,terraceY+.42],[.55,terraceY+.3]],12,['#8d8a86']);flatFace(trimSet,ringOf(104.8,-465.4,.56,12),terraceY+.31,'#e8963c');solidPart(ringOf(104.8,-465.4,.75,8),terraceY,.42).underside=.01;
+  // A round stone ring, dark inside, in the middle, and four square planters about it. The places of the tables by the rail are guesses.
+  lathe(trimSet,104.9,-466,[[1.2,terraceY],[1.2,terraceY+.45],[.88,terraceY+.45],[.86,terraceY+.3]],14,['#cfc3b0']);flatFace(trimSet,ringOf(104.9,-466,.88,14),terraceY+.31,'#3a3d3f');solidPart(ringOf(104.9,-466,1.2,8),terraceY,.45).underside=.01;
+  const r=penRandom(211);
+  for(const x of [97.6,112.1])for(const v of [-469.7,-463]){
+    const q=rect(x-1.05,x+1.05,v-1.05,v+1.05);prism(trimSet,q,terraceY,terraceY+.5,'#9a5241');prism(trimSet,widen(q,.05),terraceY+.5,terraceY+.6,pale);solidPart(q,terraceY,.6).underside=.01;
+    for(const [a,b] of [[-.45,-.4],[.45,-.35],[-.4,.45],[.45,.45],[0,0]]){const w=.42+r()*.14,y=terraceY+.55,h=a||b?.45+r()*.3:1.5;lathe(trimSet,x+a,v+b,[[w*.7,y],[w,y+h*.45],[w*.6,y+h*.85],[0,y+h]],6,[['#54753c','#476a37','#6b7f43'][floor(r()*3)]])}
+  }
   const on=(kind,x,z,yaw)=>{const i=furnish(kind,x,z,yaw,{y:terraceY-elevation(x,z)});if(i.wall)Object.assign(i.wall,{base:terraceY,underside:.01})};
-  for(const [x,z] of [[97.6,-461.7],[101.5,-461.9],[108.1,-461.9],[112,-461.7]]){on('irontable',x,z,.3);for(const a of [.5,2.6,-1.6])on('ironchair',x+sin(a)*1.15,z+cos(a)*1.15,a+PI)}
+  for(const [x,z] of [[95.4,-460.7],[101.3,-460.9],[108.4,-460.9],[113.4,-460.7]]){on('irontable',x,z,.3);for(const a of [.5,2.6,-1.6])on('ironchair',x+sin(a)*1.15,z+cos(a)*1.15,a+PI)}
 }
 
 // ---------- The sculpture on the lawn before the end of Morriss Hall, in a bed of azaleas
@@ -151,4 +158,124 @@ function champlinSculpture(){
   artwork('champlin','Champlin Sculpture',x,z,-.85,1.2,[[0,0,1.3,.4,1.9],[0,0,2.7,.4,2.95],[1.5,-.35,.7,1.3,2.5],[.62,-.85,.8,1,2.2]],champlinSlabs,3.2);
   const ring=ringOf(x+.3,z+.2,2.9,14);drape(ring.flat(),'street','#7d5a42',.045);
   for(let i=0;i<15;i++){const a=i*TAU/15+r()*.15,d=2.05+r()*.35,w=.62+r()*.2;bush(set,x+.3+sin(a)*d,z+.2+cos(a)*d,w,.75+r()*.35,['#7f9a3f','#6f8d3c','#8ba548','#4d7038'][floor(r()*4)],r)}
+}
+
+// ---------- The ground by Alumnae Hall, after photographs of 2020 and 2023 and the state's aerial photographs of 2025
+// The green lies a metre above the walks and lawns along Meeting Street, behind walls of dark slate. A granite stair of
+// six steps with a landing goes up between them, its treads bowed and its railings curving outwards at the foot.
+const pembrokeLawn={l:84.2,r:111.9,n:-350,s:-341.05,y:5.85},slateStone=['#8b8880','slate','#a39f96'];
+const pembrokeStep={l:88.6,r:97.2,n:-334.2,s:-325.5,y:5.06}; // The court beside Pembroke Hall, up two steps of granite from the walk.
+// Under the stairs from the terraces of Miller and Metcalf Halls to that of Andrews Hall the ground falls off evenly, so
+// that whoever climbs them has no edge under the treads.
+const andrewsFoot=[[116.9,120,7.2],[89.3,92.15,7.51]].map(([l,r,y])=>({l,r,n:-458.2,s:-450.72,at:(x,z)=>lerp(elevation(x,-458.2),y,(z+458.2)/7.48)}));
+function markUplands(){
+  for(const o of [pembrokeLawn,pembrokeStep,prospectPark,powerDeck,...andrewsFoot]){uplands.push(o);const {l,r,n,s}=o;
+  for(let i=floor((l-mapWest)/groundCell);i<=floor((r-mapWest)/groundCell);i++)for(let j=floor((n-mapNorth)/groundCell);j<=floor((s-mapNorth)/groundCell);j++)stairCells[j*groundX+i]=1;}
+}
+function pembrokeLawns(){
+  const {l,r,n,s,y}=pembrokeLawn,set=surface(chunkAt(100,s-1),'roof'),X=100.4,half=2.5,turf=surface(chunkAt(100,s-1),'bank');
+  for(let i=0,w=(r-l)/4;i<4;i++){
+    const k=turf.pos.length/3;for(const [a,b] of [[l+i*w,n+.5],[l+i*w,s],[l+i*w+w,s],[l+i*w+w,n+.5]]){landCorner(turf,a,b);turf.pos[turf.pos.length-2]=y-.01}
+    turf.index.push(k,k+1,k+2,k,k+2,k+3);
+  }
+  // The wall to the west carries a railing; the one by the hall is higher than the lawn behind it.
+  const wall=(u,v)=>[u,s+v];terraceWall(wall,l,X-half-.05,y-.3,slateStone);terraceWall(wall,X+half+.05,r,y+.05,slateStone);
+  libraryRail(set,[[l+.3,s,y+.2],[X-half-.1,s,y+.2]],{h:.95,gap:.34});
+  // The stair: `at(e,v)` is e metres up it and v across.
+  const foot=-338.2,L=foot-s,y0=elevation(X-1.3,foot),rise=(y-y0)/6,run=.36,line=[X,foot,X,s-.02],parts=[{a:0,b:run*3,y:y0,n:3,rise,run},{a:run*3,b:L-run*3,y:y0+rise*3},{a:L-run*3,b:L+.02,y:y0+rise*3,n:3,rise,run}];
+  const at=(e,v)=>[X+v,foot-e],P=(e,v,h)=>{const [x,z]=at(e,v);return [x,h,z]},face=(q,c,k=1)=>{quadTint.set(c).multiplyScalar(k);roofFace(set,q,quadTint)};
+  const edges=[0,run,run*2,L-run*3,L-run*2,L-run].map(e=>{const k=1-e/L,w=half+.45*k;return Array.from({length:9},(_,i)=>{const t=i/4-1;return [e-.62*k*(1-t*t),t*w]})});edges.push(edges[0].map((_,i)=>[L+.05,(i/4-1)*half]));
+  for(let i=0;i<6;i++){
+    const Y=y0+(i+1)*rise,c=stairStone[i%2],low=i?Y-rise:y0-.35;
+    for(let k=0;k<8;k++){
+      const [a,v]=edges[i][k],[b,w]=edges[i][k+1],[d,p]=edges[i+1][k],[f,q]=edges[i+1][k+1];
+      face([P(a,v,low),P(b,w,low),P(b,w,Y-.05),P(a,v,Y-.05)],c,.74);face([P(a-.03,v,Y-.05),P(b-.03,w,Y-.05),P(b-.03,w,Y),P(a-.03,v,Y)],stairEdge,.94);
+      face([P(a-.03,v,Y),P(b-.03,w,Y),P(f,q,Y),P(d,p,Y)],c,1.08);
+    }
+    for(const k of [0,8]){const [a,v]=edges[i][k],[d,p]=edges[i+1][k];face([P(a,v,y0-.35),P(d,p,y0-.35),P(d,p,Y),P(a,v,Y)],cheekTone,.9)}
+  }
+  const s0={line,v0:-half,v1:half,parts,long:L+.02};standStair(s0,line);stairs.push(s0);
+  for(const t of [-1,1])libraryRail(set,[[-.55,3.3,y0],[-.1,3.02,y0+rise],[.75,2.72,y0+rise*2.6],[L-run*3,2.5,y0+rise*3.4],[L+.1,2.42,y]].map(([e,v,h])=>[...at(e,t*v),h]),{h:.95,gap:.3,post:1.2});
+  // From the end of the walk to the lowest step.
+  drape([X-half,foot-.4,X+half,foot-.4,X+half,-336.5,X-half,-336.5],'street','#cfcbc1',.046);
+  const r0=penRandom(194),greens=['#54753c','#476a37','#6b7f43','#5d6f3a'];
+  for(const [a,b] of [[l+1.4,X-half-1.3],[X+half+1.2,r-.7]])for(let x=a;x<b;x+=1.5+r0()*.6)if(standsFree(x,s+1.25,.5))bush(set,x,s+1.05+r0()*.3,.85+r0()*.35,.7+r0()*.4,greens[floor(r0()*4)],r0);
+  kept.push([X,foot+1.2,2.6],[X,s-1.6,2.6],[104.8,-446,3.4],[104.8,-452,4.5]);pembrokeCourt();andrewsPatio();meetingStreetWalls();
+}
+// The small court between Pembroke Hall and the walk: brick in a border of concrete, among piers and low walls of slate,
+// and the brick pier with a bronze plaque.
+function pembrokeCourt(){
+  const set=surface(chunkAt(93,-329),'roof'),at=axes(0,0),y=(x,z)=>elevation(x,z);
+  drape([88.9,-333.6,97.95,-333.6,97.95,-325.9,88.9,-325.9],'street','#bdb9b0',.05);drape([90.2,-332.2,96.2,-332.2,96.2,-327.6,90.2,-327.6],'walk',null,.056);
+  const {l,r,n,s,y:Y}=pembrokeStep,edge=(a,b)=>{const m=4;for(let i=0;i<m;i++){const p=[0,1].map(k=>lerp(a[k],b[k],i/m)),q=[0,1].map(k=>lerp(a[k],b[k],(i+1)/m)),nx=(b[1]-a[1])/hypot(b[0]-a[0],b[1]-a[1])*.1,nz=-(b[0]-a[0])/hypot(b[0]-a[0],b[1]-a[1])*.1,g=max(-9,min(elevation(p[0]+nx,p[1]+nz),elevation(q[0]+nx,q[1]+nz)))-.1;if(g<Y-.12)hallWall(hallSurface(...p),p,q,g,Y+.05,slateStone[0],wallKinds.slate,null)}};
+  edge([r,s],[r,n]);edge([l,s],[r,s]);edge([r,n],[l,n]);
+  const slab=(x0,x1,z0,z1,h,c=slateStone[0])=>{
+    const q=oblong(at,x0,x1,z0,z1),g=min(...q.map(p=>y(...p)))-.25,t=max(...q.map(p=>y(...p)))+h;
+    eachEdge(q,(a,b)=>hallWall(hallSurface(x0,z0),a,b,g,t-.09,c,wallKinds[c===slateStone[0]?slateStone[1]:'brick'],null));prism(set,oblong(at,x0-.06,x1+.06,z0-.06,z1+.06),t-.09,t,slateStone[2]);solidPart(q,g,t-g);return t;
+  };
+  for(const z of [-334.7,-331.5,-328.9,-325.9])slab(97.35,97.95,z-.3,z+.3,.78);
+  slab(92.8,96.6,-334.15,-333.75,.42);slab(89.7,94.2,-325.8,-325.4,.42);slab(89.4,90,-334.3,-333.7,.7);slab(89.65,90.1,-330.05,-328.7,.42);
+  const t=slab(89.45,90.1,-331.2,-330.1,1.75,'#8f4132');skyTint.set('#4c4a46');roofFace(set,[[90.13,t-1.05,-330.3],[90.13,t-1.05,-331],[90.13,t-.3,-331],[90.13,t-.3,-330.3]],skyTint);
+}
+// Between Miller and Metcalf Halls, after aerial photographs of 2024 and 2025: a paved court before the dining hall, two beds
+// with low curved walls of granite about their corners, and a stair of two short flights up to the terrace of each hall.
+const goneLines=['f114.4,-455.3','r140.4,146.2','f-81,-100.7','w-104.9,-163.5','r-272.8,-502.3']; // The map's fence across that court is gone, and so is the wall round the end of Hughes Court.
+function andrewsPatio(){
+  const paving='#c6c2b8',granite='#aaa59b',set=surface(chunkAt(104,-447),'roof');
+  drape([93.2,-458.15,116.3,-458.15,116.3,-449.7,113.6,-449.9,108,-449.4,106.6,-446.2,106.6,-444,103,-444,103,-446.2,101.4,-449.2,98,-449.4,95,-450.6,93.2,-452.4],'street',paving,.052);
+  for(const line of [[[102.95,-444.4],[102.85,-446.4],[102.3,-448.1],[100.9,-449.1],[98.4,-449.3],[96.3,-449.9],[94.6,-451.1]],[[106.65,-444.4],[106.75,-446.4],[107.3,-448.1],[108.7,-449.3],[110.6,-449.7],[113.4,-449.7]]])for(let i=0;i<line.length-1;i++){
+    const [a,b]=[line[i],line[i+1]],l=hypot(b[0]-a[0],b[1]-a[1]),q=oblong(axes(...a,(b[0]-a[0])/l,(b[1]-a[1])/l),-.08,l+.08,-.2,.2),h=q.map(p=>elevation(...p)),low=min(...h)-.2,top=max(...h)+.42;prism(set,q,low,top,granite);solidPart(q,low,top-low);
+  }
+  for(const x of [102.2,107.4])lamp(x,-444.1);
+  // The round table of stone on the lawn before Miller Hall.
+  const y=elevation(112,-432);for(const s of [-1,1])prism(set,oblong(axes(112,-432),s*.42-.13,s*.42+.13,-.34,.34),y-.3,y+.4,granite,false);lathe(set,112,-432,[[.8,y+.36],[.86,y+.42],[.86,y+.54],[0,y+.56]],14,[granite]);solidPart(ringOf(112,-432,.8,8),y-.2,.82);
+  const r=penRandom(447),tones=['#54753c','#476a37','#8d4a3a','#6b7f43','#5d6f3a'];
+  for(const [x,z] of [[95,-448.2],[96.9,-447.7],[94.9,-445.6],[97.4,-444.6],[95.2,-442.6],[98.2,-442],[109.6,-447.4],[111.6,-448],[111.4,-445.2],[113,-443.4],[110.8,-441.8]])bush(set,x,z,1+r()*.35,.75+r()*.5,tones[floor(r()*5)],r);
+}
+// Up from the walk between the two lawns: the flights as they lie in the photographs, with treads to the terrace's height.
+function pembrokeCourtStairs(){
+  for(const [a,b] of [[-334.4,-331.8],[-331.2,-329.2],[-328.6,-326.2]]){const l=.86;raiseStair([98.03,(a+b)/2,97.17,(a+b)/2],-(b-a)/2,(b-a)/2,{rails:false,kerbs:false,colors:['#c4c0b6','#b9b5ab'],own:(y0,y1)=>{const n=max(3,Math.ceil((y1-y0)/.178)),run=min(.28,l/n);return [{a:0,b:n*run,y:y0,n,rise:(y1-y0)/n,run},{a:n*run,b:l,y:y1}]}})}
+  for(const [x,X,flights] of [[108.7,115.3,[[0,4],[3.1,5]]],[100.5,94.9,[[0,5],[3.4,5]]]]){
+    const l=abs(X-x),n=flights[0][1]+flights[1][1],run=.33;
+    raiseStair([x,-437.6,X,-437.6],-1.15,1.15,{own:(y0,y1)=>{const rise=(y1+.08-y0)/n,[[,n0],[b,n1]]=flights,Y=y0+n0*rise;return [{a:0,b:n0*run,y:y0,n:n0,rise,run},{a:n0*run,b,y:Y},{a:b,b:b+n1*run,y:Y,n:n1,rise,run},{a:b+n1*run,b:l,y:y1+.08}]}});
+  }
+}
+// Grey walls between piers part the lawns from the sidewalk of Meeting Street: aerial photographs of 2024 and 2025. The lawn by
+// Alumnae Hall is nearly level with the top of its wall.
+function meetingStreetWalls(){
+  const z=-319.2,stuff=['#98938a','slate','#b8b3a8'],roofs=surface(chunkAt(140,z),'roof');
+  for(const [l,r,h,piers] of [[105.2,128.6,.5,[105.2,128.6]],[134,155.6,1,[134]],[165,185.4,1,[165,185.4]]]){
+    const n=round((r-l)/4);for(let i=0;i<n;i++){const a=[lerp(l,r,i/n),z],b=[lerp(l,r,(i+1)/n),z],g=min(elevation(...a),elevation(...b));gardenWall(a,b,h,.2,roofs,stuff);solidPart(oblong(axes(0,0),a[0],b[0],z-.22,z+.22),g-.3,h+.3+abs(elevation(...a)-elevation(...b)))}
+    for(const x of piers){const q=oblong(axes(x,z),-.36,.36,-.36,.36),g=elevation(x,z);eachEdge(q,(a,b)=>hallWall(hallSurface(x,z),a,b,g-.4,g+h+.45,stuff[0],wallKinds.slate,null));prism(roofs,widen(q,.06),g+h+.45,g+h+.57,stuff[2]);solidPart(q,g-.4,h+.97)}
+  }
+}
+// A pediment whose top is part of a circle, `d` deep.
+function archedPediment(set,at,half,low,rise,d,color){
+  const n=8,P=(k,v,h=0)=>{const t=(1-k/n)*PI;const [x,z]=at(cos(t)*half,v);return [x,low+sin(t)*rise+h,z]};skyTint.set(color);
+  roofFace(set,Array.from({length:n+1},(_,k)=>P(k,d-.14)),skyTint);
+  for(let k=0;k<n;k++){roofFace(set,[P(k,d,-.02),P(k+1,d,-.02),P(k+1,d,.2),P(k,d,.2)],skyTint);roofFace(set,[P(k,d,.2),P(k+1,d,.2),P(k+1,0,.2),P(k,0,.2)],skyTint)}
+}
+// The front of Alumnae Hall towards the green: a stone porch up a flight of steps, under a window and a brick gable.
+function alumnaePortal(hall,at){
+  const {set,trimSet,trim,floor,top,levels,color,look}=hall,o=(a,b,v,w)=>oblong(at,a,b,v,w),stone=trim,y=floor+3;
+  pavilion(hall,at,{w:4.7,d:.22,count:1,win:['none','sash']},{y:elevation(...at(0,.5))-.6,eaveAt:top-.34,cornice:'dentil'});
+  wallPanel(trimSet,at(-1.62,.24),at(1.62,.24),floor-.05,y,'#cfc3a7',0);archPanel(trimSet,at,0,.28,.78,floor,floor+2.75,'#b5a98e');archPanel(trimSet,at,0,.31,.62,floor+2.1,floor+2.62,'#31475a');
+  wallPanel(trimSet,at(-.62,0),at(.62,0),floor,floor+2.08,'#26403c',.32);for(const s of [-1,1])for(const [a,b] of [[.2,.9],[1.05,1.92]])wallPanel(trimSet,at(s*.31-.2,0),at(s*.31+.2,0),floor+a,floor+b,'#1c302d',.34);
+  for(const s of [-1,1]){lathe(trimSet,...at(s*1.32,.72),[[.27,floor],[.27,floor+.14],[.19,floor+.2],[.165,y-.22],[.29,y-.16],[.29,y]],8,[stone]);prism(trimSet,o(s*1.32-.2,s*1.32+.2,.2,.34),floor,y,stone,false)}
+  prism(trimSet,o(-1.7,1.7,.1,.98),y,y+.42,stone);archedPediment(trimSet,at,1.72,y+.42,.72,1.02,stone);
+  for(const s of [-1,1])lathe(trimSet,...at(s*1.55,.7),[[.12,y+.42],[.08,y+.62],[.17,y+.86],[.05,y+1.08],[0,y+1.18]],6,[stone]);
+  // The gable stands on the eaves, a round-headed window in it.
+  const g=2.5,h=2.3,q=[[-g/2,-2.4],[-g/2,.22],[g/2,.22],[g/2,-2.4]].map(p=>at(...p));
+  for(let e=0;e<3;e++)hallWall(set,q[e],q[e+1],top-.1,top+h,color,1,e===1?{kind:'arch',trim:stone,bay:g,count:1,w:1,h:1.65,sill:.45,floor:h+.1}:null);
+  prism(trimSet,o(-g/2-.14,g/2+.14,-.1,.36),top+h-.16,top+h,stone);prism(trimSet,o(-g/2-.06,g/2+.06,-.1,.28),top+.12,top+.26,stone);
+  wingRoof(set,(u,v)=>at(v,-u),[-.24,3.6,-g/2,g/2],top+h,.62,{kind:'gable',keep:true,color:look.rc,gable:color,gableKind:1,over:.18,foot:hall.wall.base,plan:hall.q,gableWin:null});rakeTrim(trimSet,at,g+.3,top+h,.8,.27,stone);
+}
+// Its side towards Meeting Street, a storey lower: a porch of four columns with a balcony, level with the walk.
+function alumnaePorch(hall,wall,u){
+  const {set,trimSet,trim,floor}=hall,at=(a,v)=>wall.at(u+a,v),[x,z]=at(0,1),low=elevation(x,z)+.14,y=floor-.95,o=(a,b,v,w)=>oblong(at,a,b,v,w);
+  doorOn(hall,[wall.a,wall.b],u,{kind:'fan',w:2,flat:true,leaf:'#26403c',floor:low});for(const s of [-1,1])wallPanel(trimSet,at(s*.82-.17,0),at(s*.82+.17,0),low+.7,low+2.05,'#31475a',.1);
+  tread(trimSet,o(-2.05,2.05,0,2.25),low-.5,low,'#b9ad9c');
+  for(const s of [-1,1])for(const [v,r] of [[1.85,.17],[.22,.15]]){const q=at(s*1.62,v);lathe(trimSet,...q,[[r*1.4,low],[r*1.4,low+.12],[r,low+.18],[r*.86,y-.14],[r*1.35,y-.08],[r*1.35,y]],8,[trim]);if(v>1)solidPart(ringOf(...q,.24,4),low,y-low)}
+  prism(trimSet,o(-1.95,1.95,-.02,2.2),y,y+.42,trim);skyTint.set('#cfc4a8');roofFace(trimSet,o(-1.95,1.95,0,2.2).map(([a,b])=>[a,y,b]),skyTint);
+  railings(trimSet,[at(-1.85,.1),at(-1.85,2.1),at(1.85,2.1),at(1.85,.1)],y+.42,.72,trim,.24,1.95);
 }

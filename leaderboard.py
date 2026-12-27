@@ -43,7 +43,7 @@ GAMES = {
     "run2-spicy": game(RUNS, "Spicy With Run", "cup", "time", 89, 516, 97),
     "run2-climb": game(RUNS, "College Hill Climb", "bike", "time", 12, 130, 20),
     "run2-overdue": game(RUNS, "Overdue Books", "book", "time", 22, 218, 30),
-    "run2-mail": game(RUNS, "Campus Mail", "cart", "time", 24, 304, 32),
+    "run2-mail": game(RUNS, "Campus Mail", "cart", "time", 24, 304, 31),
     "run3-stacks": game(RUNS, "Up the SciLi", "web", "time", 3, 72, 13),
     "run2-stars": game(RUNS, "Flight to Ladd", "scope", "time", 25, 64, 35),
     "convocation2": game(YEAR, "Opening Convocation", "hall", "time", 14, 55, 20),

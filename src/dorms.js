@@ -8,12 +8,51 @@ function dormDoor(a,b,x,z){
   const {l,ux,uz,nx,nz}=edgeFrame(a,b),mid={x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,ux,uz,nx,nz,l,mid:0};
   return slide(mid,(x-mid.x)*ux+(z-mid.z)*uz);
 }
+// ---------- Wriston Quad: the bays of one storey at the ends of its houses, after photographs of June 2023 and August 2026
+// An outline without those bays, and the four corners of each, the outer two in the middle.
+function lowBays(p){
+  const q=pairsOf(p),n=q.length,turn=ringArea(q)>0?1:-1,out=new Set(),list=[],to=(i,j)=>[q[j%n][0]-q[i%n][0],q[j%n][1]-q[i%n][1]];
+  for(let i=0;i<n;i++){
+    const a=to(i,i+1),b=to(i+1,i+2),c=to(i+2,i+3),l=hypot(...a),m=hypot(...b),k=hypot(...c);
+    if(l<1.2||l>2.3||k<1.2||k>2.3||m<5||m>8.9||a[0]*c[0]+a[1]*c[1]>-.9*l*k||(a[0]*b[1]-a[1]*b[0])*turn<0)continue;
+    const e=[0,1,2,3].map(j=>q[(i+j)%n]);out.add((i+1)%n).add((i+2)%n);list.push({q:e,mid:[(e[0][0]+e[3][0])/2,(e[0][1]+e[3][1])/2]});
+  }
+  return {plan:q.filter((_,i)=>!out.has(i)).flat(),list};
+}
+function lowBay(hall,q){
+  if(ringArea(q)<0)q=[...q].reverse();
+  const {set,trimSet,floor,color}=hall,cream='#ddd6bb',metal='#c3c7c8',fine=trimSet.fine??trimSet,low=min(...q.map(a=>elevation(...a)))-.5,sill=floor+.35,eave=floor+2.85;
+  for(let i=0;i<3;i++){
+    const [a,b]=[q[i],q[i+1]],f=edgeFrame(a,b),n=i===1?max(4,2*round(f.l/2.8)):1,bay=f.l/n;
+    hallWall(set,a,b,low,sill,color,1,null);hallWall(set,a,b,sill,eave,cream,0,{kind:'many',trim:'#efe9d6',bay,count:n,w:i===1?1.12:1.2,h:1.95,sill:.3,floor:2.5,tone:0});
+    for(let k=0;k<n;k+=2){const u=(k+(n>1?1:.5))*bay,h=n>1?bay*.94:.78,m=round(h*2/.26),bar=(x,X,y,Y)=>wallPanel(fine,f.at(u+x,0),f.at(u+X,0),sill+y,sill+Y,'#2a2b2d',.12);
+      for(const y of [.2,.36,.98,1.1])bar(-h,h,y,y+.045);for(let j=0;j<=m;j++){const x=-h+j*h*2/m;bar(x-.018,x+.018,.2,1.14)}}
+  }
+  moulding(trimSet,q,sill-.12,sill+.02,.08,cream);moulding(trimSet,q,eave-.28,eave,.24,cream);
+  // Its roof of pale metal rises to the wall behind, hipped at both ends.
+  const f=edgeFrame(q[1],q[2]),d=hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]),P=(u,v,y)=>{const [x,z]=f.at(u,v);return [x,y,z]},o=.26,A=P(-o,o,eave),B=P(f.l+o,o,eave),C=P(f.l+o,-d,eave),D=P(-o,-d,eave),E=P(.7,-d+.02,eave+.95),F=P(f.l-.7,-d+.02,eave+.95);
+  for(const t of [[B,A,E,F],[C,B,F],[A,D,E]])slopeFace(set,t,metal,wallKinds.seam);
+  solidPart(q,low,eave+.3-low);
+}
+// Patriots Court: a square hut of brick with its corners cut off, holes in the brickwork under the eaves and a roof like a bell.
+function patriotsKiosk(){
+  const x=167.3,z=209.3,brick='#7d4b3f',set=hallSurface(x,z),trimSet=surface(chunkAt(x,z),'roof'),g=elevation(x,z),r=1.12,c=.36,top=g+3.05,ring=k=>[[-r+c,-r],[r-c,-r],[r,-r+c],[r,r-c],[r-c,r],[-r+c,r],[-r,r-c],[-r,-r+c]].map(([a,b])=>[x+a*k,z+b*k]),q=ring(1);
+  prism(trimSet,ring(1.05),g-.4,g+.1,'#a59c8f');
+  eachEdge(q,(a,b)=>{
+    hallWall(set,a,b,g-.3,top,brick,1,null);const f=edgeFrame(a,b);if(f.l<1)return;
+    for(let i=0;i<5;i++)for(let j=0;j<4;j++){const u=f.l/2+(i-2)*.25;wallPanel(trimSet,f.at(u-.07,0),f.at(u+.07,0),g+2.12+j*.2,g+2.25+j*.2,'#241c1b',.015)}
+    if(f.nx>.9)wallPanel(trimSet,f.at(f.l/2-.34,0),f.at(f.l/2+.34,0),g+1,g+1.95,'#6f7a72',.03);
+  });
+  moulding(trimSet,q,g+2,g+2.07,.03,'#6a3f35');moulding(trimSet,q,top-.02,top+.2,.2,'#d3cba6');
+  for(const [k,K,y,Y] of [[1.2,.72,.2,.62],[.72,.42,.62,1.15],[.42,.14,1.15,1.95]]){const a=ring(k),b=ring(K);skyTint.set('#aeb1b2');a.forEach((s,i)=>{const j=(i+1)%8;roofFace(trimSet,[[s[0],top+y,s[1]],[a[j][0],top+y,a[j][1]],[b[j][0],top+Y,b[j][1]],[b[i][0],top+Y,b[i][1]]],skyTint)})}
+  prism(trimSet,ring(.12),top+1.9,top+2.2,'#6d7073');solidPart(q,g-.4,top+1-g);kept.push([x,z,2.4]);
+}
 const sunwise=q=>ringArea(q)>0?q:[...q].reverse();
 
 // ---------- Keeney Quadrangle, Thomas Mott Shaw, 1957
 const keeneyBrick='#8a493a';
 const keeney=(own={})=>({f:3,H:3.05,base:.55,c:keeneyBrick,t:'#e6dcc3',win:['barred','sash','sash'],pane:{sash:{w:1.3,h:1.95,sill:.75},barred:{w:1.45,h:2.05,sill:.7}},bay:2.75,cor:'plain',corDeep:.45,
-  roof:'gable',pitch:.62,rc:'#7f8086',gc:paleBrick,baseColor:paleBrick,baseWall:'brick',lowStorey:'barred',chim:[[-.4,0,3.3],[.4,0,3.3]],chimW:1.7,door:{kind:'surround',top:'arch',w:2.5,h:2.85,leaf:'#26282b'},...own});
+  roof:'gable',pitch:.62,rc:'#918d85',gc:paleBrick,baseColor:paleBrick,baseWall:'brick',lowStorey:'barred',chim:[[-.4,0,3.3],[.4,0,3.3]],chimW:1.7,door:{kind:'surround',top:'arch',w:2.5,h:2.85,leaf:'#26282b'},...own});
 // The raking cornice of a gable w wide whose foot is at y: `at` runs along the wall and out of it.
 function rakeTrim(set,at,w,y,rise,out,color){
   const P=(u,h,v)=>{const [x,z]=at(u,v);return [x,h,z]};skyTint.set(color);
@@ -40,7 +79,7 @@ function crossBlock(hall,{x,z,w=12.6,d=.5,pitch=.56}){
   // The front door is in it.
   spot.x+=spot.nx*d;spot.z+=spot.nz*d;
 }
-// A lower wing from one hall to the next, h storeys over its floor, with a canted dormer over every third window.
+// A lower wing from one hall to the next, h storeys over its floor, with canted dormers to the south.
 function linkWing(hall,[x,z],[X,Z],half,floor,{n=2,stack}={}){
   const {set,trimSet,look,color,trim,wall,name}=hall,l=hypot(X-x,Z-z),at=axes(x,z,(X-x)/l,(Z-z)/l),q=oblong(at,0,l,-half,half),H=look.H,high=floor+n*H,pitch=.6,bays=round(l/look.bay);
   for(const s of [-1,1]){
@@ -50,8 +89,9 @@ function linkWing(hall,[x,z],[X,Z],half,floor,{n=2,stack}={}){
   }
   moulding(trimSet,q,high-.72,high-.34,.07,trim);moulding(trimSet,q,high-.34,high+.02,look.corDeep,trim);
   wingRoof(set,at,[0,l,-half,half],high,pitch,{kind:'gable',keep:true,color:look.rc,gable:paleBrick,over:.45,foot:wall.base,gableWin:null});
-  for(const s of [-1,1])for(let u=l*.2;u<l*.9;u+=l*.3){
-    const v=s*(half-1.6),[dx,dz]=at(u,v),[ex,ez]=at(u,v+s);dormer(set,trimSet,dx,dz,ex-dx,ez-dz,high+1.6*pitch-.3,{kind:'cant',w:2.7,h:1.35,back:1.7,wall:trim,trim,roof:look.rc});
+  // Photographs from the air of March 2026: only the northern wings have dormers, five each, over the courts.
+  if(z<215)for(let k=0;k<5;k++){
+    const u=l*(.1+k*.2),s=X>x?1:-1,v=s*(half-1.6),[dx,dz]=at(u,v),[ex,ez]=at(u,v+s);dormer(set,trimSet,dx,dz,ex-dx,ez-dz,high+1.6*pitch-.3,{kind:'cant',w:2.7,h:1.35,back:1.7,wall:trim,trim,roof:look.rc});
   }
   if(stack){const [cx,cz]=at(l*stack,0);chimney(set,trimSet,cx,cz,-(Z-z)/l,(X-x)/l,high,high+half*pitch+3,2.2,1.1,color)}
   skyWall(q,wall.base,high,name);
@@ -92,19 +132,19 @@ function ironRail(a,b,ya,yb,h=1,foot=min(ya,yb)-.3){
 
 // ---------- Pembroke: Miller Hall, 1910, Metcalf Hall, 1919, and Andrews Hall, 1947
 // The two halls on either side of the green: arches with a blind head at the ground, a narrow pavilion with stone corners.
-const pembrokeWing=(own={})=>({f:3,H:[3.9,3.3,3.1],base:.45,c:'#8b4838',t:dormStone,win:['blindarch','sash','sash'],pane:{blindarch:{w:1.9,h:3.35,sill:.12},sash:{w:1.25,h:2,sill:.7}},bay:3.1,cor:'mod',corDeep:.6,roof:'hip',pitch:.72,rc:'#6d7078',
-  belt:[1,2],beltColor:'#793b2d',dorm:{gap:3.1,kind:'ped',w:1.5,back:1.3},chim:[[-.2,0,3.4],[.22,0,3.4]],chimW:1.9,...own});
+const pembrokeWing=(own={})=>({f:3,H:[3.9,3.3,3.1],base:.45,c:'#8b4838',t:dormStone,win:['blindarch','sash','sash'],pane:{blindarch:{w:1.45,h:3.4,sill:.1},sash:{w:1.25,h:2,sill:.7}},bay:3.1,cor:'mod',corDeep:.6,roof:'hip',pitch:.72,rc:'#6d7078',
+  belt:[1,2],beltColor:'#793b2d',dorm:{gap:2.95,kind:'hip',w:1.75,h:1.6,back:.4,roof:'#66757a'},chim:[[-.2,0,3.4],[.22,0,3.4]],chimW:1.9,...own});
 // The dormer with a round head over the pediment, and stone up both edges of the pavilion.
 function pembrokeFront(hall){
-  const {trimSet,front,floor,top}=hall;frontDormer(hall,{up:1.9,back:2.6,kind:'arch',w:1.9,h:1.7});
+  const {trimSet,front,floor,top}=hall;frontDormer(hall,{up:1.9,back:2.6,kind:hall.name==='Metcalf Hall'?'arch':'hip',w:1.9,h:1.7});
   for(const s of [-1,1])wallPanel(trimSet,front(s>0?2.5:-3.2,.5),front(s>0?3.2:-2.5,.5),floor,top-.72,dormStone,.03);
 }
 // The walks along both halls are terraces: a brick wall with a railing on the side of the green, open where the steps are.
-function terraceEdge(line,side){
+function terraceEdge(line,side,top){
   for(let i=0;i<line.length-1;i++){
     const [a,b]=[line[i],line[i+1]],l=hypot(b[0]-a[0],b[1]-a[1]),n=max(1,round(l/3)),P=k=>[lerp(a[0],b[0],k/n),lerp(a[1],b[1],k/n)];
     for(let k=0;k<n;k++){
-      const p=P(k),q=P(k+1),f=axes(p[0],p[1],(q[0]-p[0])*n/l,(q[1]-p[1])*n/l),L=l/n,Y=([x,z])=>elevation(x+side*1.2,z)+.12,ya=Y(p),yb=Y(q),low=min(elevation(...p),elevation(...q))-.5,set=hallSurface(p[0],p[1]),trim=surface(chunkAt(p[0],p[1]),'roof');
+      const p=P(k),q=P(k+1),f=axes(p[0],p[1],(q[0]-p[0])*n/l,(q[1]-p[1])*n/l),L=l/n,Y=([x,z])=>top??elevation(x+side,z)-.08,ya=Y(p),yb=Y(q),low=min(elevation(...p),elevation(...q))-.5,set=hallSurface(p[0],p[1]),trim=surface(chunkAt(p[0],p[1]),'roof');
       for(const s of [-1,1]){
         const [A,B]=s<0?[f(0,-.16),f(L,-.16)]:[f(L,.16),f(0,.16)],[y,Y1]=s<0?[ya,yb]:[yb,ya];
         hallFace(set,[[B[0],low,B[1],L,0],[A[0],low,A[1],0,0],[A[0],y,A[1],0,y-low],[B[0],Y1,B[1],L,Y1-low]],'#8b4838',1);
@@ -112,7 +152,7 @@ function terraceEdge(line,side){
       const C=(u,v,y)=>{const [x,z]=f(u,v);return [x,y,z]};skyTint.set('#cbc0ab');
       roofFace(trim,[C(0,-.22,ya+.12),C(L,-.22,yb+.12),C(L,.22,yb+.12),C(0,.22,ya+.12)],skyTint);
       for(const s of [-.22,.22])roofFace(trim,[C(0,s,ya),C(L,s,yb),C(L,s,yb+.12),C(0,s,ya+.12)],skyTint);
-      if(!k&&!i||k===n-1&&i===line.length-2)for(const [u,y] of [...(!k&&!i?[[0,ya]]:[]),...(k===n-1&&i===line.length-2?[[L,yb]]:[])])prism(trim,oblong(f,u-.26,u+.26,-.26,.26),low,y+.2,'#cbc0ab');
+      if(!k&&!i||k===n-1&&i===line.length-2)for(const [u,y] of [...(!k&&!i?[[0,ya]]:[]),...(k===n-1&&i===line.length-2?[[L,yb]]:[])]){prism(trim,oblong(f,u-.2,u+.2,-.2,.2),low,y,'#8b4838',false);prism(trim,oblong(f,u-.26,u+.26,-.26,.26),y,y+.2,'#cbc0ab')}
       ironRail(p,q,ya+.1,yb+.1,.95);
     }
   }
@@ -133,19 +173,35 @@ function andrewsCentre(hall){
 }
 // The dining hall under the terrace. Lanterns hang beside the door.
 function andrewsCommons(hall){
-  andrewsTerrace(hall);hallSign(hall,['ANDREWS COMMONS',3.5,3.86,6.4,'#4c3b30','#e2d6b8',.36]);for(const s of [-1,1])wallLantern(hall,s*1.72,2.1);
-  terraceEdge([[115.1,-414.5],[115.1,-435.4]],1);terraceEdge([[114.3,-439.4],[114.3,-446.6]],1);terraceEdge([[95.9,-414.5],[95.9,-435.4]],-1);terraceEdge([[95.6,-439.4],[95.6,-448.6]],-1);
+  andrewsTerrace(hall);for(const s of [-1,1])wallLantern(hall,s*1.72,2.1);
+  pembrokeTerraces();
+}
+// The terraces along Miller and Metcalf Halls, photographed in 2023 and from the air in 2025 and 2026: brick walls with a stone cap and
+// an iron railing, also along the ramps. At Miller Hall tables and red chairs stand on it.
+function pembrokeTerraces(){
+  const miller=7.12,metcalf=7.43;
+  terraceEdge([[116.85,-448.3],[116.85,-439.7]],0,miller);terraceEdge([[116.85,-435.1],[116.85,-426.25]],0,miller);terraceEdge([[116.85,-426.25],[118.8,-426.25]],0,miller);
+  terraceEdge([[115.15,-450.45],[116.9,-450.45]],0,miller);terraceEdge([[115.15,-439.5],[115.15,-450.35]],.5);
+  terraceEdge([[92.2,-450.4],[92.2,-439.6]],0,metcalf);terraceEdge([[92.2,-435.6],[92.2,-426.7]],0,metcalf);terraceEdge([[90.3,-424.85],[93.67,-424.85]],0,metcalf);terraceEdge([[93.67,-434.3],[93.67,-424.95]],-.5);
+  for(const [k,x,z] of [['stand',117.7,-423.6],['stand2',117.7,-420.4]])furnish(k,x,z,PI/2);
+  for(const x of [80.3,83.8,86.6])furnish('hoopline',x,-365.9,0);
+  for(const [x,z,red] of [[118.3,-428.6,1],[118.3,-432.4,1],[89.9,-443.5,0]]){furnish('irontable',x,z,.3);for(const a of [.2,PI+.2])furnish('ironchair',x+sin(a)*1.1,z+cos(a)*1.1,a+PI,red?{dye:'#b3262c'}:{})}
 }
 
 // ---------- The Pembroke Quadrangle, 1960 and 1963: brick between bands of concrete, windows in pairs over grey panels
-const pembrokeQuad=(number,house,own={})=>({f:5,H:[3.2,3,3,3,3],base:.1,c:'#8c4a3b',t:'#ded6c6',ts:['#6d2f29'],win:['pair','stacked','stacked'],pane:{stacked:{w:2.3,h:2.74,sill:.13},pair:{w:2.7,h:2.8,sill:.12}},bay:4.7,roof:'flat',par:.7,parColor:'#cbc1b0',cor:'none',baseBand:0,
+const brownRoof={hut:'#8a7762',rc:'#8f7c66'},morrissHuts=[[162.1,169.9,-410.6,-403.1,3.2],[156.8,161.4,-410,-403.2,2],[173.3,175.5,-410.5,-408.6,.9],[170.6,171.4,-407.9,-405.4,.7],[179,179.8,-407.9,-405.4,.7]];
+const pembrokeQuad=(number,house,own={})=>({hut:'#a19e96',rc:'#b3b1a9',f:5,H:[3.2,3,3,3,3],base:.1,c:'#8c4a3b',t:'#ded6c6',ts:['#6d2f29'],win:['pair','stacked','stacked'],pane:{stacked:{w:2.3,h:2.74,sill:.13},pair:{w:2.7,h:2.8,sill:.12}},bay:4.7,roof:'flat',par:.7,parColor:'#cbc1b0',cor:'none',baseBand:0,
   belt:[1,2,3,4,5],beltColor:'#d6cdbd',extra:h=>{quadPosts(h);pembrokeSlab(h,house);pembrokeCanopy(h,number);doorsBy(h,h.look.doors||[],quadDoor)},door:{kind:'glass',w:3.4,color:'#7d2c28',canopy:false},...own});
 function pembrokeSlab(hall,house){
   const {q,trimSet,floor,top}=hall;
   // Posts of concrete at the corners.
   q.forEach((b,i)=>{const a=q[(i+q.length-1)%q.length],c=q[(i+1)%q.length];if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])<4)return;const f=edgeFrame(a,b).at,l=edgeFrame(a,b).l;prism(trimSet,oblong(f,l-.4,l+.12,-.4,.12),floor-.3,top+.5,'#d6cdbd',false)});
-  // The white house on the roof, under a slab that reaches far out.
-  const {q:r,high}=roofBox(hall,{at:house,w:9.5,d:6,h:2.8,c:'#e9e6dc',wall:'seam',win:'attic',t:'#8b9395',n:1,bay:1.9});prism(trimSet,widen(r,1.1),high,high+.3,'#d9d4c8');skyTint.set('#b9b4a8');roofFace(trimSet,widen(r,1.1).map(([x,z])=>[x,high,z]),skyTint);
+  // The huts on the roof, [x, X, z, Z, height]; one that is `open` is only a screen round machines (aerials of April 2025 and March 2026).
+  const c=hall.look.hut;for(const [x,X,z,Z,h,open] of house){
+    const at=[(x+X)/2,(z+Z)/2],w=X-x,d=Z-z,y=hall.reach;if(!open){if(h>1)roofBox(hall,{at,w,d,h,c,wall:'seam',rc:hall.look.rc,lid:'#b5ab9b'});else prism(trimSet,oblong(axes(...at,1,0),-w/2,w/2,-d/2,d/2),y-.2,y+h,c);continue}
+    const f=axes(...at,1,0),box=(a,b,k,l,t,tint)=>prism(trimSet,oblong(f,a,b,k,l),y-.2,y+t,tint);for(const s of [-1,1]){box(s>0?w/2-.18:-w/2,s>0?w/2:.18-w/2,-d/2,d/2,h,c);box(-w/2,w/2,s>0?d/2-.18:-d/2,s>0?d/2:.18-d/2,h,c)}
+    box(-1.4,.9,-1.6,.6,h*.7,'#8d8a83');box(-.9,1.5,1.3,2.5,h*.55,'#e3e3de');partWall(oblong(f,-w/2,w/2,-d/2,d/2),hall.wall.base,y+h*.7,hall.name);
+  }
 }
 function pembrokeCanopy(hall,number){
   const {trimSet,front,spot}=hall,u=-spot.mid,y=spot.y;
@@ -201,7 +257,8 @@ function roofTower(hall,at,w,d,h,c,look){
   if(c===creamBrick)for(const s of [-1,1])wallPanel(trimSet,e.at(e.l/2+s*.75-.4,0),e.at(e.l/2+s*.75+.4,0),high-2.7,high-.5,'#262b31',.05);
   else{wallPanel(trimSet,e.at(e.l/2-1.1,0),e.at(e.l/2+1.1,0),high-1.6,high-.5,'#bfd6e2',.05);wallPanel(trimSet,e.at(e.l/2-1.1,0),e.at(e.l/2+1.1,0),high-1.28,high-1.2,'#4c5a66',.09)}
 }
-// The gate in the middle of the court: brick piers, a concrete beam and Alice Wingwall's white steel frames on top.
+// The gate in the middle of the court: brick piers, a concrete beam and Alice Wingwall's white steel frames on top. A second pair of
+// piers stands 3.7 m behind, with beams between, and the way goes on between brick walls (aerials of 2024, 2025 and 2026).
 function wingwallGate(x,z){
   const y=elevation(x,z),at=axes(x,z),set=surface(chunkAt(x,z),'roof'),hall=hallSurface(x,z),white='#eceee8',bar=(a,b,c,d,w=.07)=>{
     // From a, b to c, d in the plane of the gate.
@@ -214,7 +271,24 @@ function wingwallGate(x,z){
   }
   prism(set,oblong(at,-2.2,2.2,-.42,.42),y+3.1,y+3.6,'#c9c2b4');skyTint.set('#a8a294');roofFace(set,oblong(at,-2.2,2.2,-.42,.42).map(([X,Z])=>[X,y+3.1,Z]),skyTint);
   bar(-3.4,8.2,3.4,8.2);bar(-1.15,6.8,0,8.2);bar(1.15,6.8,0,8.2);bar(-1.15,6.8,1.15,6.8);
-  kept.push([x,z-3,2.4],[x,z+3,2.4]);
+  const back=3.7,end=9.3,cap='#c9c2b4';
+  for(const s of [-1,1]){
+    const q=oblong(at,s*2.55-.85,s*2.55+.85,back-.25,back+.25);eachEdge(q,(a,b)=>hallWall(hall,a,b,y-.5,y+3.9,'#8b4738',1));prism(set,widen(q,.06),y+3.9,y+4.15,cap);solidPart(q,y-.5,4.6);
+    const w=oblong(at,s*3.18-.22,s*3.18+.22,.6,end);eachEdge(w,(a,b)=>hallWall(hall,a,b,y-.6,y+2.9,'#8b4738',1));prism(set,widen(w,.06),y+2.9,y+3.08,cap);solidPart(w,y-.6,3.68);
+    prism(set,oblong(at,s*1.55-.08,s*1.55+.08,-.1,back+.12),y+8.05,y+8.25,white);prism(set,oblong(at,s*1.78-.08,s*1.78+.08,back-.08,back+.08),y+4.15,y+8.05,white);
+    // A bench of slats along either wall.
+    const k=s<0?[-2.94,-2.42]:[2.42,2.94];prism(set,oblong(at,...k,s<0?6.1:4.5,s<0?9:8.4),y-.1,y+.36,cap);prism(set,oblong(at,k[0]+.04,k[1]-.04,s<0?6.2:4.6,s<0?8.9:8.3),y+.36,y+.45,'#8b979c');solidPart(oblong(at,...k,s<0?6.1:4.5,s<0?9:8.4),y-.1,.55);
+  }
+  prism(set,oblong(at,-1.7,1.7,back-.22,back+.22),y+3.1,y+3.6,cap);prism(set,oblong(at,-2.1,2.1,back-.1,back+.1),y+8.05,y+8.25,white);
+  const bed=oblong(at,-2.94,-1.75,4.05,5.8);prism(set,bed,y-.1,y+.4,cap);solidPart(bed,y-.1,.5);bush(surface(chunkAt(x,z),'door'),...at(-2.35,4.9),1,1.1,'#5a713e',penRandom(77));
+  kept.push([x,z-3,2.4],[x,z+3,2.4],[x,z+8,2.6]);
+}
+// The floor of brick at the gate, the bed with a big clipped shrub south of it, and the tables at the corner of Thayer Street,
+// after the state's aerial photographs of 2025 and 2026.
+function newPembrokeCourt(){
+  drape([200.6,-449.2,207.3,-449.2,207.3,-439.3,200.6,-439.3],'walk',null,.058);for(const z of [-444.9,-443.1])drape([200.9,z-.14,207,z-.14,207,z+.14,200.9,z+.14],'street','#c9c2b4',.066);drape([204.6,-437.6,207.6,-438.6,210.1,-436,210.1,-431.8,205.2,-431.8],'street',barkTone,.04);
+  const r=penRandom(302),set=surface(chunkAt(207,-435),'door');bush(set,206.6,-434.9,1.8,1.7,'#476a37',r);for(const [x,z,k] of [[208.9,-433.4,1],[208.6,-435.8,.9],[206.4,-432.6,.8]])bush(set,x,z,k,1.1,'#5d6f3a',r);
+  kept.push([207.4,-435,2.6]);for(const x of [216.9,219.8,222.7]){furnish('steeltable',x,-416.6);kept.push([x,-416.6,1.4])}
 }
 // A round bed inside a low ring of concrete.
 function ringPlanter(x,z,r){
@@ -233,4 +307,58 @@ function perkinsFront(hall){
   shape('#96938a',[[-.2,-.05],[.24,-.05],[.3,.62],[.12,.74],[-.14,.7],[-.24,.5]],[[-.2,-.02],[.02,-.02],[-.3,-.95],[-.5,-.95]],[[0,-.02],[.24,-.02],[.36,-.5],[.14,-.5]],[[.14,-.5],[.36,-.5],[.56,-.95],[.36,-.95]],[[-.1,.78],[.1,.78],[.14,1],[.02,1.1],[-.1,1.02]],[[.3,.6],[.62,.2],[.52,.08],[.2,.42]]);
   shape('#bab7ab',[[-.24,.48],[-.12,.6],[.24,.12],[.1,0]],[[-.52,.1],[.02,.02],[-.06,-.2],[-.4,-.18]]);
   hallSign(hall,['PERKINS HALL',u+7.7,.5,1.5,'#e8e4d8','#3f3a36',.36]);
+}
+// Hegeman Hall: slate roofs cut off by a white deck between balustrades, small dormers in rows, and tall chimneys in pairs that a
+// parapet of brick joins at each gable. The wings on the court and on George Street are a storey higher than the parts that link them
+// (aerials of April 2025 and March 2026, photographs of August 2026).
+function hegemanHall(hall){
+  const {set,trimSet,look,top,color,trim,wall,q}=hall,fine=trimSet.fine??trimSet,up=3.1,pitch=1.15,slate=look.rc,band='#6f3a2e',pane=(kind,o)=>({kind,trim,tone:0,...o}),high=top+up;
+  const at=(a,b)=>{const f=edgeFrame(a,b);return {...f,P:(u,v,y)=>{const [x,z]=f.at(u,-v);return [x,y,z]}}};
+  // A roof over the strip w deep behind the eave from a to b. Dormers and boxes stand at so many metres along it.
+  const cover=(a,b,w,y,{ends=[],near=[],far=[],boxes=[]})=>{
+    const f=at(a,b),{l,P}=f,flat=w/2-1.95,rise=flat*pitch,o=.38,deck=y+rise,U0=ends[0]?-.22:0,U1=l+(ends[1]?.22:0),put=(u,v)=>f.at(u,-v);
+    slopeFace(set,[P(U1,-o,y-o*pitch),P(U0,-o,y-o*pitch),P(U0,flat,deck),P(U1,flat,deck)],slate,wallKinds.slate);
+    slopeFace(set,[P(U0,w+o,y-o*pitch),P(U1,w+o,y-o*pitch),P(U1,w-flat,deck),P(U0,w-flat,deck)],slate,wallKinds.slate);
+    capRoof(set,[put(0,flat),put(l,flat),put(l,w-flat),put(0,w-flat)],deck+.02,'#e6e4dc');
+    for(const v of [flat,w-flat]){prism(trimSet,oblong(put,ends[0]?.5:0,ends[1]?l-.5:l,v-.14,v+.14),deck-.25,deck+.16,trim);railings(trimSet,[put(ends[0]?.6:0,v),put(ends[1]?l-.6:l,v)],deck+.16,.72,trim,.6,3.2)}
+    for(const v of [0,w])prism(trimSet,oblong(put,0,l,...(v?[w,w+.3]:[-.3,0])),y-.42,y-.1,trim);
+    for(const [k,u,s] of [[0,0,-1],[1,l,1]])if(ends[k]){
+      // The gable, its raked boards, and the two chimneys with the parapet between.
+      const g=[P(u,s<0?0:w,y),P(u,s<0?w:0,y),P(u,s<0?w-flat:flat,deck),P(u,s<0?flat:w-flat,deck)],A=g[0],B=g[1],L=hypot(B[0]-A[0],B[2]-A[2]);
+      hallFace(set,g.map(([x,h,z])=>[x,h,z,((x-A[0])*(B[0]-A[0])+(z-A[2])*(B[2]-A[2]))/L,h-y]),color,wallKinds.brick,pane('sash',{bay:L/2,w:1.15/(L/2),floor:rise+2,sill:.7/(rise+2),h:1.75/(rise+2),seed:5}));
+      skyTint.set(trim);for(const [e,i] of [[-o,flat],[w+o,w-flat]]){const p=[P(u+s*.2,e,y-o*pitch-.34),P(u+s*.2,i,deck-.34),P(u+s*.2,i,deck),P(u+s*.2,e,y-o*pitch)];roofFace(trimSet,(s<0)===(e<0)?p:p.reverse(),skyTint)}
+      const c=u-s*.42,edge=[put(c-.38,flat+.2),put(c+.38,flat+.2),put(c+.38,w-flat-.2),put(c-.38,w-flat-.2)];
+      eachEdge(edge,(a,b)=>hallWall(set,a,b,deck-1,deck+1.05,color,1));prism(trimSet,edge,deck+1.05,deck+1.2,'#a89c8a');
+      for(const v of [flat,w-flat]){const [x,z]=put(c,v);chimney(set,trimSet,x,z,f.nx,f.nz,deck-1.4,deck+2.3,1.35,.86,color)}
+    }
+    const row=(list,s)=>{for(const u of list){const [x,z]=put(u,s?w-1:1);dormer(set,trimSet,x,z,s?-f.nx:f.nx,s?-f.nz:f.nz,y+pitch-.2,{w:1.25,h:1.35,back:1.4,kind:'hip',wall:trim,roof:slate,win:'sash',trim})}};row(near,0);row(far,1);
+    for(const [u,k,h,c] of boxes)prism(trimSet,oblong(put,u-k,u+k,w/2-k,w/2+k),deck,deck+h,c);
+    const foot=withinPlan(oblong(put,0,l,0,w),q),low=wall.base,body=partWall(foot,low,y+rise*.6,''),[cx,cz]=put(l/2,w/2);
+    body.roof={x:cx-body.x,z:cz-body.z,ux:f.ux,uz:f.uz,half:w/2,span:l/2,hipped:0,h:y-low,rise:w/2*pitch,lid:rise+.02};body.placed=true;body.map=false;
+    return {put,deck,w};
+  };
+  // The second storey, over a band of brick, with straight-headed windows; `plain` where a lower roof meets it.
+  const storey=(a,b,plain)=>{const l=hypot(b[0]-a[0],b[1]-a[1]);hallWall(set,a,b,top,high,color,1,plain?null:pane('sash',{bay:3.2,count:max(1,round(l/3.2)),w:1.2,h:1.9,sill:.62,floor:up}));if(!plain)prism(trimSet,oblong((u,v)=>edgeFrame(a,b).at(u,v),0,l,0,.07),top-.12,top+.12,band)};
+  const [,,,,,,,ne,se,s0,s1,s2,s3,s4,sw]=q,nw=q[0],steps=(from,gap,n)=>Array.from({length:n},(_,k)=>from+gap*k);
+  storey(ne,se);storey(sw,nw);storey(nw,ne,true);storey(se,sw,true);
+  storey(s0,s1);storey(s1,s2);storey(s2,s3);storey(s3,s4);storey(s4,s0,true);
+  const skylight='#d9dde0',grey='#8d8c86';
+  cover(ne,se,11.4,high,{ends:[1,1],near:steps(4.6,2.32,8),far:steps(4.6,2.32,8),boxes:[[7,1.35,.45,'#efede6'],[7,.7,.62,skylight],[16.4,.42,.7,grey],[19.6,1.35,.45,'#efede6'],[19.6,.7,.62,skylight]]});
+  cover(s4,s1,12.5,high,{ends:[1,1],near:[1.9,...steps(12.8,2.36,8)],far:steps(4.6,2.42,11),boxes:[[7.3,1.3,.45,'#efede6'],[7.3,.7,.62,skylight],[10.6,.42,.7,grey],[26,1.3,.45,'#efede6'],[26,.7,.62,skylight]]});
+  const n=cover(q[3],q[4],11.5,top,{ends:[1,1],near:steps(4.7,2.75,5),far:[4.2],boxes:[[6.6,.42,.7,grey],[9.9,.45,.9,'#dcdad2']]});
+  cover([199.62,35.6],ne,11.4,top,{});cover(se,[200.12,75],11.4,top,{near:[3.6],far:[3.6]});
+  // A pyramid of glass over the stairs of the north wing.
+  const g=n.w/2,o=[[11.5,g-1.7],[14.9,g-1.7],[14.9,g+1.7],[11.5,g+1.7]],peak=n.put(13.2,g);prism(trimSet,o.map(c=>n.put(...c)),n.deck,n.deck+.4,'#e2e4e0');
+  o.forEach((c,i)=>{const [x,z]=n.put(...c),[X,Z]=n.put(...o[(i+1)%4]);skyTint.set(i%2?'#6f8f94':'#86a5a6');roofFace(trimSet,[[x,n.deck+.4,z],[X,n.deck+.4,Z],[peak[0],n.deck+1.5,peak[1]]],skyTint)});
+  // Iron before the lower sashes of the ground floor, and white doorways at the level of the court.
+  const doors=[[ne,se,[200,53.2],'D'],[ne,se,[200.1,62.7],'C'],[s0,s1,[215.48,73.3],'A']];
+  eachEdge(q,(a,b)=>{
+    const l=hypot(b[0]-a[0],b[1]-a[1]);if(l<2.4)return;const f=edgeFrame(a,b),m=max(1,round(l/3.2));
+    for(let k=0;k<m;k++){const u=(k+.5)*l/m,[x,z]=f.at(u,0);if(doors.some(([,,d])=>hypot(d[0]-x,d[1]-z)<1.8))continue;for(const y of [.72,1.62])wallPanel(fine,f.at(u-.68,0),f.at(u+.68,0),hall.floor+y,hall.floor+y+.05,'#25272b',.16);for(let i=-3;i<=3;i++)wallPanel(fine,f.at(u+i*.2-.017,0),f.at(u+i*.2+.017,0),hall.floor+.66,hall.floor+1.76,'#25272b',.17)}
+  });
+  for(const [a,b,p,name] of doors){
+    const f=edgeFrame(a,b),u=(p[0]-a[0])*f.ux+(p[1]-a[1])*f.uz,[x,z]=f.at(u,.6),y=elevation(x,z)+.32,spot=doorOn(hall,[a,b],u,{kind:'fan',w:2.3,leaf:'#26302e',floor:y,color:'#f0ead9',step:'#a39f97'});
+    hallWall(set,f.at(u-.85,.04),f.at(u+.85,.04),hall.floor+.4,hall.floor+3.35,color,1); // no window over the door
+    archPanel(trimSet,(k,v)=>f.at(u+k,v),0,.11,.98,y+2.34,y+3.18,'#f0ead9');wallLetters(f.at,u,y+2.36,'HEGEMAN - '+name,1.3,.17,'#3a3a38','#f0ead9',.14);if(name==='D')hall.porch=spot;
+  }
 }

@@ -635,3 +635,28 @@ Pushed by itself on top of `9744ad9`; the other uncommitted work in this folder 
 ## Claude · Dec 26 · Everything in this folder pushed
 
 On top of the forecourt: Jo's in the Gregorian Quad (`src/josiahs.js`), Grant Recital Hall and the music department (`src/recital.js`), the engineering buildings, looks for the nameless houses (`src/quarter.js`), the map, and crossings painted on the roadway alone. The last revision from `.claude/worktrees/map` is in as well: the city part `trim` for bands and small porches, no lone kerb stones, and the map's color key in sight. The files are free. `.claude/worktrees/events` is not merged.
+
+## Claude · Dec 26 · CIT, engineering, Lindemann, Simmons Quad, stairs and parking lots
+
+In this folder, uncommitted, on top of `c2cab83`. Both worktree jobs are merged and all files are free.
+
+- **Watson CIT:** paved up to the doors under the glass cube.
+- **Engineering Research Center:** closed. Its passage is gone from `campus.json` and `tools/passages.py`.
+- **Lindemann:** rebuilt in `src/northSide.js` (the old model is gone from `src/architecture.js`), with its entrance on The Walk. Campus Mail got a little shorter at best, so its `wait` in `leaderboard.py` is 1 s lower: page and server go out together.
+- **Simmons Quad:** granite rows, stage and concrete walks (`amphitheater` in `src/campus.js`, `concreteWalk` and `simmonsPieces` in `src/ground.js`). New city part `bank` for raised grass.
+- **Stairs:** `mapSteps` in `src/stairs.js` turns the map's steps of one or two risers into walks; exceptions are listed there.
+- **Parking:** `buriedLots` and `nelsonLawn` in `src/ground.js` leave out underground garages and Lot 2 by the Nelson Fitness Center. `offLots` keeps walks off the asphalt.
+
+## Claude · Dec 26 · Rounds of photo research
+
+Batches of worktree agents compare each area with current photographs and fix what differs; this goes on until the user stops it. First batch: Pembroke, the science buildings south of Waterman Street, the Main and Quiet Greens, Thayer Street with the SciLi, and the south side with Wriston and Keeney. Codex: please ask here before editing buildings in `looks.js`, `showpieces.js`, `pembroke.js`, `northSide.js`, `westSide.js`, `southSide.js`, `dorms.js`, `classrooms.js`, `libraries.js` or `landmarks.js`.
+
+First batch merged here, uncommitted, all suites pass: Alumnae Hall's real stairs and terrace, Pembroke and Smith-Buonanno Halls (`pembroke.js`, `classrooms.js`), 85 and 94 Waterman Street with the plaza of the water table, Lyman's porch, Metcalf (`northSide.js`), the Greens in concrete slabs (`slabZones`, `greenPlazas` in `ground.js`), Faunce's steps, Manning, Rhode Island, Hope, Sayles and Friedman (`landmarks.js`, `architecture.js`), Thayer Street's houses (`thayer.js`, `photographed` in `houses.js`), the Watson Institute, Stephen Robert Hall, Chen Family Hall and the Ratty (`southSide.js`, `classrooms.js`). Thin parts of a building go through `partWall`, not `skyWall`. In `tests/runs.py` the player on foot steps aside when held up. Second batch: athletics, the edges of Simmons Quad and engineering, Wriston and Keeney, Prospect Street, Pembroke's dorms.
+
+Second batch, three of five areas merged here, uncommitted, all suites pass: Simmons Quad and engineering (`felledTree` in `campus.js`; `broad` and `middle` in `raiseStair`), athletics (new `src/athletics.js`; the lot west of Ittleson Quad stays lawn), and Wriston, the Ratty, the Graduate Center and Keeney (`wristonPaving`, `offWriston` in `ground.js`; `look(p)` in `halls.js`). Still out: Prospect Street with RISD, and Pembroke's second round.
+
+Second batch complete, uncommitted, all suites pass: also Prospect Street, the libraries and RISD's slope (new `src/prospectSide.js`; `prospectWalks` in `ground.js`) and Pembroke's second round with Prospect Terrace (`movedWalks` in `ground.js`, `prospectPark` in `skyline.js`, `pembrokeTerraces` in `dorms.js`). In `navigation.js` a route from the head of some steps tries every way down them (`waysDown`). `tests/challenge.py` run by itself only prints the medals: `tests/run.py`, or `challenge.run`, checks them. Third batch: the east side, the Jewelry District and downtown, RISD, Thayer Street's shops, and what the second batch left.
+
+Third batch, four of five areas, uncommitted, all 53 suites pass: downtown and the river (new `src/downtown.js`), RISD and Benefit Street (new `src/benefitStreet.js`, which also draws the Court House), Thayer Street with the ramp of the bus tunnel (`busRamp` in `stairs.js`), and the east side with the Power Street garage as a deck level with the street (`powerDeck`).
+
+Third batch complete, uncommitted, all 53 suites pass: also the gaps of earlier batches (Andrews House, Hegeman, Faculty Club, Swearer, Sternlicht Commons, Graduate Center court, Penner, Murray Stadium, the pergola of New Pembroke, Gregorian Quad's gables). `pits` in `stairs.js` are floors sunk below the ground. `tests/review.py` lets things stand on a deck and counts at most 102 other parts off the ground. Fourth batch under way; see the worktrees.

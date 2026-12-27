@@ -7,7 +7,7 @@ BOT="""(i,{limit=260,lag=0,aim=0,stars=1,pace:zeal=1,seed=1,skill=0}={})=>{
   const rand=()=>(seed=(seed*48271+7)%2147483647)/2147483647,gauss=()=>Math.sqrt(-2*Math.log(rand()+1e-9))*Math.cos(6.2832*rand());Math.random=rand;let see=0,err=0,tired=false;
   const {state,player}=sim,key=(k,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code:k,key:k,bubbles:true})),held={};
   const hold=(k,on)=>{if(!!held[k]!==!!on){held[k]=on;key(k,on)}};
-  sim.beginRun(i);const r=sim.runs[i],log=[];let way=null,at=-1,last=0,stuck=0,jam=0,jx=0,jz=0;const swing={};
+  sim.beginRun(i);const r=sim.runs[i],log=[];let way=null,at=-1,last=0,stuck=0,jam=0,jx=0,jz=0,still=0,sx=0,sz=0,dodge=0,side=1;const swing={};
   while(state.run&&state.run.t<limit){
     const q=state.run,o=q.gates[q.n],star=q.stars.find(s=>s.leg===q.n&&!s.got&&!s.passed&&(s.want??=rand()<stars));
     if(q.wait>0){sim.runTick(1/60);continue}
@@ -34,7 +34,11 @@ BOT="""(i,{limit=260,lag=0,aim=0,stars=1,pace:zeal=1,seed=1,skill=0}={})=>{
       const back=stuck<0;if(back)stuck++;
       hold('KeyA',!back&&off>.07);hold('KeyD',!back&&off<-.07);hold('KeyW',!fast&&!back);hold('KeyS',back||fast&&player.forward>pace+(pace<4?.4:3));hold('ShiftLeft',!back&&!fast&&Math.abs(off)<.3&&d>12&&legs&&!lazy)
     }
-    else{state.yaw+=Math.max(-.09,Math.min(.09,off));hold('KeyW',true);hold('ShiftLeft',!lazy)}
+    else{
+      // On foot too: held up by a corner or a tree for half a second, step aside, to the other side the next time, and look for the way again.
+      if(!r.air){still=Math.hypot(player.x-sx,player.z-sz)<.01&&!dodge?still+1:0;sx=player.x;sz=player.z;if(still>30){still=0;dodge=45;side=-side}if(dodge&&!--dodge)at=-1}
+      state.yaw+=dodge?side*(dodge>21?.09:0):Math.max(-.09,Math.min(.09,off));hold('KeyW',true);hold('ShiftLeft',!lazy)
+    }
     if(r.mode===3){const up=g.y-player.y-sim.elevation(player.x,player.z)-1.1;hold('Space',up>1.5);hold('KeyQ',up<-1.5)}
     if(r.mode===4){
       // Hold the web, or with some skill let go in the upswing: early for speed, late to reach a ring above. Zip when that
